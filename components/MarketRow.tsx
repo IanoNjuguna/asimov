@@ -51,7 +51,7 @@ export function MarketRow({ event, now }: { event: JupEvent; now: number }) {
           <span className="label mt-1 text-dim">%</span>
         </p>
         <div className="mt-2 h-[3px] w-full bg-line">
-          <div className="h-full bg-ink" style={{ width: `${width}%` }} />
+          <div className="h-full bg-signal" style={{ width: `${width}%` }} />
         </div>
         <p className="tnum mt-[6px] font-mono text-[10px] leading-none text-dim">NO {cents(no)}</p>
       </div>

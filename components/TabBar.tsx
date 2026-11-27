@@ -27,7 +27,7 @@ export function TabBar() {
                 on ? "text-ink" : "text-dim",
               ].join(" ")}
             >
-              {on ? <span className="absolute inset-x-5 top-0 h-[2px] bg-ink" /> : null}
+              {on ? <span className="absolute inset-x-5 top-0 h-[2px] bg-signal" /> : null}
               <span className="label-lg">{t.label}</span>
             </Link>
           );

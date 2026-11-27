@@ -80,7 +80,17 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           items={[
             { k: "badge", v: market.marketId },
             ...(event?.metadata.closeTime
-              ? [{ k: "closes", v: closesIn(event.metadata.closeTime, now) }]
+              ? [
+                  {
+                    k: "closes",
+                    v: closesIn(event.metadata.closeTime, now),
+                    // Urgency is the one state worth a colour, so it only fires inside a day.
+                    tone:
+                      new Date(event.metadata.closeTime).getTime() - now < 86_400_000
+                        ? ("signal" as const)
+                        : undefined,
+                  },
+                ]
               : []),
             ...(event ? [{ k: "vol", v: usd(micro(event.volume24hr ?? event.volumeUsd)) }] : []),
           ]}
@@ -103,7 +113,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
         <div className="mt-3 h-[3px] w-full bg-line">
-          <div className="h-full bg-ink" style={{ width: `${Math.round((yes / 1e6) * 100)}%` }} />
+          <div className="h-full bg-signal" style={{ width: `${Math.round((yes / 1e6) * 100)}%` }} />
         </div>
         <div className="mt-2 flex justify-between">
           <p className="label text-dim">buy {cents(yes)}</p>
