@@ -14,7 +14,7 @@ function headline(event: JupEvent) {
   }, pool[0]);
 }
 
-export function MarketRow({ event }: { event: JupEvent }) {
+export function MarketRow({ event, now }: { event: JupEvent; now: number }) {
   const m = headline(event);
   if (!m) return null;
 
@@ -38,7 +38,7 @@ export function MarketRow({ event }: { event: JupEvent }) {
             { k: event.category },
             { k: `${usd(vol)} 24h` },
             ...(event.metadata.closeTime
-              ? [{ k: `closes ${closesIn(event.metadata.closeTime)}` }]
+              ? [{ k: `closes ${closesIn(event.metadata.closeTime, now)}` }]
               : []),
           ]}
         />

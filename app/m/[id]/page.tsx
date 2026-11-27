@@ -4,6 +4,8 @@ import { Seal } from "@/components/Seal";
 import { Spec } from "@/components/Spec";
 import { TradePanel } from "@/components/TradePanel";
 import { cents, closesIn, micro, pct, usd } from "@/lib/format";
+import { requestClock } from "@/lib/clock";
+import { connection } from "next/server";
 import { getEvent, getMarket, getOrderbook } from "@/lib/jup";
 
 // Live prices: render with data instead of a shell, which is what this surface is for.
@@ -36,6 +38,9 @@ function Depth({ levels }: { levels: [number, number][] }) {
 
 export default async function MarketPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // Same reason as the feed: the clock is request-time, never prerendered.
+  await connection();
+  const now = requestClock();
 
   let market, event, book;
   try {
@@ -75,7 +80,7 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
           items={[
             { k: "badge", v: market.marketId },
             ...(event?.metadata.closeTime
-              ? [{ k: "closes", v: closesIn(event.metadata.closeTime) }]
+              ? [{ k: "closes", v: closesIn(event.metadata.closeTime, now) }]
               : []),
             ...(event ? [{ k: "vol", v: usd(micro(event.volume24hr ?? event.volumeUsd)) }] : []),
           ]}

@@ -2,6 +2,8 @@ import { CategoryChips } from "@/components/CategoryChips";
 import { MarketRow } from "@/components/MarketRow";
 import { Mark } from "@/components/Mark";
 import { CATEGORIES, getFeed, type CategoryKey } from "@/lib/jup";
+import { requestClock } from "@/lib/clock";
+import { connection } from "next/server";
 
 // Live prices: render with data instead of a shell, which is what this surface is for.
 export const instant = false;
@@ -12,6 +14,10 @@ export default async function Home({
   searchParams: Promise<{ c?: string }>;
 }) {
   const { c } = await searchParams;
+  // Clock reads are request-time only: reading Date.now() inside a prerender is rejected by
+  // cacheComponents, and a prerendered "closes 3h" is wrong by the time anyone sees it.
+  await connection();
+  const now = requestClock();
   const active: CategoryKey = CATEGORIES.some((x) => x.key === c)
     ? (c as CategoryKey)
     : "all";
@@ -58,7 +64,7 @@ export default async function Home({
         <ul>
           {events.map((e) => (
             <li key={e.eventId}>
-              <MarketRow event={e} />
+              <MarketRow event={e} now={now} />
             </li>
           ))}
         </ul>
