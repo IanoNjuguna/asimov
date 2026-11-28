@@ -4,7 +4,8 @@ import { CategoryFilter } from "@/components/CategoryFilter";
 import { SearchSheet } from "@/components/SearchSheet";
 import { NotificationsSheet } from "@/components/NotificationsSheet";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
-import { pickFeatured } from "@/lib/featured";
+import { closesAt, pickFeatured } from "@/lib/featured";
+import { StatusStrip } from "@/components/StatusStrip";
 import { FollowingCard } from "@/components/FollowingCard";
 import { MarketRow } from "@/components/MarketRow";
 import { Pager } from "@/components/Pager";
@@ -83,9 +84,17 @@ export default async function Home({
   const featuredIds = new Set(featured.map((e) => e.eventId));
   const rows = events.filter((e) => !featuredIds.has(e.eventId));
 
+  // What the strip counts: the events on this page that resolve inside a day. Only the loaded page
+  // is counted, which is why the strip says nothing about the board as a whole.
+  const closingSoon = events.filter((e) => {
+    const close = closesAt(e);
+    return close !== null && close > now && close <= now + 86_400_000;
+  }).length;
+
   return (
     <div>
-      <header className="sticky top-0 z-30 bg-canvas/95 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur">
+      <header className="sticky top-0 z-30 bg-canvas/95 pt-[calc(env(safe-area-inset-top)+6px)] backdrop-blur">
+        <StatusStrip live={!failed} closingSoon={closingSoon} />
         {/* The masthead is the mark. The name lives in the title, the dock and the card. */}
         <div className="flex items-center justify-between gap-3 px-4 pb-2.5">
           <Link href="/" aria-label="Asimov, home">
