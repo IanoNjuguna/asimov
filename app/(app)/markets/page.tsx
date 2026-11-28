@@ -4,7 +4,8 @@ import { CategoryFilter } from "@/components/CategoryFilter";
 import { SearchSheet } from "@/components/SearchSheet";
 import { NotificationsSheet } from "@/components/NotificationsSheet";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
-import { pickFeatured } from "@/lib/featured";
+import { closesAt, pickFeatured } from "@/lib/featured";
+import { StatusStrip } from "@/components/StatusStrip";
 import { FollowingCard } from "@/components/FollowingCard";
 import { MarketRow } from "@/components/MarketRow";
 import { Pager } from "@/components/Pager";
@@ -42,13 +43,13 @@ const MAX_PAGE = 200;
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ c?: string; page?: string; f?: string }>;
+  searchParams: Promise<{ c?: string; page?: string; f?: string; closing?: string }>;
 }) {
   // The clock is request-time, never prerendered: see lib/clock.ts.
   await connection();
   const now = requestClock();
 
-  const { c, page: rawPage, f } = await searchParams;
+  const { c, page: rawPage, f, closing: rawClosing } = await searchParams;
   // The URL wins; otherwise the remembered choice, so Markets opens on the same set from
   // any screen instead of resetting to ALL.
   const jar = await cookies();
@@ -74,18 +75,50 @@ export default async function Home({
   } catch {
     failed = true;
   }
-  const events = feed.events;
+  const loaded = feed.events;
+
+  // What resolves inside a day, over the loaded page. The venue publishes no closing-soon filter,
+  // so this is computed here rather than asked for upstream.
+  const closingSoon = loaded.filter((e) => {
+    const close = closesAt(e);
+    return close !== null && close > now && close <= now + 86_400_000;
+  });
+
+  // The strip's control: the same view with the filter on, or off, keeping the reader's category
+  // and lens so the chip never silently resets them.
+  const hrefFor = (options: { closing?: boolean; page?: number } = {}) => {
+    const params = new URLSearchParams();
+    if (active !== "all") params.set("c", active);
+    if (lens !== "trending") params.set("f", lens);
+    if (options.closing) params.set("closing", "1");
+    if (options.page && options.page > 1) params.set("page", String(options.page));
+    const qs = params.toString();
+    return qs ? `/markets?${qs}` : "/markets";
+  };
+
+  // Closing in 24h is a filter over this page, not a venue lens, so pages do not compose with it.
+  const closing = rawClosing === "1";
+  const events = closing ? closingSoon : loaded;
 
   // The carousel and the following card sit above the first page only: on page three the
   // reader asked for page three, not for the top of the feed again.
   const firstPage = page === 1;
-  const featured = firstPage ? pickFeatured(events, FEATURED_COUNT, now) : [];
+  // No carousel under the closing filter: the reader asked for a list of five, and a slideshow of
+  // the same five below a chip would only repeat them.
+  const featured = firstPage && !closing ? pickFeatured(events, FEATURED_COUNT, now) : [];
   const featuredIds = new Set(featured.map((e) => e.eventId));
   const rows = events.filter((e) => !featuredIds.has(e.eventId));
 
   return (
     <div>
-      <header className="sticky top-0 z-30 bg-canvas/95 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur">
+      <header className="sticky top-0 z-30 bg-canvas/95 pt-[calc(env(safe-area-inset-top)+6px)] backdrop-blur">
+        <StatusStrip
+          live={!failed}
+          closingSoon={closingSoon.length}
+          closing={closing}
+          closingHref={hrefFor({ closing: true })}
+          allHref={hrefFor()}
+        />
         {/* The masthead is the mark. The name lives in the title, the dock and the card. */}
         <div className="flex items-center justify-between gap-3 px-4 pb-2.5">
           <Link href="/" aria-label="Asimov, home">
@@ -110,7 +143,11 @@ export default async function Home({
       ) : events.length === 0 ? (
         <div className="mx-4 mt-6 border border-line bg-surface p-4">
           <p className="label text-dim">
-            {page > 1 ? "There is nothing this deep in the feed" : "No open markets in this category"}
+            {closing
+              ? "Nothing here closes in the next 24 hours"
+              : page > 1
+                ? "There is nothing this deep in the feed"
+                : "No open markets in this category"}
           </p>
           {page > 1 ? (
             <Link href={active === "all" && lens === "trending" ? "/markets" : `/markets?c=${active}&f=${lens}`} className="btn btn-xs btn-quiet text-signal">
@@ -139,7 +176,9 @@ export default async function Home({
             ))}
           </ul>
 
-          <Pager page={page} hasNext={feed.hasNext} active={active} lens={lens} />
+          {closing ? null : (
+            <Pager page={page} hasNext={feed.hasNext} active={active} lens={lens} />
+          )}
         </>
       )}
     </div>
