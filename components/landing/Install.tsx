@@ -1,19 +1,52 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Sheet } from "@/components/Sheet";
 
+/** The event Chrome fires when the app qualifies for install. Not in the DOM lib yet. */
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
 /**
- * Whether an Android build exists to download yet.
- *
- * It does not. The APK is the last mile of the mobile story and no image has been
- * signed, so the button is disabled and says why instead of pointing at a 404. Flip
- * this to true, drop the file at `public/asimov.apk`, and the anchor below takes
- * over with no other change.
+ * Chrome hands over an install prompt once, and only after it decides the app qualifies. Hold the
+ * event and call it from the reader's tap: calling `prompt()` outside a gesture is ignored. If it
+ * never arrives (Firefox, Safari, or Chrome mid-evaluation) the door falls back to the steps sheet,
+ * which is the same install done by hand.
  */
-const APK_PUBLISHED = false;
-const APK_HREF = "/asimov.apk";
+function useInstallPrompt() {
+  const [event, setEvent] = useState<InstallPromptEvent | null>(null);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setEvent(e as InstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setEvent(null);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  const prompt = useCallback(async () => {
+    if (!event) return false;
+    await event.prompt();
+    const choice = await event.userChoice;
+    setEvent(null);
+    return choice.outcome === "accepted";
+  }, [event]);
+
+  return { canPrompt: event !== null, installed, prompt };
+}
 
 /**
  * One shape for both platform doors: a 56px target, a hairline that brightens on
@@ -65,7 +98,7 @@ const STEPS: Record<Platform, { title: string; steps: string[]; note: string }> 
       "Tap the three-dot menu, then Install app.",
       "Confirm, and it lands on your home screen.",
     ],
-    note: "An APK for Android is not published yet. Chrome's install is the same app: full screen, icon on the home screen, no browser bar.",
+    note: "Chrome installs the same app you are looking at: full screen, icon on the home screen, no browser bar. If the prompt never appears, the menu route above always works.",
   },
   other: {
     title: "Install Asimov",
@@ -95,30 +128,42 @@ export function Install() {
     () => "other" as Platform,
   );
   const [showSteps, setShowSteps] = useState(false);
+  const { canPrompt, installed, prompt } = useInstallPrompt();
 
   const sheet = STEPS[platform];
+
+  // Android's door is the install itself when Chrome has offered the prompt, and the hand-install
+  // steps when it has not. Either way the tap does something; the old disabled APK door did not.
+  const handleAndroid = async () => {
+    if (canPrompt) {
+      try {
+        const accepted = await prompt();
+        if (accepted) return;
+      } catch {
+        // A dismissed or rejected prompt is not an error the reader should see; fall through to
+        // the hand-install steps, which do the same thing.
+      }
+    }
+    setShowSteps(true);
+  };
 
   return (
     <div className="max-w-[420px]">
       <div className="grid grid-cols-2 gap-2">
-        {APK_PUBLISHED ? (
-          <a
-            href={APK_HREF}
-            download
-            className={`${DOOR} hover:border-muted active:bg-surface`}
-          >
-            <PlatformButton label="Android" action="Download APK" />
-          </a>
-        ) : (
-          <button
-            type="button"
-            disabled
-            aria-label="Download APK, not published yet"
-            className={`${DOOR} cursor-not-allowed opacity-50`}
-          >
-            <PlatformButton label="Android" action="Download APK" note="Soon" />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleAndroid}
+          aria-label={
+            installed ? "Asimov is installed on this device" : "Install Asimov on this device"
+          }
+          className={`${DOOR} hover:border-muted active:bg-surface`}
+        >
+          <PlatformButton
+            label="Android"
+            action={installed ? "Installed" : "Download PWA"}
+            note={installed ? undefined : canPrompt ? undefined : "Chrome"}
+          />
+        </button>
 
         <button
           type="button"
