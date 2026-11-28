@@ -38,7 +38,7 @@ export function CategoryFilter({ active, lens }: { active: CategoryKey; lens: Le
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={`Filter: ${current.label}, ${currentLens.label}`}
-        className="flex items-center gap-2 border border-line px-3 py-[9px] active:bg-surface"
+        className="flex items-center gap-2 border border-line rounded-md px-3 py-[9px] active:bg-surface"
       >
         <span className="label text-ink">{current.label}</span>
         {lens !== "trending" ? (
@@ -76,7 +76,7 @@ export function CategoryFilter({ active, lens }: { active: CategoryKey; lens: Le
                 }}
                 aria-current={on}
                 className={[
-                  "flex items-center justify-center border px-2 py-3",
+                  "flex items-center justify-center rounded-md border px-2 py-3",
                   on ? "plate border-ink" : "border-line text-muted active:bg-surface",
                 ].join(" ")}
               >
@@ -102,7 +102,7 @@ export function CategoryFilter({ active, lens }: { active: CategoryKey; lens: Le
                 }}
                 aria-current={on}
                 className={[
-                  "flex items-center justify-between border px-3 py-3",
+                  "flex items-center justify-between rounded-md border px-3 py-3",
                   on ? "plate border-ink" : "border-line text-muted active:bg-surface",
                 ].join(" ")}
               >

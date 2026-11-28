@@ -27,7 +27,7 @@ export function Dock() {
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
       <div className="mx-auto w-full max-w-[520px] px-3 pb-[calc(10px+env(safe-area-inset-bottom))]">
-        <div className="pointer-events-auto flex items-stretch border border-line bg-surface/95 backdrop-blur">
+        <div className="pointer-events-auto flex items-stretch border border-line rounded-md bg-surface/95 backdrop-blur">
           {SLOTS.map(({ href, label, Icon }) => {
             // A market screen is still the Markets tab: the dock marks the section
             // it belongs to, not the exact path.
@@ -51,7 +51,7 @@ export function Dock() {
                 <span className="relative">
                   <Icon className="h-[22px] w-[22px]" />
                   {badge ? (
-                    <span className="tnum absolute -right-2.5 -top-1.5 min-w-[15px] bg-ink px-1 text-center font-mono text-[9px] font-semibold leading-[15px] text-canvas">
+                    <span className="tnum absolute -right-2.5 -top-1.5 min-w-[15px] rounded-[2px] bg-ink px-1 text-center font-mono text-[9px] font-semibold leading-[15px] text-canvas">
                       {badge}
                     </span>
                   ) : null}

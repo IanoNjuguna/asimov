@@ -54,7 +54,7 @@ export default function Landing() {
           {/* The headline sits on the field, in canvas ink. Cream on coral is 2.95:1 and would
               fail, so the inversion runs the other way. No kicker, no subtitle: the authors cut
               both by hand and the field states the product on its own. */}
-          <h1 className="bg-field p-5 text-balance text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-canvas">
+          <h1 className="rounded-md bg-field p-5 text-balance text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-canvas">
             Trade headlines.
           </h1>
 
@@ -70,14 +70,13 @@ export default function Landing() {
           </p>
         </div>
 
-        <div className="lg:justify-self-end">
-          <div className="bg-field-alt p-6 sm:p-8 lg:p-10">
+        {/* The mark centres in its field. Left-aligned inside a fixed padding it left half the
+            teal empty, which read as a mistake rather than as a margin. */}
+        <div className="flex justify-center lg:justify-self-end">
+          <div className="flex w-full items-center justify-center rounded-md bg-field-alt p-6 sm:p-8 lg:p-10">
             {/* Cream on the teal, not canvas: the mark is a positive shape with cut-outs, and
                 inverting it to the ground colour turns it into a blob. */}
-            <AsimovMark
-              tight
-              className="w-[52vw] max-w-[240px] text-ink sm:w-[300px] sm:max-w-none lg:w-[340px]"
-            />
+            <AsimovMark tight className="w-full max-w-[260px] text-ink sm:max-w-[300px] lg:max-w-[320px]" />
           </div>
         </div>
       </section>

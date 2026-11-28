@@ -41,7 +41,7 @@ export function FeaturedCard({ event, className = "mt-3" }: { event: FeedEvent; 
   return (
     <Link
       href={`/m/${market.marketId}`}
-      className={`row-press block border border-line bg-surface p-3 active:bg-raised ${className}`}
+      className={`row-press block rounded-md border border-line bg-surface p-3 active:bg-raised ${className}`}
     >
       <div className="flex items-start gap-3">
         <EventThumb src={event.metadata.imageUrl} alt={event.metadata.title} size={56} />

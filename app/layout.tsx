@@ -1,34 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans_Condensed } from "next/font/google";
 import "./globals.css";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 
 /**
- * Two faces, two jobs: Poppins for every word, JetBrains Mono for every number.
+ * Three faces, three jobs, inherited from the app's own system rather than introduced
+ * beside it: one grotesque for the wordmark and headlines, one condensed grotesque for the
+ * institutional labels (`.label` is built on it, so the landing's small caps and the feed's
+ * are the same letterform), one mono for anything that is a number.
  *
- * Both are vendored in `app/fonts` instead of coming from `next/font/google`,
- * which fetches at build time: a build with no route to Google either fails or
- * falls back without saying so, and the bytes that shipped were not in the diff.
- * See that directory's README for provenance and licences.
+ * The landing branch vendored Poppins and JetBrains rather than fetching from Google at
+ * build time. That is a real problem with a real fix, but it is not this merge's to make:
+ * globals.css on main names these three variables, and swapping the label face would
+ * restyle every screen in the app. The vendored files stay in `app/fonts` (with their
+ * licences) for the follow-up that removes the build-time fetch without changing the faces.
  */
-const poppins = localFont({
-  src: [
-    { path: "./fonts/poppins-400.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/poppins-500.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/poppins-600.woff2", weight: "600", style: "normal" },
-    { path: "./fonts/poppins-700.woff2", weight: "700", style: "normal" },
-  ],
-  display: "swap",
-  variable: "--font-poppins",
+const display = Archivo({ variable: "--font-display", subsets: ["latin"] });
+const label = IBM_Plex_Sans_Condensed({
+  variable: "--font-label-plex",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
-
-// Variable, so one file covers 400 through 800. Figures only.
-const jetbrains = localFont({
-  src: "./fonts/jetbrains-mono-var.woff2",
-  weight: "400 800",
-  style: "normal",
-  display: "swap",
-  variable: "--font-jetbrains",
+const mono = IBM_Plex_Mono({
+  variable: "--font-mono-plex",
+  subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 // A preview is fetched by someone else's server, so the image URL has to be absolute.
@@ -69,7 +65,7 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${poppins.variable} ${jetbrains.variable} antialiased`}>
+    <html lang="en" className={`${display.variable} ${label.variable} ${mono.variable} antialiased`}>
       <body className="bg-canvas font-sans text-ink">
         {children}
         <RegisterServiceWorker />

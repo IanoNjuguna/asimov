@@ -24,9 +24,25 @@
   --color-field: #e4573f;
   --color-field-alt: #3e7ca6;
 
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --font-label: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-plex), ui-monospace, monospace;
+  --font-label: var(--font-label-plex), "Helvetica Neue", sans-serif;
+
+  /* One corner, everywhere: a rectangle with a rounded edge. Never a pill (a circle with
+     rectangular edges) and never a hard square. The scale is collapsed on purpose so an old
+     rounded-xl cannot disagree with a new control, and small values because this is printed,
+     not glassy. Two exceptions, both at the low end: dots and count badges, where 4px on a
+     6px box would just be a circle. */
+  --radius: 4px;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --radius-4xl: 4px;
+  --radius-full: 4px;
 }
 
 html {
@@ -55,14 +71,12 @@ body::after {
 }
 
 @layer utilities {
-  /* Institutional label: caps, wide tracking, small. The unit of the whole system.
-     Tracking is doing the work the condensed face used to do: Poppins is geometric
-     and wide, so caps plus air is what makes a 10px word read as a stamp. */
+  /* Institutional label: condensed caps, wide tracking, small. The unit of the whole system. */
   .label {
     font-family: var(--font-label);
     text-transform: uppercase;
-    letter-spacing: 0.15em;
-    font-weight: 600;
+    letter-spacing: 0.16em;
+    font-weight: 500;
     font-size: 10px;
     line-height: 1;
   }
@@ -70,8 +84,8 @@ body::after {
   .label-lg {
     font-family: var(--font-label);
     text-transform: uppercase;
-    letter-spacing: 0.13em;
-    font-weight: 600;
+    letter-spacing: 0.14em;
+    font-weight: 500;
     font-size: 11px;
     line-height: 1;
   }
@@ -85,6 +99,8 @@ body::after {
   .plate {
     background: var(--color-ink);
     color: var(--color-canvas);
+    /* A device, not a fill: the reversed block has the app's corner wherever it lands. */
+    border-radius: var(--radius);
   }
 
   /* Hairline with ticks, used on section edges. Ticks every 28px. */

@@ -121,7 +121,7 @@ export default async function MarketPage({
       />
 
       {book ? (
-        <section className="mx-4 mt-5 grid grid-cols-2 gap-px overflow-hidden border border-line bg-line">
+        <section className="mx-4 mt-5 grid grid-cols-2 gap-px overflow-hidden border border-line rounded-md bg-line">
           <div className="bg-surface px-3 pb-3 pt-2.5">
             <h2 className="label mb-1.5 text-dim">yes depth</h2>
             <Depth levels={book.yes} />
@@ -133,7 +133,9 @@ export default async function MarketPage({
         </section>
       ) : null}
 
-      <section className="mx-4 mt-6 border-t border-line pt-4 pb-6">
+      {/* Extra room at the foot: the trade bar sits above the dock for the whole page, so the
+          last lines need to be scrollable clear of it rather than underneath it. */}
+      <section className="mx-4 mt-6 border-t border-line pt-4 pb-16">
         <h2 className="label text-dim">resolution</h2>
         <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-muted">
           {market.rulesPrimary || "Rules are published on the underlying market."}

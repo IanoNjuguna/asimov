@@ -34,7 +34,7 @@ export function OutcomeStrip({ markets, currentId }: { markets: JupMarket[]; cur
                 href={`/m/${m.marketId}`}
                 aria-current={on}
                 className={[
-                  "flex w-[132px] flex-col gap-1 border px-3 py-2",
+                  "flex w-[132px] flex-col gap-1 rounded-md border px-3 py-2",
                   on ? "plate border-ink" : "border-line bg-canvas active:bg-surface",
                 ].join(" ")}
               >
@@ -48,7 +48,7 @@ export function OutcomeStrip({ markets, currentId }: { markets: JupMarket[]; cur
           );
         })}
         {hidden > 0 ? (
-          <li className="flex w-[92px] shrink-0 items-center justify-center border border-line font-mono text-[12px] text-dim">
+          <li className="flex w-[92px] shrink-0 items-center justify-center border border-line rounded-md font-mono text-[12px] text-dim">
             +{hidden}
           </li>
         ) : null}

@@ -152,7 +152,7 @@ export function PortfolioView() {
 
   if (!account) {
     return (
-      <div className="mt-6 border border-line bg-surface p-5">
+      <div className="mt-6 border border-line rounded-md bg-surface p-5">
         <AsimovMark className="h-14 w-14 text-dim/70" />
         <p className="mt-4 text-[14px] font-medium text-ink">No wallet connected</p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
@@ -178,7 +178,7 @@ export function PortfolioView() {
 
   return (
     <div className="mt-4">
-      <div className="border border-line bg-surface p-4">
+      <div className="border border-line rounded-md bg-surface p-4">
         <div className="grid grid-cols-3 gap-2 text-center">
           <div>
             <p className="text-[10px] uppercase tracking-[0.12em] text-dim">Cost</p>
@@ -202,7 +202,7 @@ export function PortfolioView() {
             type="button"
             onClick={() => void closeAll()}
             disabled={!TRADING_ENABLED || busy === "all"}
-            className="mt-3 w-full border border-line py-2 label text-muted disabled:opacity-40"
+            className="mt-3 w-full border border-line rounded-md py-2 label text-muted disabled:opacity-40"
           >
             {busy === "all" ? "Closing" : `Close all ${open.length} positions`}
           </button>
@@ -216,13 +216,13 @@ export function PortfolioView() {
       </div>
 
       {error ? (
-        <p className="mt-3 border border-line bg-surface px-3 py-2 text-[12px] leading-relaxed text-muted">
+        <p className="mt-3 border border-line rounded-md bg-surface px-3 py-2 text-[12px] leading-relaxed text-muted">
           {error}
         </p>
       ) : null}
 
       {positions.length === 0 ? (
-        <div className="mt-4 border border-line bg-surface p-5">
+        <div className="mt-4 border border-line rounded-md bg-surface p-5">
           <AsimovMark className="h-14 w-14 text-dim/70" />
           <p className="mt-4 text-[14px] font-medium text-ink">No positions yet</p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
@@ -234,7 +234,7 @@ export function PortfolioView() {
           {positions.map((p) => {
             const positive = Number(p.pnlUsd ?? 0) >= 0;
             return (
-              <li key={p.pubkey} className="border border-line bg-surface p-3.5">
+              <li key={p.pubkey} className="border border-line rounded-md bg-surface p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-medium text-ink">
@@ -271,7 +271,7 @@ export function PortfolioView() {
                     type="button"
                     onClick={() => void claim(p.pubkey)}
                     disabled={busy === p.pubkey}
-                    className="mt-2.5 w-full bg-ink py-2 label text-canvas disabled:opacity-50"
+                    className="mt-2.5 w-full bg-ink py-2 label text-canvas disabled:opacity-50 rounded-md"
                   >
                     {busy === p.pubkey ? "Claiming" : `Claim ${usd(p.payoutUsd)}`}
                   </button>
@@ -282,7 +282,7 @@ export function PortfolioView() {
                     type="button"
                     onClick={() => void exit(p.pubkey)}
                     disabled={!TRADING_ENABLED || busy === p.pubkey}
-                    className="mt-2.5 w-full border border-line py-2 label text-muted disabled:opacity-40"
+                    className="mt-2.5 w-full border border-line rounded-md py-2 label text-muted disabled:opacity-40"
                   >
                     {busy === p.pubkey
                       ? "Selling"
