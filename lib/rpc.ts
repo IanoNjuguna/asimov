@@ -1,9 +1,20 @@
-const RPC = process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
+// Server-only Solana JSON-RPC.
+//
+// Alchemy answers when a key is present: the public endpoint rate-limits the moment a few phones
+// open the portfolio or a claim lands. SOLANA_RPC_URL still wins over it, so an endpoint can be
+// overridden without touching the key, and unsetting the key is the rollback.
+const PUBLIC = "https://api.mainnet-beta.solana.com";
+const KEY = process.env.ALCHEMY_API_KEY;
+const ALCHEMY = KEY ? `https://solana-mainnet.g.alchemy.com/v2/${KEY}` : null;
+
+/** Where every call below goes. Exported so `bun run alchemy:check` reports the host it used. */
+export const rpcEndpoint = process.env.SOLANA_RPC_URL || ALCHEMY || PUBLIC;
 
 type RpcResult<T> = { result?: T; error?: { message?: string } };
 
-async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
-  const res = await fetch(RPC, {
+/** One JSON-RPC call. Alchemy puts its errors in `error` even on a 200, so both are checked. */
+export async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
+  const res = await fetch(rpcEndpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -45,7 +56,7 @@ export async function getBalances(owner: string, mint: string): Promise<{ tokens
  * without an execution context, so they cannot use Jupiter's /execute.
  */
 export async function submitSignedTransaction(base64: string): Promise<string> {
-  const res = await fetch(RPC, {
+  const res = await fetch(rpcEndpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
