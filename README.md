@@ -66,7 +66,7 @@ abandoning one means closing the position.
 | `app/page.tsx` | Feed, filterable by category, sorted by the venue's trending order |
 | `app/m/[id]/page.tsx` | Market: price, spread, orderbook depth, payout math, resolution rules |
 | `app/portfolio/page.tsx` | Positions, cost basis, P&L, claim |
-| `app/about/page.tsx` | What the data is, what the app does not do, where trading is blocked |
+| `app/create/page.tsx` | Market creation flow, inert until a Panta key is configured |
 | `app/api/*` | Key-holding proxy: order, execute, order status, positions, claim, submit |
 | `lib/jup.ts` | Server-only API client: throttle, TTL cache, typed in micro USD |
 | `lib/wallet.tsx` | Wallet Standard discovery, connect, sign |
