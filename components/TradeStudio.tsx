@@ -40,10 +40,12 @@ export function TradeStudio({
         onSideChange={setSide}
       />
 
-      {/* Above the dock, which is 86px plus the safe area. Sticky rather than fixed so it
-          stays inside the 520px shell instead of spanning the desktop window. */}
-      <div className="sticky bottom-[calc(86px+env(safe-area-inset-bottom))] z-20 mx-4 mt-5">
-        <div className="flex items-stretch gap-px border border-line bg-line">
+      {/* Above the dock, which is 86px plus the safe area. Fixed, not sticky: sticky keeps it
+          only while its flow position is in view, and it sits near the ticket, so it used to
+          disappear halfway down the page. Centred and capped to the shell width so it does
+          not stretch across a desktop window. */}
+      <div className="fixed inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom))] z-20 mx-auto w-[calc(100%-32px)] max-w-[488px]">
+        <div className="flex items-stretch gap-px overflow-hidden rounded-md border border-line bg-line">
           {(["yes", "no"] as const).map((s, i) => {
             const price = s === "yes" ? yesPrice : noPrice;
             const on = s === side;
