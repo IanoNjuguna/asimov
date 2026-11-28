@@ -23,28 +23,25 @@ export function CategoryFilter({ active }: { active: CategoryKey }) {
 
   return (
     <>
-      <div className="flex items-center justify-between px-4 pb-3">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
-          className="flex items-center gap-2 border border-line px-3 py-[7px] active:bg-surface"
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        className="flex items-center gap-2 border border-line px-3 py-[9px] active:bg-surface"
+      >
+        <span className="label text-ink">{current.label}</span>
+        <svg
+          width="9"
+          height="9"
+          viewBox="0 0 10 10"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          className="text-dim"
         >
-          <span className="label text-ink">{current.label}</span>
-          <svg
-            width="9"
-            height="9"
-            viewBox="0 0 10 10"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            className="text-dim"
-          >
-            <path d="M2 4l3 3 3-3" />
-          </svg>
-        </button>
-        <span className="label text-dim">{CATEGORIES.length} categories</span>
-      </div>
+          <path d="M2 4l3 3 3-3" />
+        </svg>
+      </button>
 
       <Sheet open={open} onClose={() => setOpen(false)} labelledBy="category-sheet">
         <p id="category-sheet" className="label-lg text-ink">
