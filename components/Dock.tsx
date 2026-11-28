@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart } from "@/components/icons/BarChart";
-import { Plus } from "@/components/icons/Plus";
+import { HammerAndWrench } from "@/components/icons/HammerAndWrench";
 import { Wallet } from "@/components/icons/Wallet";
 import { useOpenPositionCount } from "@/lib/positions";
 
-// Create sits in the middle and is the only slot wearing a plate: it is an action, not a
-// destination, and the plate keeps it legible as one without redrawing the dock around it.
+// Create sits in the middle with the build glyph: the set has no plain plus, and "make a market"
+// is closer to hammer and wrench than to an add button anyway.
 const SLOTS = [
-  { href: "/", label: "Markets", Icon: BarChart, primary: false },
-  { href: "/create", label: "Create", Icon: Plus, primary: true },
-  { href: "/portfolio", label: "Portfolio", Icon: Wallet, primary: false },
+  { href: "/", label: "Markets", Icon: BarChart },
+  { href: "/create", label: "Create", Icon: HammerAndWrench },
+  { href: "/portfolio", label: "Portfolio", Icon: Wallet },
 ];
 
 /**
@@ -28,7 +28,7 @@ export function Dock() {
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
       <div className="mx-auto w-full max-w-[520px] px-3 pb-[calc(10px+env(safe-area-inset-bottom))]">
         <div className="pointer-events-auto flex items-stretch border border-line bg-surface/95 backdrop-blur">
-          {SLOTS.map(({ href, label, Icon, primary }) => {
+          {SLOTS.map(({ href, label, Icon }) => {
             const on =
               href === "/" ? path === "/" || path.startsWith("/m/") : path.startsWith(href);
             const badge =
@@ -44,20 +44,14 @@ export function Dock() {
                   on ? "text-signal" : "text-dim",
                 ].join(" ")}
               >
-                {primary ? (
-                  <span className="flex h-[22px] w-[40px] items-center justify-center plate text-canvas">
-                    <Icon className="h-[14px] w-[14px]" />
-                  </span>
-                ) : (
-                  <span className="relative">
-                    <Icon className="h-[22px] w-[22px]" />
-                    {badge ? (
-                      <span className="tnum absolute -right-2.5 -top-1.5 min-w-[15px] bg-ink px-1 text-center font-mono text-[9px] font-semibold leading-[15px] text-canvas">
-                        {badge}
-                      </span>
-                    ) : null}
-                  </span>
-                )}
+                <span className="relative">
+                  <Icon className="h-[22px] w-[22px]" />
+                  {badge ? (
+                    <span className="tnum absolute -right-2.5 -top-1.5 min-w-[15px] bg-ink px-1 text-center font-mono text-[9px] font-semibold leading-[15px] text-canvas">
+                      {badge}
+                    </span>
+                  ) : null}
+                </span>
 
                 <span className="label text-[9px] text-current">{label}</span>
 
