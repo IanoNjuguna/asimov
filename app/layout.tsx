@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans_Condensed } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 
@@ -9,22 +9,34 @@ import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
  * institutional labels (`.label` is built on it, so the landing's small caps and the feed's
  * are the same letterform), one mono for anything that is a number.
  *
- * The landing branch vendored Poppins and JetBrains rather than fetching from Google at
- * build time. That is a real problem with a real fix, but it is not this merge's to make:
- * globals.css on main names these three variables, and swapping the label face would
- * restyle every screen in the app. The vendored files stay in `app/fonts` (with their
- * licences) for the follow-up that removes the build-time fetch without changing the faces.
+ * All three are served from `app/fonts`, latin subset only, so a build never needs a route to
+ * a font CDN and the files that ship are the files in the diff. Variable names are unchanged,
+ * which is why nothing in globals.css or any component had to move for this.
  */
-const display = Archivo({ variable: "--font-display", subsets: ["latin"] });
-const label = IBM_Plex_Sans_Condensed({
-  variable: "--font-label-plex",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const display = localFont({
+  src: "./fonts/archivo-var.woff2",
+  variable: "--font-display",
+  weight: "100 900",
+  display: "swap",
 });
-const mono = IBM_Plex_Mono({
+
+const label = localFont({
+  src: [
+    { path: "./fonts/plex-cond-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/plex-cond-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/plex-cond-600.woff2", weight: "600", style: "normal" },
+  ],
+  variable: "--font-label-plex",
+  display: "swap",
+});
+
+const mono = localFont({
+  src: [
+    { path: "./fonts/plex-mono-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/plex-mono-500.woff2", weight: "500", style: "normal" },
+  ],
   variable: "--font-mono-plex",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  display: "swap",
 });
 
 // A preview is fetched by someone else's server, so the image URL has to be absolute.
