@@ -20,6 +20,7 @@ export type JupMarket = {
     sellYesPriceUsd: number;
     buyNoPriceUsd: number;
     sellNoPriceUsd: number;
+    volume?: number;
   };
 };
 
@@ -104,16 +105,92 @@ export const CATEGORIES = [
 
 export type CategoryKey = (typeof CATEGORIES)[number]["key"];
 
-export async function getFeed(category: CategoryKey = "all"): Promise<JupEvent[]> {
+/**
+ * The feed needs an event's identity and its markets' prices, nothing else. Asking for
+ * whole event objects costs 6.7 MB per forty events; these fields cost 26 KB.
+ */
+export type FeedMarket = {
+  marketId: string;
+  title: string;
+  status: JupMarket["status"];
+  result: JupMarket["result"];
+  pricing: { buyYesPriceUsd: number; buyNoPriceUsd: number; volume?: number };
+};
+
+export type FeedEvent = {
+  eventId: string;
+  category: string;
+  isLive: boolean;
+  volumeUsd: string;
+  volume24hr: string;
+  metadata: { title: string; imageUrl: string; closeTime: string | null };
+  markets: FeedMarket[];
+};
+
+/** What Jupiter will give in one page, and what jup.ag asks for. */
+export const FEED_PAGE = 40;
+
+const MAX_MARKETS = 12;
+
+export function toFeedEvent(e: JupEvent): FeedEvent {
+  const markets = (e.markets ?? [])
+    .filter((m) => m.status === "open" && m.result === null)
+    // The traded ones matter most; the API's order is not a ranking.
+    .sort((a, b) => (b.pricing?.volume ?? 0) - (a.pricing?.volume ?? 0))
+    .slice(0, MAX_MARKETS)
+    .map((m) => ({
+      marketId: m.marketId,
+      title: m.title,
+      status: m.status,
+      result: m.result,
+      pricing: {
+        buyYesPriceUsd: m.pricing.buyYesPriceUsd,
+        buyNoPriceUsd: m.pricing.buyNoPriceUsd,
+        volume: m.pricing?.volume,
+      },
+    }));
+
+  return {
+    eventId: e.eventId,
+    category: e.category,
+    isLive: Boolean(e.isLive),
+    volumeUsd: e.volumeUsd ?? "0",
+    volume24hr: e.volume24hr ?? "0",
+    metadata: {
+      title: e.metadata.title,
+      imageUrl: e.metadata.imageUrl,
+      closeTime: e.metadata.closeTime ?? null,
+    },
+    markets,
+  };
+}
+
+export type FeedPage = { events: FeedEvent[]; hasNext: boolean; start: number };
+
+/**
+ * One page of the open feed. Jupiter pages with start and limit and reports hasNext;
+ * the first page is what the server renders, the rest are appended on scroll.
+ */
+export async function getFeedPage(
+  { category = "all", start = 0, limit = FEED_PAGE }: { category?: CategoryKey; start?: number; limit?: number } = {},
+): Promise<FeedPage> {
   const params = new URLSearchParams({
     includeMarkets: "true",
-    start: "0",
-    end: "40",
+    start: String(start),
+    limit: String(limit),
     filter: "trending",
   });
   if (category !== "all") params.set("category", category);
-  const data = await jup<{ data: JupEvent[] }>(`/events?${params}`, 20_000);
-  return (data.data ?? []).filter((e) => e.markets?.length);
+
+  const data = await jup<{ data: JupEvent[]; pagination?: { hasNext?: boolean } }>(`/events?${params}`, 20_000);
+  const raw = data.data ?? [];
+  const events = raw.map(toFeedEvent).filter((e) => e.markets.length > 0);
+  return { events, hasNext: data.pagination?.hasNext ?? raw.length === limit, start };
+}
+
+/** The first page, for callers that only want the top of the feed. */
+export async function getFeed(category: CategoryKey = "all"): Promise<FeedEvent[]> {
+  return (await getFeedPage({ category })).events;
 }
 
 export async function getEvent(eventId: string): Promise<JupEvent> {
