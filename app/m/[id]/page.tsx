@@ -133,7 +133,9 @@ export default async function MarketPage({
         </section>
       ) : null}
 
-      <section className="mx-4 mt-6 border-t border-line pt-4 pb-6">
+      {/* Extra room at the foot: the trade bar sits above the dock for the whole page, so the
+          last lines need to be scrollable clear of it rather than underneath it. */}
+      <section className="mx-4 mt-6 border-t border-line pt-4 pb-16">
         <h2 className="label text-dim">resolution</h2>
         <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-muted">
           {market.rulesPrimary || "Rules are published on the underlying market."}
