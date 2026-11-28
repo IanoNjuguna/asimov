@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CategoryFilter } from "@/components/CategoryFilter";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { pickTop } from "@/components/FeaturedCard";
@@ -49,22 +50,13 @@ export default async function Home({
 
   return (
     <div>
-      <header className="sticky top-0 z-30 bg-canvas/95 pt-[calc(env(safe-area-inset-top)+14px)] backdrop-blur">
-        <div className="flex items-end justify-between px-4 pb-3">
-          <div className="flex items-end gap-2.5">
-            <AsimovMark className="mb-[3px] h-[22px] w-[22px] shrink-0 text-ink" />
-            <div>
-              <h1 className="text-[20px] font-extrabold leading-none tracking-[-0.02em]">
-                Asimov
-              </h1>
-              <p className="label mt-[5px] text-dim">Prediction office</p>
-            </div>
-          </div>
-          <p className="label text-right leading-[1.5] text-dim">
-            Solana
-            <br />
-            mainnet ✳
-          </p>
+      <header className="sticky top-0 z-30 bg-canvas/95 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur">
+        {/* The masthead is the mark. The name lives in the title, the dock and the card. */}
+        <div className="flex items-center px-4 pb-2.5">
+          <Link href="/" aria-label="Asimov, home">
+            <AsimovMark className="h-11 w-11 text-ink" />
+          </Link>
+          <h1 className="sr-only">Asimov</h1>
         </div>
         <CategoryFilter active={active} />
         <div className="ticks h-px w-full opacity-70" />
