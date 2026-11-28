@@ -13,6 +13,9 @@ export type JupMarket = {
   title: string;
   status: "open" | "closed" | "cancelled";
   result: "yes" | "no" | null;
+  /** Polymarket identifiers: the only route to this market's price history. */
+  conditionId?: string;
+  clobTokenIds?: string[] | string;
   closeTime: number;
   rulesPrimary: string;
   pricing: {
