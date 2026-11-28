@@ -9,7 +9,7 @@ https://github.com/Arcticons-Team/Arcticons
 | --- | --- |
 | `BarChart.tsx` | `icons/black/emoji_bar_chart.svg` |
 | `Wallet.tsx` | `icons/black/wallet.svg` |
-| `Question.tsx` | `icons/black/symbol_question_mark.svg` |
+| `HammerAndWrench.tsx` | `icons/black/emoji_hammer_and_wrench.svg` |
 
 They were converted to React components with the geometry untouched and the stroke and fill mapped to
 `currentColor`. Attribution is in each file header.
