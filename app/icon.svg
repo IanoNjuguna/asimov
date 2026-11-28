@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <!-- Source of truth for the app icon. The PNGs in public/icons and app/apple-icon.png are
+       generated from this file: `bun run icons`. `bun run icons:check` fails if they drift. -->
   <rect width="400" height="400" fill="#0b0b0a"/>
   <g transform="translate(44,44) scale(0.78) translate(0,400) scale(0.1,-0.1)">
     <path fill="#ede6d8" stroke="none" d="M1594 2945 c-28 -7 -72 -25 -98 -39 -51 -27 -112 -90 -140 -144 -10
