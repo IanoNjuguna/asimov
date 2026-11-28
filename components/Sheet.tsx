@@ -1,10 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * One bottom sheet for the app: backdrop, grabber, safe-area padding, and an escape
  * hatch for the states that must not be dismissed with a stray thumb.
+ *
+ * Portalled to the body on purpose. The feed's header is sticky and carries
+ * backdrop-blur, and a backdrop-filter ancestor becomes the containing block for fixed
+ * descendants, so an inline overlay would open inside the header's box instead of at
+ * the bottom edge of the screen.
  */
 export function Sheet({
   open,
@@ -19,9 +25,9 @@ export function Sheet({
   labelledBy?: string;
   children: ReactNode;
 }) {
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50">
       <button
         type="button"
@@ -40,6 +46,7 @@ export function Sheet({
         <div className="mx-auto mb-3 h-[2px] w-10 bg-line" />
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
