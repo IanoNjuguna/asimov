@@ -24,12 +24,17 @@ is a probability, and the app makes that legible one-handed. Feed, market, trade
 
 ## Skills
 
-`.agents/skills/` is canonical: 82 skills, plain markdown, no build step. Hermes loads them when a
+`.agents/skills/` is canonical: 86 skills, plain markdown, no build step. Hermes loads them when a
 session starts inside this repo (the repo is in `skills.trusted_project_dirs`); other agents read
 the directory directly. `skills-lock.json` records where each came from.
 
 - `colosseum-copilot` and `colosseum-resources`: Solana project research, competitor history, sponsor
   tooling. Reach for these first when scoping or choosing an SDK.
+- Alchemy, vendored from `alchemyplatform/skills`: `alchemy-api` is the one to read before touching
+  `lib/rpc.ts` (endpoints, auth, pagination, Solana JSON-RPC and DAS). `alchemy-cli` and
+  `alchemy-mcp` are for live queries during a session, `agentic-gateway` is the no-key path we do not
+  use. The key is `ALCHEMY_API_KEY` in `.env`, read through `process.env`, never committed, and
+  `bun run alchemy:check` is the one command that proves it.
 - Design and UI craft: `design`, `ui-ux-pro-max`, `ui-styling`, `design-taste-frontend`, `impeccable`,
   `prototype`, `mobile-native`, `landing-page-design`.
 - Process: `feature-process`, `humanise-text`, `thermo-nuclear-code-quality-review`, `skill-gardening`
