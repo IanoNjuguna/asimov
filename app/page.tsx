@@ -66,7 +66,7 @@ export default function Landing() {
               above it, and two identical slabs would hide which one you press. */}
           <p className="mt-5 flex items-baseline gap-2.5 border-t-2 border-field-alt pt-3">
             <span className="label text-muted">Minimum order</span>
-            <span className="tnum font-mono text-[11px] text-ink">5 USD</span>
+            <span className="tnum font-mono text-[11px] text-ink">5 USDC</span>
           </p>
         </div>
 
