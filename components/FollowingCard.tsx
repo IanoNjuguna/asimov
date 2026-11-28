@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { pct } from "@/lib/format";
 import { toggleFollow, useFollowing } from "@/lib/follow";
-import type { JupEvent } from "@/lib/jup";
+import type { FeedEvent } from "@/lib/jup";
 
 const MAX_ROWS = 5;
 
@@ -12,7 +12,7 @@ const MAX_ROWS = 5;
  * the list uses, so watching a market costs no extra request; a market the current
  * filter excludes keeps its stored title with no price rather than a guess.
  */
-export function FollowingCard({ events }: { events: JupEvent[] }) {
+export function FollowingCard({ events }: { events: FeedEvent[] }) {
   const following = useFollowing();
   if (!following.length) return null;
 

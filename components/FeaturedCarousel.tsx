@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeaturedCard } from "@/components/FeaturedCard";
-import type { JupEvent } from "@/lib/jup";
+import type { FeedEvent } from "@/lib/jup";
 
 const ADVANCE_MS = 6000;
 
@@ -13,7 +13,7 @@ const ADVANCE_MS = 6000;
  * reduced motion, a hidden tab, a carousel that has scrolled out of view, and any touch
  * on it. A pause control is there because moving content needs one.
  */
-export function FeaturedCarousel({ events }: { events: JupEvent[] }) {
+export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
   const scroller = useRef<HTMLUListElement | null>(null);
   const inView = useRef(true);
   const [active, setActive] = useState(0);

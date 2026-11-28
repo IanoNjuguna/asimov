@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { EventThumb } from "@/components/EventThumb";
 import { cents, closesLabel, micro, pct, usd } from "@/lib/format";
-import type { JupEvent } from "@/lib/jup";
+import type { FeedEvent } from "@/lib/jup";
 
 /** The loudest open events by 24h volume. */
-export function pickTop(events: JupEvent[], n: number): JupEvent[] {
+export function pickTop(events: FeedEvent[], n: number): FeedEvent[] {
   return events
     .filter((e) => e.markets.some((m) => m.status === "open" && m.result === null))
     .sort((a, b) => (micro(b.volume24hr) || micro(b.volumeUsd)) - (micro(a.volume24hr) || micro(a.volumeUsd)))
@@ -12,11 +12,11 @@ export function pickTop(events: JupEvent[], n: number): JupEvent[] {
 }
 
 /** The loudest open event by 24h volume, or null when nothing qualifies. */
-export function pickFeatured(events: JupEvent[]): JupEvent | null {
+export function pickFeatured(events: FeedEvent[]): FeedEvent | null {
   return pickTop(events, 1)[0] ?? null;
 }
 
-export function featuredMarket(event: JupEvent) {
+export function featuredMarket(event: FeedEvent) {
   const open = event.markets.filter((m) => m.status === "open" && m.result === null);
   const pool = open.length ? open : event.markets;
   return pool.reduce((best, m) => {
@@ -30,7 +30,7 @@ export function featuredMarket(event: JupEvent) {
  * One object carries the identity of the feed; the list below carries the scanning.
  * Same data as a row, a different amount of air.
  */
-export function FeaturedCard({ event, className = "mt-3" }: { event: JupEvent; className?: string }) {
+export function FeaturedCard({ event, className = "mt-3" }: { event: FeedEvent; className?: string }) {
   const market = featuredMarket(event);
   if (!market) return null;
 

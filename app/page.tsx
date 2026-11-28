@@ -3,10 +3,10 @@ import { CategoryFilter } from "@/components/CategoryFilter";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { pickTop } from "@/components/FeaturedCard";
 import { FollowingCard } from "@/components/FollowingCard";
-import { MarketRow } from "@/components/MarketRow";
+import { Feed } from "@/components/Feed";
 import { AsimovMark } from "@/components/AsimovMark";
 import { requestClock } from "@/lib/clock";
-import { CATEGORIES, getFeed, type CategoryKey } from "@/lib/jup";
+import { CATEGORIES, getFeedPage, type CategoryKey, type FeedPage } from "@/lib/jup";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 
@@ -34,13 +34,14 @@ export default async function Home({
     ? (requested as CategoryKey)
     : "all";
 
-  let events = [] as Awaited<ReturnType<typeof getFeed>>;
+  let page: FeedPage = { events: [], hasNext: false, start: 0 };
   let failed = false;
   try {
-    events = await getFeed(active);
+    page = await getFeedPage({ category: active });
   } catch {
     failed = true;
   }
+  const events = page.events;
 
   // One carousel above the list, the same rows below it: whatever is featured is not
   // repeated immediately beneath itself.
@@ -77,13 +78,16 @@ export default async function Home({
           <div className="px-4">
             <FeaturedCarousel events={featured} />
           </div>
-          <ul>
-            {rest.map((e, i) => (
-              <li key={e.eventId}>
-                <MarketRow event={e} index={i} now={now} />
-              </li>
-            ))}
-          </ul>
+          {/* keyed by category: a new filter starts a fresh list rather than
+              patching state in an effect */}
+          <Feed
+            key={active}
+            initial={rest}
+            hasNext={page.hasNext}
+            nextStart={page.events.length}
+            active={active}
+            now={now}
+          />
         </>
       )}
     </div>
