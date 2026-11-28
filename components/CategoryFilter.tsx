@@ -38,7 +38,7 @@ export function CategoryFilter({ active, lens }: { active: CategoryKey; lens: Le
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={`Filter: ${current.label}, ${currentLens.label}`}
-        className="flex items-center gap-2 border border-line rounded-md px-3 py-[9px] active:bg-surface"
+        className="btn btn-secondary gap-2"
       >
         <span className="label text-ink">{current.label}</span>
         {lens !== "trending" ? (

@@ -62,8 +62,8 @@ function Number({ p, href, current }: { p: number; href: string; current: boolea
       href={href}
       aria-current={current ? "page" : undefined}
       className={[
-        "tnum flex h-9 min-w-9 items-center justify-center px-2 font-mono text-[12px]",
-        current ? "plate rounded-md" : "rounded-md border border-line text-muted active:bg-surface",
+        "btn btn-xs tnum min-w-9 font-mono",
+        current ? "btn-primary" : "btn-secondary text-muted",
       ].join(" ")}
     >
       {p}
@@ -82,8 +82,7 @@ function Step({
   label: string;
   children: React.ReactNode;
 }) {
-  const className =
-    "flex h-9 w-9 items-center justify-center rounded-md border border-line text-[15px] leading-none";
+  const className = "btn btn-sm btn-icon btn-secondary text-[15px] leading-none";
   if (disabled) {
     return (
       <span aria-hidden className={`${className} border-line/50 text-line`}>

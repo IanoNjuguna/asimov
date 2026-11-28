@@ -194,26 +194,21 @@ export function TradePanel({
                 setBuilt(null);
               }}
               className={[
-                "flex items-center justify-between rounded-xl border px-3 py-2.5 transition-colors",
-                on ? "plate border-ink" : "border-line bg-canvas",
+                "btn btn-sm w-full justify-between",
+                on ? "btn-primary" : "btn-secondary",
               ].join(" ")}
             >
-              <span
-                className={[
-                  "text-[13px] font-semibold uppercase tracking-wide",
-                  on ? "" : "text-muted",
-                ].join(" ")}
-              >
+              <span>
                 <span className="mr-1 label text-[9px] opacity-60">buy</span>
                 {s}
               </span>
-              <span className={`tnum font-mono text-[14px] font-medium ${on ? "" : "text-ink"}`}>{cents(p)}</span>
+              <span className="tnum font-mono text-[13px] font-medium">{cents(p)}</span>
             </button>
           );
         })}
       </div>
 
-      <label className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-canvas px-3 py-3">
+      <label className="mt-3 flex items-center gap-3 rounded-[10px] border border-line bg-canvas px-3 py-3">
         <span className="label text-muted">stake</span>
         <span className="text-[15px] text-dim">$</span>
         <input
@@ -243,10 +238,7 @@ export function TradePanel({
                 setPhase("idle");
                 setBuilt(null);
               }}
-              className={[
-                "rounded-md border px-2.5 py-1 label transition-colors",
-                on ? "plate border-ink" : "border-line text-muted active:bg-raised",
-              ].join(" ")}
+              className={["btn btn-xs", on ? "btn-primary" : "btn-secondary"].join(" ")}
             >
               ${v}
             </button>
@@ -260,7 +252,7 @@ export function TradePanel({
             setPhase("idle");
             setBuilt(null);
           }}
-          className="border border-line rounded-md px-2.5 py-1 label text-muted disabled:opacity-40"
+          className="btn btn-xs btn-secondary"
         >
           Max
         </button>
@@ -300,7 +292,7 @@ export function TradePanel({
           }
           void review();
         }}
-        className="mt-3 w-full bg-ink py-3 text-[12px] font-semibold uppercase tracking-[0.14em] text-canvas disabled:opacity-40 rounded-md"
+        className="btn btn-primary mt-3 w-full"
       >
         {primaryLabel}
       </button>

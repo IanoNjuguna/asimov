@@ -70,7 +70,7 @@ export function TradeStudio({
           not stretch across a desktop window. */}
       {!ticketInView && status === "open" ? (
         <div className="fixed inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom))] z-20 mx-auto w-[calc(100%-32px)] max-w-[488px]">
-          <div className="flex items-stretch gap-px overflow-hidden rounded-md border border-line bg-line">
+          <div className="flex items-stretch gap-2">
             {(["yes", "no"] as const).map((s) => {
               const price = s === "yes" ? yesPrice : noPrice;
               const on = s === side;
@@ -80,10 +80,7 @@ export function TradeStudio({
                   type="button"
                   onClick={() => pick(s)}
                   aria-pressed={on}
-                  className={[
-                    "flex flex-1 items-center justify-between px-3 py-2.5",
-                    on ? "bg-ink text-canvas" : "bg-surface text-ink active:bg-raised",
-                  ].join(" ")}
+                  className={["btn flex-1 justify-between", on ? "btn-primary" : "btn-secondary"].join(" ")}
                 >
                   <span className="label">{s}</span>
                   <span className="tnum font-mono text-[13px]">{cents(price)}</span>

@@ -202,7 +202,7 @@ export function PortfolioView() {
             type="button"
             onClick={() => void closeAll()}
             disabled={!TRADING_ENABLED || busy === "all"}
-            className="mt-3 w-full border border-line rounded-md py-2 label text-muted disabled:opacity-40"
+            className="btn btn-sm btn-secondary mt-3 w-full text-muted"
           >
             {busy === "all" ? "Closing" : `Close all ${open.length} positions`}
           </button>
@@ -271,7 +271,7 @@ export function PortfolioView() {
                     type="button"
                     onClick={() => void claim(p.pubkey)}
                     disabled={busy === p.pubkey}
-                    className="mt-2.5 w-full bg-ink py-2 label text-canvas disabled:opacity-50 rounded-md"
+                    className="btn btn-sm btn-primary mt-2.5 w-full"
                   >
                     {busy === p.pubkey ? "Claiming" : `Claim ${usd(p.payoutUsd)}`}
                   </button>
@@ -282,7 +282,7 @@ export function PortfolioView() {
                     type="button"
                     onClick={() => void exit(p.pubkey)}
                     disabled={!TRADING_ENABLED || busy === p.pubkey}
-                    className="mt-2.5 w-full border border-line rounded-md py-2 label text-muted disabled:opacity-40"
+                    className="btn btn-sm btn-secondary mt-2.5 w-full text-muted"
                   >
                     {busy === p.pubkey
                       ? "Selling"
