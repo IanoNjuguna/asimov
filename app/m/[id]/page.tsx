@@ -4,7 +4,8 @@ import { EventThumb } from "@/components/EventThumb";
 import { Seal } from "@/components/Seal";
 import { OutcomeStrip } from "@/components/OutcomeStrip";
 import { TradePanel } from "@/components/TradePanel";
-import { cents, closesIn, pct } from "@/lib/format";
+import { LiveQuote } from "@/components/LiveQuote";
+import { closesIn } from "@/lib/format";
 import { requestClock } from "@/lib/clock";
 import { getEvent, getMarket, getOrderbook } from "@/lib/jup";
 import { connection } from "next/server";
@@ -72,7 +73,6 @@ export default async function MarketPage({
 
   const yes = market.pricing.buyYesPriceUsd;
   const no = market.pricing.buyNoPriceUsd;
-  const spread = (market.pricing.buyYesPriceUsd - market.pricing.sellYesPriceUsd) / 1e4;
 
   return (
     <article>
@@ -92,41 +92,16 @@ export default async function MarketPage({
         </div>
       </header>
 
-      <section className="mt-5 flex items-end justify-between gap-4 px-4">
-        <div className="min-w-0">
-          <p className="tnum flex items-start gap-1 text-[48px] font-extrabold leading-none tracking-[-0.04em]">
-            {pct(yes)}
-            <span className="label mt-2 text-dim">%</span>
-          </p>
-          <p className="label mt-2 text-muted">implied chance of yes</p>
-        </div>
-        {/* Bid and ask on one axis: two asks sum past 100, so the pair is printed as a
-            range and the spread has somewhere to live. */}
-        <dl className="label shrink-0 text-right leading-[1.9] text-dim">
-          <div className="flex justify-end gap-2">
-            <dt>yes</dt>
-            <dd className="tnum font-mono text-muted">
-              {cents(market.pricing.sellYesPriceUsd)}–{cents(yes)}
-            </dd>
-          </div>
-          <div className="flex justify-end gap-2">
-            <dt>no</dt>
-            <dd className="tnum font-mono text-muted">
-              {cents(market.pricing.sellNoPriceUsd)}–{cents(no)}
-            </dd>
-          </div>
-          <div className="flex justify-end gap-2">
-            <dt>spread</dt>
-            <dd className="tnum font-mono text-muted">{(spread).toFixed(1)}¢</dd>
-          </div>
-          {event?.metadata.closeTime ? (
-            <div className="flex justify-end gap-2">
-              <dt>closes</dt>
-              <dd className="tnum font-mono text-muted">{closesIn(event.metadata.closeTime, now)}</dd>
-            </div>
-          ) : null}
-        </dl>
-      </section>
+      <LiveQuote
+        marketId={id}
+        initial={{
+          yes: market.pricing.buyYesPriceUsd,
+          no: market.pricing.buyNoPriceUsd,
+          sellYes: market.pricing.sellYesPriceUsd,
+          sellNo: market.pricing.sellNoPriceUsd,
+        }}
+        closes={event?.metadata.closeTime ? closesIn(event.metadata.closeTime, now) : null}
+      />
 
       {event ? <OutcomeStrip markets={event.markets} currentId={id} /> : null}
 

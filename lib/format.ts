@@ -3,7 +3,12 @@ export const micro = (n: number | string | null | undefined): number =>
   Number(n ?? 0) / 1e6;
 
 /** 0.62 -> "62" */
-export const pct = (priceMicro: number): string => (priceMicro / 1e6 * 100).toFixed(0);
+/** Under one percent keeps a decimal: the difference between 0.1 and 1 is the whole point. */
+export const pct = (priceMicro: number): string => {
+  const p = (priceMicro / 1e6) * 100;
+  const s = p > 0 && p < 1 ? p.toFixed(1) : p.toFixed(0);
+  return s.replace(/\.0$/, "");
+};
 
 /** 0.047 -> "4.7¢", 0.06 -> "6¢" */
 export const cents = (priceMicro: number): string => {
