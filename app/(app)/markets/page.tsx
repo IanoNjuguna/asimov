@@ -4,7 +4,7 @@ import { CategoryFilter } from "@/components/CategoryFilter";
 import { SearchSheet } from "@/components/SearchSheet";
 import { NotificationsSheet } from "@/components/NotificationsSheet";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
-import { pickTop } from "@/components/FeaturedCard";
+import { pickFeatured } from "@/lib/featured";
 import { FollowingCard } from "@/components/FollowingCard";
 import { MarketRow } from "@/components/MarketRow";
 import { Pager } from "@/components/Pager";
@@ -30,8 +30,12 @@ export const metadata: Metadata = {
   description: "Every open prediction market on Solana, priced in real time.",
 };
 
-/** Cards in the featured carousel. Three fits a thumb's worth of swipes. */
-const FEATURED_COUNT = 3;
+/**
+ * Cards in the featured carousel. Ten is a feed's worth of signal rather than a billboard: the
+ * gates in `lib/featured.ts` decide which events earn one, and this decides how many of them the
+ * carousel will hold.
+ */
+const FEATURED_COUNT = 10;
 /** A page number that is not a number, or is absurd, is not what the reader asked for. */
 const MAX_PAGE = 200;
 
@@ -75,7 +79,7 @@ export default async function Home({
   // The carousel and the following card sit above the first page only: on page three the
   // reader asked for page three, not for the top of the feed again.
   const firstPage = page === 1;
-  const featured = firstPage ? pickTop(events, FEATURED_COUNT) : [];
+  const featured = firstPage ? pickFeatured(events, FEATURED_COUNT, now) : [];
   const featuredIds = new Set(featured.map((e) => e.eventId));
   const rows = events.filter((e) => !featuredIds.has(e.eventId));
 

@@ -1,30 +1,8 @@
 import Link from "next/link";
 import { EventThumb } from "@/components/EventThumb";
+import { featuredMarket } from "@/lib/featured";
 import { cents, closesLabel, micro, pct, usd } from "@/lib/format";
 import type { FeedEvent } from "@/lib/jup";
-
-/** The loudest open events by 24h volume. */
-export function pickTop(events: FeedEvent[], n: number): FeedEvent[] {
-  return events
-    .filter((e) => e.markets.some((m) => m.status === "open" && m.result === null))
-    .sort((a, b) => (micro(b.volume24hr) || micro(b.volumeUsd)) - (micro(a.volume24hr) || micro(a.volumeUsd)))
-    .slice(0, n);
-}
-
-/** The loudest open event by 24h volume, or null when nothing qualifies. */
-export function pickFeatured(events: FeedEvent[]): FeedEvent | null {
-  return pickTop(events, 1)[0] ?? null;
-}
-
-export function featuredMarket(event: FeedEvent) {
-  const open = event.markets.filter((m) => m.status === "open" && m.result === null);
-  const pool = open.length ? open : event.markets;
-  return pool.reduce((best, m) => {
-    const d = Math.abs(m.pricing.buyYesPriceUsd - 500_000);
-    const bd = Math.abs(best.pricing.buyYesPriceUsd - 500_000);
-    return d < bd ? m : best;
-  }, pool[0]);
-}
 
 /**
  * One object carries the identity of the feed; the list below carries the scanning.
