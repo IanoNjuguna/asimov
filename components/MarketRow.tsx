@@ -131,7 +131,7 @@ export function MarketRow({
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="label text-dim active:text-ink"
+            className="btn btn-xs btn-quiet -ml-2.5 text-dim"
           >
             {expanded ? "show less" : `show ${hidden} more`} <span aria-hidden>›</span>
           </button>
@@ -155,7 +155,7 @@ function SidePill({ marketId, side, price }: { marketId: string; side: "yes" | "
       aria-label={`${primary ? "Yes" : "No"} at ${cents(price)}`}
       className={[
         "label flex h-7 items-center leading-none active:opacity-70",
-        primary ? "rounded-md bg-ink px-3 text-canvas" : "rounded-md border border-line px-3 text-muted",
+        primary ? "btn btn-xs btn-primary" : "btn btn-xs btn-secondary text-muted",
       ].join(" ")}
     >
       {primary ? "Yes" : "No"}

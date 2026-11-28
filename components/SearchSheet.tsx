@@ -62,7 +62,7 @@ export function SearchSheet() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search markets"
-        className="flex h-9 w-9 items-center justify-center border border-line rounded-md text-muted active:bg-surface"
+        className="btn btn-icon btn-secondary text-muted"
       >
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
           <circle cx="7" cy="7" r="4.5" />
@@ -82,7 +82,7 @@ export function SearchSheet() {
           placeholder="Team, ticker, question"
           inputMode="search"
           enterKeyHint="search"
-          className="mt-3 w-full border border-line rounded-md bg-surface px-3 py-2.5 text-[15px] text-ink placeholder:text-dim focus:border-ink focus:outline-none"
+          className="mt-3 h-11 w-full rounded-[10px] border border-line bg-surface px-3 text-[15px] text-ink placeholder:text-dim focus:border-ink focus:outline-none"
         />
 
         <div className="mt-1 max-h-[60vh] overflow-y-auto">

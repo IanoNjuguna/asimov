@@ -28,7 +28,7 @@ export function ConnectButton() {
       <button
         type="button"
         onClick={() => void disconnect()}
-        className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] text-muted"
+        className="btn btn-sm btn-secondary text-muted"
       >
         {wallet?.name} · {short(account.address)}
       </button>
@@ -41,7 +41,7 @@ export function ConnectButton() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         disabled={connecting}
-        className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12px] font-medium text-ink disabled:opacity-50"
+        className="btn btn-sm btn-secondary"
       >
         {connecting ? "Connecting" : "Connect"}
       </button>

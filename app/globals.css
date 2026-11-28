@@ -112,6 +112,109 @@ body::after {
     );
   }
 
+  /*
+   * The button system, taken from the reference clip: one geometry for every control, and the
+   * four-layer shadow that makes it sit on the page instead of float over it.
+   *
+   *   inset 0 1px 0 light      -> the page is lit from above
+   *   inset 0 -2px 0 dark      -> a bevel, so the face has thickness
+   *   0 1px 2px contact        -> it touches the surface
+   *   0 8px 24px -6px glow     -> light bouncing off it, in the control's own colour
+   *
+   * Geometry is shared, never varied per variant: same height, same padding, same radius.
+   * Controls carry 10px while panels carry 4px, which is the one place the app has two
+   * corners, and it is deliberate: a control is something you press.
+   */
+  .btn {
+    --btn-glow: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    padding-inline: 16px;
+    border-radius: 10px;
+    font-family: var(--font-label);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 500;
+    font-size: 11.5px;
+    line-height: 1;
+    white-space: nowrap;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.32),
+      inset 0 -2px 0 rgb(0 0 0 / 0.22),
+      0 1px 2px rgb(0 0 0 / 0.45),
+      0 8px 24px -6px var(--btn-glow);
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out,
+      box-shadow 120ms ease-out;
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.45;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 1px 2px rgb(0 0 0 / 0.3);
+  }
+
+  /* Filled: the one action in a group. Its glow is its own face colour, so the light reads
+     as coming off the button rather than being painted around it. */
+  .btn-primary {
+    --btn-glow: rgb(237 230 216 / 0.26);
+    background: var(--color-ink);
+    color: var(--color-canvas);
+  }
+
+  /* Outlined: same geometry, no glow. It is one step quieter, not a different shape. */
+  .btn-secondary {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    color: var(--color-ink);
+  }
+
+  /* The act button carries the spot ink, so the glow is the only place colour escapes. */
+  .btn-signal {
+    --btn-glow: rgb(255 77 0 / 0.5);
+    background: var(--color-signal);
+    color: var(--color-canvas);
+  }
+
+  .btn-quiet {
+    background: transparent;
+    color: var(--color-muted);
+    box-shadow: none;
+  }
+
+  .btn-sm {
+    height: 34px;
+    padding-inline: 12px;
+    border-radius: 8px;
+    font-size: 10.5px;
+  }
+
+  .btn-xs {
+    height: 28px;
+    padding-inline: 10px;
+    border-radius: 7px;
+    font-size: 10px;
+  }
+
+  .btn-icon {
+    width: 44px;
+    padding: 0;
+  }
+
+  .btn-icon.btn-sm {
+    width: 34px;
+  }
+
+  .btn-icon.btn-xs {
+    width: 28px;
+  }
+
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -122,6 +225,16 @@ body::after {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.24),
+      inset 0 -1px 0 rgb(0 0 0 / 0.22),
+      0 1px 1px rgb(0 0 0 / 0.4),
+      0 3px 10px -4px var(--btn-glow);
+    transition: transform 60ms ease-out;
+  }
+
   .row-press:active {
     transform: translateY(1px);
     transition: transform 90ms ease-out;

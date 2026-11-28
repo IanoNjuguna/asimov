@@ -17,7 +17,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/markets"
-        className="mt-5 inline-block rounded-xl bg-ink px-4 py-2.5 text-[13px] font-semibold text-canvas"
+        className="btn btn-primary mt-5"
       >
         Back to markets
       </Link>

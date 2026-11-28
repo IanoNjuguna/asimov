@@ -143,7 +143,7 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
                 ? "Resume the featured slideshow"
                 : "Pause the featured slideshow"
             }
-            className="label text-dim active:text-ink"
+            className="btn btn-xs btn-quiet text-dim"
           >
             {stopped ? "play" : "pause"}
           </button>

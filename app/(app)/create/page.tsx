@@ -46,7 +46,7 @@ export default function Create() {
         </div>
 
         <div className="p-3">
-          <button type="button" disabled className="label-lg w-full border border-line rounded-md py-3.5 text-dim">
+          <button type="button" disabled className="btn btn-secondary w-full text-dim">
             Connect wallet to create
           </button>
         </div>
