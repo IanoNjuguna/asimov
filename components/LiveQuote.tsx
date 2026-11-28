@@ -60,42 +60,49 @@ export function LiveQuote({
   const spread = (quote.yes - quote.sellYes) / 1e4;
 
   return (
-    <section className="mt-5 flex items-end justify-between gap-4 px-4">
-      <div className="min-w-0">
-        <p className="tnum flex items-start gap-1 text-[48px] font-extrabold leading-none tracking-[-0.04em]">
-          <Tween value={quote.yes} format={(n) => pct(Math.round(n))} />
-          <span className="label mt-2 text-dim">%</span>
-        </p>
-        <p className="label mt-2 flex items-center gap-1.5 text-muted">
-          {pulse ? <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" /> : null}
-          implied chance of yes
-        </p>
-      </div>
+    <section className="mt-4 px-4">
+      <p className="tnum flex items-start gap-1 text-[48px] font-extrabold leading-none tracking-[-0.04em]">
+        <Tween value={quote.yes} format={(n) => pct(Math.round(n))} />
+        <span className="label mt-2 text-dim">%</span>
+      </p>
 
-      <dl className="label shrink-0 text-right leading-[1.9] text-dim">
-        <div className="flex justify-end gap-2">
-          <dt>yes</dt>
-          <dd className="tnum font-mono text-muted">
+      {/* One line, not a four-row ledger. The same numbers were printed five times on this
+          page: here, in the ticket's selector, in the outcome strip and twice in the depth
+          ladder. This is the one place that states the spread, and the rest defer to it. */}
+      <p className="label mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+        {pulse ? <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" /> : null}
+        <span>chance of yes</span>
+        <span aria-hidden className="text-dim">
+          ·
+        </span>
+        <span>
+          <span className="tnum font-mono text-muted">
             {cents(quote.sellYes)}–{cents(quote.yes)}
-          </dd>
-        </div>
-        <div className="flex justify-end gap-2">
-          <dt>no</dt>
-          <dd className="tnum font-mono text-muted">
+          </span>{" "}
+          yes
+        </span>
+        <span aria-hidden className="text-dim">
+          ·
+        </span>
+        <span>
+          <span className="tnum font-mono text-muted">
             {cents(quote.sellNo)}–{cents(quote.no)}
-          </dd>
-        </div>
-        <div className="flex justify-end gap-2">
-          <dt>spread</dt>
-          <dd className="tnum font-mono text-muted">{spread.toFixed(1)}¢</dd>
-        </div>
+          </span>{" "}
+          no
+        </span>
+        <span aria-hidden className="text-dim">
+          ·
+        </span>
+        <span className="tnum font-mono text-dim">spread {spread.toFixed(1)}¢</span>
         {closes ? (
-          <div className="flex justify-end gap-2">
-            <dt>closes</dt>
-            <dd className="tnum font-mono text-muted">{closes}</dd>
-          </div>
+          <>
+            <span aria-hidden className="text-dim">
+              ·
+            </span>
+            <span className="tnum font-mono text-dim">closes {closes}</span>
+          </>
         ) : null}
-      </dl>
+      </p>
     </section>
   );
 }

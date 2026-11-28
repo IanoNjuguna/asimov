@@ -79,6 +79,18 @@ export default async function MarketPage({
   const yes = market.pricing.buyYesPriceUsd;
   const no = market.pricing.buyNoPriceUsd;
 
+  // The rules are six paragraphs of venue legal text. The first one is the sentence a
+  // reader actually needs before taking a side; the rest is a disclosure, not content.
+  const [lead, ...rest] = (market.rulesPrimary || "Rules are published on the underlying market.")
+    .split(/\n{2,}/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const size = (levels: [number, number][]) => levels.reduce((sum, [, s]) => sum + s, 0);
+  // Book sizes are contract counts, and six digits of them read as noise in a summary line.
+  const compact = (n: number) =>
+    n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n));
+
   return (
     <article>
       <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+12px)]">
@@ -87,9 +99,8 @@ export default async function MarketPage({
         </Link>
         <Seal className="h-7 w-7 text-dim" />
       </div>
-      <div className="ticks mx-4 mt-3 h-px opacity-70" />
 
-      <header className="mt-3 flex items-start gap-3 px-4">
+      <header className="mt-4 flex items-start gap-3 px-4">
         <EventThumb src={event?.metadata.imageUrl} alt={event?.metadata.title ?? market.title} size={44} />
         <div className="min-w-0">
           <h1 className="text-[23px] font-extrabold leading-[1.05] tracking-[-0.02em]">{event?.metadata.title}</h1>
@@ -120,26 +131,42 @@ export default async function MarketPage({
         initialSide={side === "no" ? "no" : "yes"}
       />
 
+      {/* A collapsed disclosure, not a panel. Twelve rows of tiny mono sat between the
+          ticket and the rules and nobody read them before trading; the totals answer the
+          question the ladder was there to answer. */}
       {book ? (
-        <section className="mx-4 mt-5 grid grid-cols-2 gap-px overflow-hidden border border-line rounded-md bg-line">
-          <div className="bg-surface px-3 pb-3 pt-2.5">
-            <h2 className="label mb-1.5 text-dim">yes depth</h2>
-            <Depth levels={book.yes} />
+        <details className="mx-4 mt-6 border-t border-line pt-3">
+          <summary className="label flex cursor-pointer items-baseline justify-between text-dim">
+            <span>order book</span>
+            <span className="tnum font-mono">
+              {compact(size(book.yes))} yes · {compact(size(book.no))} no
+            </span>
+          </summary>
+          <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden bg-line">
+            <div className="bg-surface px-3 pb-3 pt-2.5">
+              <h2 className="label mb-1.5 text-dim">yes depth</h2>
+              <Depth levels={book.yes} />
+            </div>
+            <div className="bg-surface px-3 pb-3 pt-2.5">
+              <h2 className="label mb-1.5 text-dim">no depth</h2>
+              <Depth levels={book.no} />
+            </div>
           </div>
-          <div className="bg-surface px-3 pb-3 pt-2.5">
-            <h2 className="label mb-1.5 text-dim">no depth</h2>
-            <Depth levels={book.no} />
-          </div>
-        </section>
+        </details>
       ) : null}
 
-      {/* Extra room at the foot: the trade bar sits above the dock for the whole page, so the
-          last lines need to be scrollable clear of it rather than underneath it. */}
-      <section className="mx-4 mt-6 border-t border-line pt-4 pb-16">
+      <section className="mx-4 mt-6 border-t border-line pt-4 pb-6">
         <h2 className="label text-dim">resolution</h2>
-        <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-muted">
-          {market.rulesPrimary || "Rules are published on the underlying market."}
-        </p>
+        <p className="mt-2 text-[13px] leading-relaxed text-muted">{lead}</p>
+
+        {rest.length ? (
+          <details className="mt-2">
+            <summary className="label cursor-pointer text-dim">full rules</summary>
+            <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-muted">
+              {rest.join("\n\n")}
+            </p>
+          </details>
+        ) : null}
       </section>
     </article>
   );
