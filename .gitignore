@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# skill capture scripts (charles-polish gate): deps live beside the skill, never committed
+/.agents/skills/*/scripts/node_modules/
