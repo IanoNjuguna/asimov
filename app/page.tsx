@@ -4,10 +4,11 @@ import { SearchSheet } from "@/components/SearchSheet";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { pickTop } from "@/components/FeaturedCard";
 import { FollowingCard } from "@/components/FollowingCard";
-import { Feed } from "@/components/Feed";
+import { MarketRow } from "@/components/MarketRow";
+import { Pager } from "@/components/Pager";
 import { AsimovMark } from "@/components/AsimovMark";
 import { requestClock } from "@/lib/clock";
-import { CATEGORIES, getFeedPage, type CategoryKey, type FeedPage } from "@/lib/jup";
+import { CATEGORIES, FEED_PAGE, getFeedPage, type CategoryKey, type FeedPage } from "@/lib/jup";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 
@@ -16,17 +17,19 @@ export const instant = false;
 
 /** Cards in the featured carousel. Three fits a thumb's worth of swipes. */
 const FEATURED_COUNT = 3;
+/** A page number that is not a number, or is absurd, is not what the reader asked for. */
+const MAX_PAGE = 200;
 
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ c?: string }>;
+  searchParams: Promise<{ c?: string; page?: string }>;
 }) {
   // The clock is request-time, never prerendered: see lib/clock.ts.
   await connection();
   const now = requestClock();
 
-  const { c } = await searchParams;
+  const { c, page: rawPage } = await searchParams;
   // The URL wins; otherwise the remembered choice, so Markets opens on the same set from
   // any screen instead of resetting to ALL.
   const jar = await cookies();
@@ -35,20 +38,25 @@ export default async function Home({
     ? (requested as CategoryKey)
     : "all";
 
-  let page: FeedPage = { events: [], hasNext: false, start: 0 };
+  const parsed = Number(rawPage);
+  const page = Number.isFinite(parsed) && parsed >= 1 ? Math.min(Math.floor(parsed), MAX_PAGE) : 1;
+  const start = (page - 1) * FEED_PAGE;
+
+  let feed: FeedPage = { events: [], hasNext: false, start };
   let failed = false;
   try {
-    page = await getFeedPage({ category: active });
+    feed = await getFeedPage({ category: active, start });
   } catch {
     failed = true;
   }
-  const events = page.events;
+  const events = feed.events;
 
-  // One carousel above the list, the same rows below it: whatever is featured is not
-  // repeated immediately beneath itself.
-  const featured = pickTop(events, FEATURED_COUNT);
+  // The carousel and the following card sit above the first page only: on page three the
+  // reader asked for page three, not for the top of the feed again.
+  const firstPage = page === 1;
+  const featured = firstPage ? pickTop(events, FEATURED_COUNT) : [];
   const featuredIds = new Set(featured.map((e) => e.eventId));
-  const rest = events.filter((e) => !featuredIds.has(e.eventId));
+  const rows = events.filter((e) => !featuredIds.has(e.eventId));
 
   return (
     <div>
@@ -73,25 +81,38 @@ export default async function Home({
           live data only, so nothing is cached to show. Pull to refresh in a moment.
         </p>
       ) : events.length === 0 ? (
-        <p className="label mx-4 mt-6 text-dim">No open markets in this category</p>
+        <div className="mx-4 mt-6 border border-line bg-surface p-4">
+          <p className="label text-dim">
+            {page > 1 ? "There is nothing this deep in the feed" : "No open markets in this category"}
+          </p>
+          {page > 1 ? (
+            <Link href={active === "all" ? "/" : `/?c=${active}`} className="label mt-2 inline-block text-signal">
+              Back to page 1
+            </Link>
+          ) : null}
+        </div>
       ) : (
         <>
-          <div className="px-4">
-            <FollowingCard events={events} />
-          </div>
-          <div className="px-4">
-            <FeaturedCarousel events={featured} />
-          </div>
-          {/* keyed by category: a new filter starts a fresh list rather than
-              patching state in an effect */}
-          <Feed
-            key={active}
-            initial={rest}
-            hasNext={page.hasNext}
-            nextStart={page.events.length}
-            active={active}
-            now={now}
-          />
+          {firstPage ? (
+            <>
+              <div className="px-4">
+                <FollowingCard events={events} />
+              </div>
+              <div className="px-4">
+                <FeaturedCarousel events={featured} />
+              </div>
+            </>
+          ) : null}
+
+          <ul>
+            {rows.map((event, i) => (
+              <li key={event.eventId}>
+                <MarketRow event={event} index={i} now={now} />
+              </li>
+            ))}
+          </ul>
+
+          <Pager page={page} hasNext={feed.hasNext} active={active} />
         </>
       )}
     </div>

@@ -131,12 +131,11 @@ function SidePill({ marketId, side, price }: { marketId: string; side: "yes" | "
       href={`/m/${marketId}?side=${side}`}
       aria-label={`${primary ? "Yes" : "No"} at ${cents(price)}`}
       className={[
-        "label flex h-7 items-center gap-1 leading-none active:opacity-70",
-        primary ? "bg-ink px-2.5 text-canvas" : "border border-line px-2.5 text-muted",
+        "label flex h-7 items-center leading-none active:opacity-70",
+        primary ? "bg-ink px-3 text-canvas" : "border border-line px-3 text-muted",
       ].join(" ")}
     >
       {primary ? "Yes" : "No"}
-      <span className="tnum font-mono text-[10px] opacity-75">{cents(price)}</span>
     </Link>
   );
 }
