@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CategoryFilter } from "@/components/CategoryFilter";
+import { SearchSheet } from "@/components/SearchSheet";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { pickTop } from "@/components/FeaturedCard";
 import { FollowingCard } from "@/components/FollowingCard";
@@ -57,7 +58,10 @@ export default async function Home({
           <Link href="/" aria-label="Asimov, home">
             <AsimovMark className="h-11 w-11 text-ink" />
           </Link>
-          <CategoryFilter active={active} />
+          <div className="flex items-center gap-2">
+            <SearchSheet />
+            <CategoryFilter active={active} />
+          </div>
           <h1 className="sr-only">Asimov</h1>
         </div>
         <div className="ticks h-px w-full opacity-70" />
