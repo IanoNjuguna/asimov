@@ -6,6 +6,7 @@
 // Fixed box, lazy load, and a monogram when the request fails.
 
 import { useState } from "react";
+import { thumbUrl } from "@/lib/thumb";
 
 export function EventThumb({
   src,
@@ -18,9 +19,14 @@ export function EventThumb({
   size?: number;
   className?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  // Two chances before the monogram: the resized URL, then the venue's original. That
+  // makes flipping the resize flag safe on a zone that does not have the product yet.
+  const [stage, setStage] = useState<"primary" | "raw" | "failed">("primary");
+  const primary = thumbUrl(src, size);
   const monogram = (alt.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase();
   const box = { width: size, height: size };
+  // Row artwork is decoration: it never competes with the title for bandwidth priority.
+  const small = size <= 64;
 
   return (
     <span
@@ -28,15 +34,16 @@ export function EventThumb({
       style={box}
       aria-hidden
     >
-      {src && !failed ? (
+      {src && stage !== "failed" ? (
         <img
-          src={src}
+          src={stage === "raw" ? src : (primary ?? src)}
           alt=""
           loading="lazy"
           decoding="async"
+          fetchPriority={small ? "low" : "auto"}
           width={size}
           height={size}
-          onError={() => setFailed(true)}
+          onError={() => setStage((s) => (s === "primary" ? "raw" : "failed"))}
           className="fade-in h-full w-full object-cover"
         />
       ) : (
