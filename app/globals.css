@@ -181,3 +181,10 @@ body::after {
     animation: backdrop-in 180ms ease-out both;
   }
 }
+
+/* Rows off-screen are laid out lazily: forty cards a page scroll at the cost of the
+   handful in view, and the intrinsic size keeps the scrollbar honest until they render. */
+.feed-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
+}

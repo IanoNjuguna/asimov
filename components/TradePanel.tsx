@@ -36,6 +36,8 @@ export function TradePanel({
   yesPrice,
   noPrice,
   initialSide = "yes",
+  side: controlledSide,
+  onSideChange,
 }: {
   marketId: string;
   status: "open" | "closed" | "cancelled";
@@ -43,10 +45,15 @@ export function TradePanel({
   noPrice: number;
   /** Set from the feed's Yes/No pill, so the tap lands on the side that was tapped. */
   initialSide?: "yes" | "no";
+  /** Controlled by the trade bar, which shows the same two sides at the bottom of the page. */
+  side?: "yes" | "no";
+  onSideChange?: (side: "yes" | "no") => void;
 }) {
   const { account, signTransaction } = useWallet();
   const balances = useBalances();
-  const [side, setSide] = useState<"yes" | "no">(initialSide);
+  const [ownSide, setOwnSide] = useState<"yes" | "no">(initialSide);
+  const side = controlledSide ?? ownSide;
+  const setSide = onSideChange ?? setOwnSide;
   const [stake, setStake] = useState("5");
   const [phase, setPhase] = useState<Phase>("idle");
   const [built, setBuilt] = useState<Built | null>(null);
@@ -153,7 +160,7 @@ export function TradePanel({
   // A closed market still renders the panel: the price is real history, the controls are not.
   if (status !== "open") {
     return (
-      <section className="mx-4 mt-5 border border-line bg-surface p-3">
+      <section id="ticket" className="mx-4 mt-5 scroll-mt-24 border border-line bg-surface p-3">
         <div className="mb-2 flex items-center justify-between">
           <span className="label text-dim">trade</span>
           <ConnectButton />
@@ -167,7 +174,7 @@ export function TradePanel({
   }
 
   return (
-    <section className="mx-4 mt-5 border border-line bg-surface p-3">
+    <section id="ticket" className="mx-4 mt-5 scroll-mt-24 border border-line bg-surface p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="label text-dim">trade</span>
         <ConnectButton />

@@ -28,7 +28,7 @@ export function MarketRow({ event, index = 0, now }: { event: FeedEvent; index?:
   const vol = micro(event.volume24hr) || micro(event.volumeUsd);
 
   return (
-    <article className="rise border-b border-line" style={delayFor(index)}>
+    <article className="feed-card rise border-b border-line" style={delayFor(index)}>
       <div className="flex items-start gap-3 px-4 pt-3.5">
         <Link
           href={`/m/${first.marketId}`}
