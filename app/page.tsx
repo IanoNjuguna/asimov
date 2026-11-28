@@ -3,7 +3,7 @@ import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { pickTop } from "@/components/FeaturedCard";
 import { FollowingCard } from "@/components/FollowingCard";
 import { MarketRow } from "@/components/MarketRow";
-import { Mark } from "@/components/Mark";
+import { AsimovMark } from "@/components/AsimovMark";
 import { requestClock } from "@/lib/clock";
 import { CATEGORIES, getFeed, type CategoryKey } from "@/lib/jup";
 import { connection } from "next/server";
@@ -52,7 +52,7 @@ export default async function Home({
       <header className="sticky top-0 z-30 bg-canvas/95 pt-[calc(env(safe-area-inset-top)+14px)] backdrop-blur">
         <div className="flex items-end justify-between px-4 pb-3">
           <div className="flex items-end gap-2.5">
-            <Mark className="mb-[2px] h-[18px] w-[21px] shrink-0" />
+            <AsimovMark className="mb-[3px] h-[22px] w-[22px] shrink-0 text-ink" />
             <div>
               <h1 className="text-[20px] font-extrabold leading-none tracking-[-0.02em]">
                 Asimov

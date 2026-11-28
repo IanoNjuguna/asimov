@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AsimovMark } from "@/components/AsimovMark";
 import { ConnectButton } from "@/components/ConnectButton";
 import { fetchPositions, notifyPositionsChanged, type Position } from "@/lib/positions";
 import { assertExecuted } from "@/lib/trade";
@@ -152,7 +153,8 @@ export function PortfolioView() {
   if (!account) {
     return (
       <div className="mt-6 border border-line bg-surface p-5">
-        <p className="text-[14px] font-medium text-ink">No wallet connected</p>
+        <AsimovMark className="h-14 w-14 text-dim/70" />
+        <p className="mt-4 text-[14px] font-medium text-ink">No wallet connected</p>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
           Connect a wallet holding USDC and your positions, cost basis and P&amp;L appear here.
           Positions pay $1 per contract when the market settles.
@@ -221,7 +223,8 @@ export function PortfolioView() {
 
       {positions.length === 0 ? (
         <div className="mt-4 border border-line bg-surface p-5">
-          <p className="text-[14px] font-medium text-ink">No positions yet</p>
+          <AsimovMark className="h-14 w-14 text-dim/70" />
+          <p className="mt-4 text-[14px] font-medium text-ink">No positions yet</p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
             Open a market and place an order. Filled orders show up here within seconds.
           </p>
