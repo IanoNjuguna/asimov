@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Offline · Asimov</title>
+    <style>
+      /* Inline and system-set on purpose: this page has to paint with no network at
+         all, so it cannot ask for the app's font files. */
+      html {
+        background: #0b0b0a;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        gap: 18px;
+        padding: 24px;
+        background: #0b0b0a;
+        color: #ede6d8;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.55;
+      }
+      p {
+        margin: 0;
+        max-width: 34ch;
+        color: #9c9486;
+        font-size: 14px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .label {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #ff4d00;
+      }
+      a {
+        justify-self: start;
+        margin-top: 6px;
+        padding: 10px 16px;
+        background: #ede6d8;
+        color: #0b0b0a;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <span class="label">Offline</span>
+    <h1>No connection</h1>
+    <p>
+      Asimov reads live prices from the venue, so there is nothing to show while the phone is
+      offline. Nothing was lost: your positions are on-chain, not on this device.
+    </p>
+    <a href="/markets">Try again</a>
+  </body>
+</html>
