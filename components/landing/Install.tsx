@@ -89,7 +89,7 @@ export function Install() {
   const sheet = STEPS[platform];
 
   return (
-    <div className="mt-7 max-w-[420px]">
+    <div className="max-w-[420px]">
       <div className="grid grid-cols-2 gap-2">
         {APK_PUBLISHED ? (
           <a
@@ -103,7 +103,7 @@ export function Install() {
           <button
             type="button"
             disabled
-            aria-describedby="apk-note"
+            aria-label="Download APK, not published yet"
             className="cursor-not-allowed border border-line bg-canvas px-3.5 py-3 text-left opacity-50"
           >
             <PlatformButton label="Android" action="Download APK" note="Soon" />
@@ -129,11 +129,6 @@ export function Install() {
           →
         </span>
       </Link>
-
-      <p id="apk-note" className="mt-2.5 text-[11px] leading-[1.5] text-dim">
-        The Android APK is not published yet, so that button is off. The web app and the home
-        screen install both work today.
-      </p>
 
       <Sheet open={showSteps} onClose={() => setShowSteps(false)} labelledBy="install-title">
         <h2 id="install-title" className="text-[16px] font-semibold leading-snug text-ink">
