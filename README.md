@@ -13,7 +13,7 @@ cp .env.example .env.local      # optional: API key, RPC, trading gate
 bun run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000 for the landing page, and `/markets` for the feed.
 
 `JUP_API_KEY` comes from portal.jup.ag and is optional for reads. Without it, requests go keyless at
 0.5 req/s, so `lib/jup.ts` serialises every upstream call and memoises responses briefly. A market
@@ -63,15 +63,36 @@ abandoning one means closing the position.
 
 | Path | What it does |
 | --- | --- |
-| `app/page.tsx` | Feed, filterable by category, sorted by the venue's trending order |
-| `app/m/[id]/page.tsx` | Market: price, spread, orderbook depth, payout math, resolution rules |
-| `app/portfolio/page.tsx` | Positions, cost basis, P&L, claim |
-| `app/create/page.tsx` | Market creation flow, inert until a Panta key is configured |
+| `app/page.tsx` | Landing: one page, no upstream calls, three ways in |
+| `app/(app)/markets/page.tsx` | Feed, filterable by category, sorted by the venue's trending order |
+| `app/(app)/m/[id]/page.tsx` | Market: price, spread, orderbook depth, payout math, resolution rules |
+| `app/(app)/portfolio/page.tsx` | Positions, cost basis, P&L, claim |
+| `app/(app)/create/page.tsx` | Market creation flow, inert until a Panta key is configured |
+| `app/(app)/layout.tsx` | The app shell: phone-width column and the dock |
+| `app/manifest.ts` | The web manifest, which is what makes the app installable |
 | `app/api/*` | Key-holding proxy: order, execute, order status, positions, claim, submit |
 | `lib/jup.ts` | Server-only API client: throttle, TTL cache, typed in micro USD |
 | `lib/wallet.tsx` | Wallet Standard discovery, connect, sign |
 | `lib/format.ts` | Micro USD to cents, contracts and payouts |
 | `components/TradePanel.tsx` | Side, stake, review sheet, sign, poll for the fill |
+
+`/` is the landing page, outside the app shell, so it can use the width of a laptop. The
+routes under `app/(app)` keep their own paths: the group is parentheses, not a segment.
+
+## Installing it
+
+The app is installable, and `public/sw.js` is the smallest worker that allows it.
+
+- The worker caches exactly one file, `public/offline.html`. It never caches the app's HTML
+  or any API response, because a cached price is a wrong price with a timestamp on it.
+- Chrome needs a worker with a fetch handler before it offers "Install app", which is the
+  other reason the file exists. Bump `VERSION` in it to retire an old cache.
+- iPhone has no install download. The landing page says so and shows Add to Home Screen.
+- There is no Android build. `components/landing/Install.tsx` holds `APK_PUBLISHED = false`,
+  which renders the button disabled with a reason instead of linking to a 404. Publish an
+  APK at `public/asimov.apk` and flip that constant.
+
+Type is Poppins and JetBrains Mono, both vendored in `app/fonts`; see that directory's README.
 
 ## Gates
 

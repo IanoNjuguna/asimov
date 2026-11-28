@@ -10,7 +10,7 @@ import { useOpenPositionCount } from "@/lib/positions";
 // Create sits in the middle with the build glyph: the set has no plain plus, and "make a market"
 // is closer to hammer and wrench than to an add button anyway.
 const SLOTS = [
-  { href: "/", label: "Markets", Icon: BarChart },
+  { href: "/markets", label: "Markets", Icon: BarChart },
   { href: "/create", label: "Create", Icon: HammerAndWrench },
   { href: "/portfolio", label: "Portfolio", Icon: Wallet },
 ];
@@ -29,8 +29,12 @@ export function Dock() {
       <div className="mx-auto w-full max-w-[520px] px-3 pb-[calc(10px+env(safe-area-inset-bottom))]">
         <div className="pointer-events-auto flex items-stretch border border-line rounded-md bg-surface/95 backdrop-blur">
           {SLOTS.map(({ href, label, Icon }) => {
+            // A market screen is still the Markets tab: the dock marks the section
+            // it belongs to, not the exact path.
             const on =
-              href === "/" ? path === "/" || path.startsWith("/m/") : path.startsWith(href);
+              href === "/markets"
+                ? path === "/markets" || path.startsWith("/m/")
+                : path.startsWith(href);
             const badge =
               href === "/portfolio" && open > 0 ? (open > 99 ? "99+" : String(open)) : null;
 

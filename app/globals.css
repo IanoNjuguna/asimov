@@ -15,6 +15,15 @@
      the active tab, nothing else. */
   --color-signal: #ff4d00;
 
+  /* Landing only. The front door is a poster, the app is a terminal: two flat fields, no
+     gradients, used as whole rectangles the way a 1970s paperback cover is printed. Measured on
+     the canvas, coral 5.38:1 and teal 4.35:1. Two rules keep them honest: a colour field never
+     carries text in its own hue (canvas text on coral is 5.38:1, cream on coral is 2.95:1 and
+     fails), and neither field may ever be the pair that encodes a difference between two things,
+     because at this lightness two warm fields collapse under deuteranopia. */
+  --color-field: #e4573f;
+  --color-field-alt: #3e7ca6;
+
   --font-sans: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-plex), ui-monospace, monospace;
   --font-label: var(--font-label-plex), "Helvetica Neue", sans-serif;
