@@ -363,6 +363,34 @@
       "sourceType": "github",
       "skillPath": "skills/write-swift/SKILL.md",
       "computedHash": "16a4b6adb74e338e55e704ce5753ad54d825438b8a63930eeaede9f3c04c9447"
+    },
+    "alchemy-api": {
+      "source": "alchemyplatform/skills",
+      "commit": "add94e5059c39edc9917bb5a4585cc1a1cefeed2",
+      "sourceType": "github",
+      "skillPath": "skills/alchemy-api/SKILL.md",
+      "computedHash": "88cf18b90ee823ccf0e296de27f21a116425b573ed6120a92d9207dfae3b2ef7"
+    },
+    "alchemy-cli": {
+      "source": "alchemyplatform/skills",
+      "commit": "add94e5059c39edc9917bb5a4585cc1a1cefeed2",
+      "sourceType": "github",
+      "skillPath": "skills/alchemy-cli/SKILL.md",
+      "computedHash": "9d8e05384066a8627c4c9e61062e1b0c15b9ff0342594ce534140ad19aaa356e"
+    },
+    "alchemy-mcp": {
+      "source": "alchemyplatform/skills",
+      "commit": "add94e5059c39edc9917bb5a4585cc1a1cefeed2",
+      "sourceType": "github",
+      "skillPath": "skills/alchemy-mcp/SKILL.md",
+      "computedHash": "1b3da12d7fcbf7802a909778ec7bc79850a989fdf32f6365811c0dd2d3253f96"
+    },
+    "agentic-gateway": {
+      "source": "alchemyplatform/skills",
+      "commit": "add94e5059c39edc9917bb5a4585cc1a1cefeed2",
+      "sourceType": "github",
+      "skillPath": "skills/agentic-gateway/SKILL.md",
+      "computedHash": "cc3cfeb2b7661aee65b49e463d23ac73bf94cc725b2436187907b9eded36e011"
     }
   }
 }
