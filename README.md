@@ -97,8 +97,14 @@ Type is Poppins and JetBrains Mono, both vendored in `app/fonts`; see that direc
 ## Gates
 
 ```bash
-bun run verify   # test, typecheck, lint, build
+bun run verify       # test, typecheck, lint, build
+bun run icons:check  # fail if the PNG icons disagree with app/icon.svg
 ```
+
+The app icon has one source, `app/icon.svg`. `bun run icons` regenerates `public/icons/icon-192.png`,
+`icon-512.png`, `icon-512-maskable.png` and `app/apple-icon.png` from it. The maskable variant renders
+the mark at 80% on a full-bleed field so Android's launcher can crop it to a circle without clipping
+the glyph.
 
 ## Known limits
 
