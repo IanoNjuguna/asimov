@@ -5,11 +5,11 @@ import { Seal } from "@/components/Seal";
 import { OutcomeStrip } from "@/components/OutcomeStrip";
 import { TradeStudio } from "@/components/TradeStudio";
 import { LiveQuote } from "@/components/LiveQuote";
-import { PriceChart } from "@/components/PriceChart";
+import { EventChart } from "@/components/EventChart";
 import { closesIn } from "@/lib/format";
 import { requestClock } from "@/lib/clock";
 import { getEvent, getMarket, getOrderbook } from "@/lib/jup";
-import { getPriceHistory } from "@/lib/history";
+import { getEventSeries } from "@/lib/history";
 import { connection } from "next/server";
 
 // Live prices: render with data instead of a shell, which is what this surface is for.
@@ -73,8 +73,9 @@ export default async function MarketPage({
     notFound();
   }
 
-  // The chart's first range is rendered with the page, so the line is there on arrival.
-  const history = await getPriceHistory(id, "1W").catch(() => []);
+  // The chart's first range is rendered with the page, so the lines are there on arrival.
+  // Every open outcome of the event, not just the one being viewed: that is the comparison.
+  const series = event ? await getEventSeries(event.eventId, "1W").catch(() => []) : [];
 
   const yes = market.pricing.buyYesPriceUsd;
   const no = market.pricing.buyNoPriceUsd;
@@ -119,7 +120,7 @@ export default async function MarketPage({
         closes={event?.metadata.closeTime ? closesIn(event.metadata.closeTime, now) : null}
       />
 
-      <PriceChart marketId={id} initial={history} />
+      <EventChart eventId={event?.eventId ?? id} initial={series} volume={event?.volume24hr} />
 
       {event ? <OutcomeStrip markets={event.markets} currentId={id} /> : null}
 
