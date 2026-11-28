@@ -52,13 +52,13 @@ export default async function Home({
     <div>
       <header className="sticky top-0 z-30 bg-canvas/95 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur">
         {/* The masthead is the mark. The name lives in the title, the dock and the card. */}
-        <div className="flex items-center px-4 pb-2.5">
+        <div className="flex items-center justify-between gap-3 px-4 pb-2.5">
           <Link href="/" aria-label="Asimov, home">
             <AsimovMark className="h-11 w-11 text-ink" />
           </Link>
+          <CategoryFilter active={active} />
           <h1 className="sr-only">Asimov</h1>
         </div>
-        <CategoryFilter active={active} />
         <div className="ticks h-px w-full opacity-70" />
       </header>
 
