@@ -1,12 +1,22 @@
 import Link from "next/link";
-import type { CategoryKey } from "@/lib/jup";
+import type { CategoryKey, LensKey } from "@/lib/jup";
 
 /**
  * Pages, not an endless list. Jupiter reports hasNext rather than a total, so the pager
  * offers the pages it knows exist and stops growing at the last one instead of inventing
  * a count it cannot back up.
  */
-export function Pager({ page, hasNext, active }: { page: number; hasNext: boolean; active: CategoryKey }) {
+export function Pager({
+  page,
+  hasNext,
+  active,
+  lens,
+}: {
+  page: number;
+  hasNext: boolean;
+  active: CategoryKey;
+  lens: LensKey;
+}) {
   const last = page + (hasNext ? 1 : 0);
   const from = Math.max(1, Math.min(page - 2, last - 4));
 
@@ -16,6 +26,7 @@ export function Pager({ page, hasNext, active }: { page: number; hasNext: boolea
   const href = (p: number) => {
     const params = new URLSearchParams();
     if (active !== "all") params.set("c", active);
+    if (lens !== "trending") params.set("f", lens);
     if (p > 1) params.set("page", String(p));
     const qs = params.toString();
     return qs ? `/?${qs}` : "/";

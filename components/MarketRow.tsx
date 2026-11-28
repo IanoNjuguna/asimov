@@ -6,7 +6,7 @@ import { EventThumb } from "@/components/EventThumb";
 import { FollowButton } from "@/components/FollowButton";
 import { Spec } from "@/components/Spec";
 import { cents, closesIn, micro, usd } from "@/lib/format";
-import type { FeedEvent } from "@/lib/jup";
+import type { FeedEvent, LensKey } from "@/lib/jup";
 
 /** Two rows and a count is what jup.ag shows; the rest are one tap away. */
 const VISIBLE = 2;
@@ -18,7 +18,17 @@ const delayFor = (index: number) => ({ animationDelay: `${Math.min(index, 8) * 2
  * An event, then its markets as tradeable rows: name, price, and Yes/No on the same
  * line, so a reader can go straight to a side without opening the card first.
  */
-export function MarketRow({ event, index = 0, now }: { event: FeedEvent; index?: number; now: number }) {
+export function MarketRow({
+  event,
+  index = 0,
+  now,
+  lens = "trending",
+}: {
+  event: FeedEvent;
+  index?: number;
+  now: number;
+  lens?: LensKey;
+}) {
   const [expanded, setExpanded] = useState(false);
   const first = event.markets[0];
   if (!first) return null;
@@ -26,6 +36,16 @@ export function MarketRow({ event, index = 0, now }: { event: FeedEvent; index?:
   const markets = expanded ? event.markets : event.markets.slice(0, VISIBLE);
   const hidden = event.markets.length - VISIBLE;
   const vol = micro(event.volume24hr) || micro(event.volumeUsd);
+
+  // State, in the order it matters to a reader: in play beats time, time beats novelty.
+  const close = event.metadata.closeTime;
+  const msLeft = close ? new Date(close).getTime() - now : null;
+  const closingSoon = msLeft !== null && msLeft > 0 && msLeft < 24 * 3_600_000;
+  const fresh = event.openedAt !== null && now / 1000 - event.openedAt < 48 * 3600;
+  // On their own lens the badge is the lens repeating itself, and thirty-six of them turn
+  // the spot ink into texture. Marked where it is news, quiet where it is the filter.
+  const markLive = event.isLive && lens !== "live";
+  const markNew = fresh && lens !== "new";
 
   return (
     <article className="feed-card rise border-b border-line" style={delayFor(index)}>
@@ -45,18 +65,21 @@ export function MarketRow({ event, index = 0, now }: { event: FeedEvent; index?:
               {event.metadata.title}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1">
-              {event.isLive ? (
-                <span className="label flex items-center gap-1 text-signal">
-                  <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" />
-                  live
-                </span>
-              ) : null}
+              {markLive ? <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" /> : null}
               <Spec
                 items={[
                   { k: event.category },
-                  ...(event.metadata.closeTime
-                    ? [{ k: "closes", v: closesIn(event.metadata.closeTime, now) }]
+                  ...(markLive ? [{ k: "live", tone: "signal" as const }] : []),
+                  ...(close
+                    ? [
+                        {
+                          k: "closes",
+                          v: closesIn(close, now),
+                          ...(closingSoon ? { tone: "signal" as const } : {}),
+                        },
+                      ]
                     : []),
+                  ...(markNew ? [{ k: "new", tone: "signal" as const }] : []),
                   ...(event.markets.length > 1 ? [{ k: `${event.markets.length} mkts` }] : []),
                 ]}
               />

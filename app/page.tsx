@@ -8,7 +8,15 @@ import { MarketRow } from "@/components/MarketRow";
 import { Pager } from "@/components/Pager";
 import { AsimovMark } from "@/components/AsimovMark";
 import { requestClock } from "@/lib/clock";
-import { CATEGORIES, FEED_PAGE, getFeedPage, type CategoryKey, type FeedPage } from "@/lib/jup";
+import {
+  CATEGORIES,
+  FEED_PAGE,
+  LENSES,
+  getFeedPage,
+  type CategoryKey,
+  type FeedPage,
+  type LensKey,
+} from "@/lib/jup";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 
@@ -23,13 +31,13 @@ const MAX_PAGE = 200;
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ c?: string; page?: string }>;
+  searchParams: Promise<{ c?: string; page?: string; f?: string }>;
 }) {
   // The clock is request-time, never prerendered: see lib/clock.ts.
   await connection();
   const now = requestClock();
 
-  const { c, page: rawPage } = await searchParams;
+  const { c, page: rawPage, f } = await searchParams;
   // The URL wins; otherwise the remembered choice, so Markets opens on the same set from
   // any screen instead of resetting to ALL.
   const jar = await cookies();
@@ -38,6 +46,12 @@ export default async function Home({
     ? (requested as CategoryKey)
     : "all";
 
+  // Same rule as the category: the URL wins, then the remembered choice.
+  const requestedLens = f ?? jar.get("asimov_lens")?.value;
+  const lens: LensKey = LENSES.some((l) => l.key === requestedLens)
+    ? (requestedLens as LensKey)
+    : "trending";
+
   const parsed = Number(rawPage);
   const page = Number.isFinite(parsed) && parsed >= 1 ? Math.min(Math.floor(parsed), MAX_PAGE) : 1;
   const start = (page - 1) * FEED_PAGE;
@@ -45,7 +59,7 @@ export default async function Home({
   let feed: FeedPage = { events: [], hasNext: false, start };
   let failed = false;
   try {
-    feed = await getFeedPage({ category: active, start });
+    feed = await getFeedPage({ category: active, start, lens });
   } catch {
     failed = true;
   }
@@ -68,7 +82,7 @@ export default async function Home({
           </Link>
           <div className="flex items-center gap-2">
             <SearchSheet />
-            <CategoryFilter active={active} />
+            <CategoryFilter active={active} lens={lens} />
           </div>
           <h1 className="sr-only">Asimov</h1>
         </div>
@@ -86,7 +100,7 @@ export default async function Home({
             {page > 1 ? "There is nothing this deep in the feed" : "No open markets in this category"}
           </p>
           {page > 1 ? (
-            <Link href={active === "all" ? "/" : `/?c=${active}`} className="label mt-2 inline-block text-signal">
+            <Link href={active === "all" && lens === "trending" ? "/" : `/?c=${active}&f=${lens}`} className="label mt-2 inline-block text-signal">
               Back to page 1
             </Link>
           ) : null}
@@ -107,12 +121,12 @@ export default async function Home({
           <ul>
             {rows.map((event, i) => (
               <li key={event.eventId}>
-                <MarketRow event={event} index={i} now={now} />
+                <MarketRow event={event} index={i} now={now} lens={lens} />
               </li>
             ))}
           </ul>
 
-          <Pager page={page} hasNext={feed.hasNext} active={active} />
+          <Pager page={page} hasNext={feed.hasNext} active={active} lens={lens} />
         </>
       )}
     </div>

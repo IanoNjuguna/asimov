@@ -13,6 +13,8 @@ export type JupMarket = {
   title: string;
   status: "open" | "closed" | "cancelled";
   result: "yes" | "no" | null;
+  /** Epoch seconds. The earliest of these is when the event actually opened. */
+  openTime?: number;
   /** Polymarket identifiers: the only route to this market's price history. */
   conditionId?: string;
   clobTokenIds?: string[] | string;
@@ -126,9 +128,24 @@ export type FeedEvent = {
   isLive: boolean;
   volumeUsd: string;
   volume24hr: string;
+  /** Epoch seconds of the earliest market, or null when the payload omits it. */
+  openedAt: number | null;
   metadata: { title: string; imageUrl: string; closeTime: string | null };
   markets: FeedMarket[];
 };
+
+/**
+ * How the feed is ordered. Jupiter filters are free; there is no closing-soon filter and
+ * no sort, so closing is a state on the card rather than a lens.
+ */
+export const LENSES = [
+  { key: "trending", label: "Trending" },
+  { key: "live", label: "Live" },
+  { key: "new", label: "New" },
+  { key: "all", label: "All" },
+] as const;
+
+export type LensKey = (typeof LENSES)[number]["key"];
 
 /** What Jupiter will give in one page, and what jup.ag asks for. */
 export const FEED_PAGE = 40;
@@ -153,10 +170,15 @@ export function toFeedEvent(e: JupEvent): FeedEvent {
       },
     }));
 
+  const opened = (e.markets ?? [])
+    .map((m) => m.openTime)
+    .filter((t): t is number => typeof t === "number" && t > 0);
+
   return {
     eventId: e.eventId,
     category: e.category,
     isLive: Boolean(e.isLive),
+    openedAt: opened.length ? Math.min(...opened) : null,
     volumeUsd: e.volumeUsd ?? "0",
     volume24hr: e.volume24hr ?? "0",
     metadata: {
@@ -175,14 +197,19 @@ export type FeedPage = { events: FeedEvent[]; hasNext: boolean; start: number };
  * the first page is what the server renders, the rest are appended on scroll.
  */
 export async function getFeedPage(
-  { category = "all", start = 0, limit = FEED_PAGE }: { category?: CategoryKey; start?: number; limit?: number } = {},
+  {
+    category = "all",
+    start = 0,
+    limit = FEED_PAGE,
+    lens = "trending",
+  }: { category?: CategoryKey; start?: number; limit?: number; lens?: LensKey } = {},
 ): Promise<FeedPage> {
   const params = new URLSearchParams({
     includeMarkets: "true",
     start: String(start),
     limit: String(limit),
-    filter: "trending",
   });
+  if (lens !== "all") params.set("filter", lens);
   if (category !== "all") params.set("category", category);
 
   const data = await jup<{ data: JupEvent[]; pagination?: { hasNext?: boolean } }>(`/events?${params}`, 20_000);
