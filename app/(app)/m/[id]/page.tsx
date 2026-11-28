@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { EventThumb } from "@/components/EventThumb";
 import { Seal } from "@/components/Seal";
@@ -8,7 +9,7 @@ import { LiveQuote } from "@/components/LiveQuote";
 import { EventChart } from "@/components/EventChart";
 import { closesIn } from "@/lib/format";
 import { requestClock } from "@/lib/clock";
-import { getEvent, getMarket, getOrderbook } from "@/lib/jup";
+import { getEvent, getMarket, getOrderbook, type JupEvent, type JupMarket } from "@/lib/jup";
 import { getEventSeries } from "@/lib/history";
 import { connection } from "next/server";
 
@@ -51,31 +52,91 @@ function Depth({ levels }: { levels: [number, number][] }) {
   );
 }
 
+const size = (levels: [number, number][]) => levels.reduce((sum, [, s]) => sum + s, 0);
+// Book sizes are contract counts, and six digits of them read as noise in a summary line.
+const compact = (n: number) =>
+  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n));
+
+/**
+ * The chart is the expensive block: the venue's series for every outcome of the event, fetched
+ * from a different host than the one that priced the page. Behind its own boundary, so the
+ * price and the outcome rows are readable while it resolves.
+ */
+async function ChartBlock({ event, id, initialRange }: { event: JupEvent | null; id: string; initialRange: "1W" }) {
+  const series = event ? await getEventSeries(event.eventId, initialRange, event).catch(() => []) : [];
+  return (
+    <EventChart
+      eventId={event?.eventId ?? id}
+      initial={series}
+      volume={event?.volume24hr}
+      initialRange={initialRange}
+    />
+  );
+}
+
+/** The book is optional data behind a disclosure: never let it hold the page. */
+async function BookBlock({ marketId }: { marketId: string }) {
+  const book = await getOrderbook(marketId).catch(() => null);
+  if (!book) return null;
+
+  return (
+    <details className="mx-4 mt-6 border-t border-line pt-3">
+      <summary className="label flex cursor-pointer items-baseline justify-between text-dim">
+        <span>order book</span>
+        <span className="tnum font-mono">
+          {compact(size(book.yes))} yes · {compact(size(book.no))} no
+        </span>
+      </summary>
+      <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden bg-line">
+        <div className="bg-surface px-3 pb-3 pt-2.5">
+          <h2 className="label mb-1.5 text-dim">yes depth</h2>
+          <Depth levels={book.yes} />
+        </div>
+        <div className="bg-surface px-3 pb-3 pt-2.5">
+          <h2 className="label mb-1.5 text-dim">no depth</h2>
+          <Depth levels={book.no} />
+        </div>
+      </div>
+    </details>
+  );
+}
+
 export default async function MarketPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ side?: string }>;
+  searchParams: Promise<{ side?: string; e?: string }>;
 }) {
   const { id } = await params;
-  const { side } = await searchParams;
+  const { side, e } = await searchParams;
   // Same reason as the feed: the clock is request-time, never prerendered.
   await connection();
   const now = requestClock();
 
-  let market, event, book;
+  /**
+   * The strip hands over the event id it already knows, which turns two queued upstream calls
+   * into one before anything can paint. Keyless, each call is 2.2s in the serialised queue, so
+   * this is the difference between a screen that fills in and a screen that reloads. A link
+   * from anywhere else arrives without it and takes the old path.
+   */
+  let market: JupMarket | undefined;
+  let event: JupEvent | undefined;
+
   try {
-    market = await getMarket(id);
-    event = await getEvent(market.eventId);
-    book = await getOrderbook(id).catch(() => null);
+    if (e) {
+      event = await getEvent(e);
+      market = event.markets.find((m) => m.marketId === id);
+      if (!market) market = await getMarket(id);
+    } else {
+      market = await getMarket(id);
+      event = await getEvent(market.eventId);
+    }
   } catch {
     notFound();
   }
 
-  // The chart's first range is rendered with the page, so the lines are there on arrival.
-  // Every open outcome of the event, not just the one being viewed: that is the comparison.
-  const series = event ? await getEventSeries(event.eventId, "1W").catch(() => []) : [];
+  if (!market) notFound();
 
   const yes = market.pricing.buyYesPriceUsd;
   const no = market.pricing.buyNoPriceUsd;
@@ -86,11 +147,6 @@ export default async function MarketPage({
     .split(/\n{2,}/)
     .map((s) => s.trim())
     .filter(Boolean);
-
-  const size = (levels: [number, number][]) => levels.reduce((sum, [, s]) => sum + s, 0);
-  // Book sizes are contract counts, and six digits of them read as noise in a summary line.
-  const compact = (n: number) =>
-    n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n));
 
   return (
     <article>
@@ -120,9 +176,13 @@ export default async function MarketPage({
         closes={event?.metadata.closeTime ? closesIn(event.metadata.closeTime, now) : null}
       />
 
-      <EventChart eventId={event?.eventId ?? id} initial={series} volume={event?.volume24hr} />
+      <Suspense fallback={<div className="breathe mx-4 mt-5 h-[176px] rounded-md border border-line bg-surface" />}>
+        <ChartBlock event={event ?? null} id={id} initialRange="1W" />
+      </Suspense>
 
-      {event ? <OutcomeStrip markets={event.markets} currentId={id} /> : null}
+      {event ? (
+        <OutcomeStrip markets={event.markets} currentId={id} eventId={event.eventId} />
+      ) : null}
 
       <TradeStudio
         marketId={id}
@@ -135,26 +195,9 @@ export default async function MarketPage({
       {/* A collapsed disclosure, not a panel. Twelve rows of tiny mono sat between the
           ticket and the rules and nobody read them before trading; the totals answer the
           question the ladder was there to answer. */}
-      {book ? (
-        <details className="mx-4 mt-6 border-t border-line pt-3">
-          <summary className="label flex cursor-pointer items-baseline justify-between text-dim">
-            <span>order book</span>
-            <span className="tnum font-mono">
-              {compact(size(book.yes))} yes · {compact(size(book.no))} no
-            </span>
-          </summary>
-          <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden bg-line">
-            <div className="bg-surface px-3 pb-3 pt-2.5">
-              <h2 className="label mb-1.5 text-dim">yes depth</h2>
-              <Depth levels={book.yes} />
-            </div>
-            <div className="bg-surface px-3 pb-3 pt-2.5">
-              <h2 className="label mb-1.5 text-dim">no depth</h2>
-              <Depth levels={book.no} />
-            </div>
-          </div>
-        </details>
-      ) : null}
+      <Suspense fallback={null}>
+        <BookBlock marketId={id} />
+      </Suspense>
 
       <section className="mx-4 mt-6 border-t border-line pt-4 pb-6">
         <h2 className="label text-dim">resolution</h2>
