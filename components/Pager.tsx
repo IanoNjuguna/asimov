@@ -29,7 +29,7 @@ export function Pager({
     if (lens !== "trending") params.set("f", lens);
     if (p > 1) params.set("page", String(p));
     const qs = params.toString();
-    return qs ? `/?${qs}` : "/";
+    return qs ? `/markets?${qs}` : "/markets";
   };
 
   return (

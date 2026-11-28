@@ -18,7 +18,7 @@ function hrefFor(category: CategoryKey, lens: LensKey) {
   if (category !== "all") params.set("c", category);
   if (lens !== "trending") params.set("f", lens);
   const qs = params.toString();
-  return qs ? `/?${qs}` : "/";
+  return qs ? `/markets?${qs}` : "/markets";
 }
 
 /**
