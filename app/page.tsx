@@ -49,13 +49,12 @@ export default function Landing() {
       {/* One centred block on a phone: words, doors, then the mark, with the air split
           above and below rather than dumped in one hole. From `lg` the same two blocks
           become columns and sit on one optical line. */}
-      <section className="mx-auto grid w-full max-w-[960px] flex-1 content-center items-center gap-10 px-5 pt-8 pb-8 lg:grid-cols-[1fr_420px] lg:gap-16 lg:pt-10">
+      <section className="mx-auto grid w-full max-w-[960px] flex-1 content-start items-center gap-10 px-5 pt-8 pb-8 lg:content-center lg:grid-cols-[1fr_420px] lg:gap-16 lg:pt-10">
         <div>
-          <p className="label text-detail">prediction markets on solana</p>
-
           {/* The headline sits on the field, in canvas ink. Cream on coral is 2.95:1 and would
-              fail, so the inversion runs the other way. */}
-          <h1 className="mt-3 bg-field p-5 text-balance text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-canvas">
+              fail, so the inversion runs the other way. No kicker, no subtitle: the authors cut
+              both by hand and the field states the product on its own. */}
+          <h1 className="bg-field p-5 text-balance text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-canvas">
             Trade headlines.
           </h1>
 
