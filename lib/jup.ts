@@ -188,6 +188,21 @@ export async function getFeedPage(
   return { events, hasNext: data.pagination?.hasNext ?? raw.length === limit, start };
 }
 
+/**
+ * Full text over every open market. Jupiter returns events, with markets attached, and a
+ * pagination.total that tells you how much of the market the query covers.
+ */
+export async function searchEvents(query: string, limit = 12): Promise<FeedEvent[]> {
+  const params = new URLSearchParams({
+    query,
+    includeMarkets: "true",
+    start: "0",
+    limit: String(limit),
+  });
+  const data = await jup<{ data: JupEvent[] }>(`/events/search?${params}`, 30_000);
+  return (data.data ?? []).map(toFeedEvent).filter((e) => e.markets.length > 0);
+}
+
 /** The first page, for callers that only want the top of the feed. */
 export async function getFeed(category: CategoryKey = "all"): Promise<FeedEvent[]> {
   return (await getFeedPage({ category })).events;
