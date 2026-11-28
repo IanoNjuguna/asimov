@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "verify": "bun test && bun run typecheck && bun run lint && bun run build",
     "icons": "bun run scripts/icons.ts",
-    "icons:check": "bun run scripts/icons.ts --check"
+    "icons:check": "bun run scripts/icons.ts --check",
+    "alchemy:check": "bun run scripts/alchemy.ts"
   },
   "dependencies": {
     "@wallet-standard/app": "^1.1.1",
