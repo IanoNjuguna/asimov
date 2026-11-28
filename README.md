@@ -25,7 +25,7 @@ three calls, which is about seven seconds keyless and instant with a key.
 | `app/page.tsx` | Feed, filterable by category, sorted by the venue's trending order |
 | `app/m/[id]/page.tsx` | Market: price, spread, orderbook depth, payout math, resolution rules |
 | `app/portfolio/page.tsx` | Positions, cost basis, P&amp;L, claim |
-| `app/about/page.tsx` | What the data is, what the app does not do, where trading is blocked |
+| `app/create/page.tsx` | Market creation flow, inert until a Panta key is configured |
 | `lib/jup.ts` | Server-only API client: throttle, TTL cache, typed in micro USD |
 | `lib/format.ts` | Micro USD to cents, contracts and payouts |
 
@@ -40,4 +40,6 @@ pnpm verify   # typecheck, lint, build
 - The API is beta. Screens read live data only, so an upstream failure shows a message instead of
   a stale list.
 - Trading is blocked by the venue for United States and South Korea IP addresses.
-- No market creation, no custody, no own liquidity. The app never touches user funds.
+- No market creation yet. Creation runs through Panta, which needs an account with
+  `canCreateMarkets` and a USDC fee, so `/create` states the flow and stays inert.
+- No custody, no own liquidity. The app never touches user funds.
