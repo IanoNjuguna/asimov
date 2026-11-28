@@ -1,29 +1,88 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FeaturedCard } from "@/components/FeaturedCard";
 import type { JupEvent } from "@/lib/jup";
 
+const ADVANCE_MS = 6000;
+
 /**
- * Manual, not automatic. Three cards, scroll-snap, dots. Autoplay would read as a
- * billboard and pull attention off the list that exists to be scanned.
+ * A slideshow, with the etiquette that keeps it from being a billboard: cards are 88%
+ * wide so the next one peeks (the pattern both Apple's App Store and Fi use, and it
+ * tells you the count without moving), it advances every six seconds, and it stops for
+ * reduced motion, a hidden tab, a carousel that has scrolled out of view, and any touch
+ * on it. A pause control is there because moving content needs one.
  */
 export function FeaturedCarousel({ events }: { events: JupEvent[] }) {
   const scroller = useRef<HTMLUListElement | null>(null);
+  const inView = useRef(true);
   const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [reduce, setReduce] = useState(false);
+
+  const step = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return 1;
+    const items = el.querySelectorAll("li");
+    if (items.length < 2) return el.clientWidth || 1;
+    return (
+      items[1].getBoundingClientRect().left -
+        items[0].getBoundingClientRect().left || 1
+    );
+  }, []);
+
+  const goTo = useCallback(
+    (index: number) => {
+      const el = scroller.current;
+      if (!el) return;
+      el.scrollTo({ left: index * step(), behavior: "smooth" });
+    },
+    [step],
+  );
 
   const onScroll = useCallback(() => {
     const el = scroller.current;
     if (!el) return;
-    const width = el.clientWidth || 1;
-    setActive(Math.round(el.scrollLeft / width));
+    setActive(
+      Math.max(
+        0,
+        Math.min(events.length - 1, Math.round(el.scrollLeft / step())),
+      ),
+    );
+  }, [events.length, step]);
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        inView.current = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
-  const goTo = (index: number) => {
-    const el = scroller.current;
-    if (!el) return;
-    el.scrollTo({ left: index * el.clientWidth, behavior: "smooth" });
-  };
+  useEffect(() => {
+    const m = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setReduce(m.matches);
+    apply();
+    m.addEventListener("change", apply);
+    return () => m.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    if (events.length < 2 || paused || held || reduce) return;
+
+    const id = window.setInterval(() => {
+      if (document.hidden || !inView.current) return;
+      goTo((active + 1) % events.length);
+    }, ADVANCE_MS);
+
+    return () => window.clearInterval(id);
+  }, [active, events.length, goTo, held, paused, reduce]);
 
   if (!events.length) return null;
   if (events.length === 1) {
@@ -34,34 +93,61 @@ export function FeaturedCarousel({ events }: { events: JupEvent[] }) {
     );
   }
 
+  const stopped = paused || held;
+
   return (
     <div className="mt-3">
       <ul
         ref={scroller}
         onScroll={onScroll}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pt-0.5"
+        onPointerDown={() => setHeld(true)}
+        onWheel={() => setHeld(true)}
+        className="no-scrollbar flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-0.5"
       >
         {events.map((event) => (
-          <li key={event.eventId} className="w-full shrink-0 snap-center">
+          <li key={event.eventId} className="w-[88%] shrink-0 snap-start">
             <FeaturedCard event={event} className="mt-0" />
           </li>
         ))}
       </ul>
 
-      <div className="mt-2 flex items-center justify-center gap-1.5">
-        {events.map((event, i) => (
+      <div className="mt-2 flex items-center px-4">
+        <div className="flex flex-1 items-center gap-1.5">
+          {events.map((event, i) => (
+            <button
+              key={event.eventId}
+              type="button"
+              aria-label={`Featured ${i + 1} of ${events.length}`}
+              aria-current={i === active}
+              onClick={() => {
+                setHeld(true);
+                goTo(i);
+              }}
+              className={[
+                "h-1.5 w-1.5 transition-colors",
+                i === active ? "bg-signal" : "bg-line",
+              ].join(" ")}
+            />
+          ))}
+        </div>
+
+        {!reduce && (
           <button
-            key={event.eventId}
             type="button"
-            aria-label={`Featured ${i + 1}`}
-            aria-current={i === active}
-            onClick={() => goTo(i)}
-            className={[
-              "h-1.5 transition-all",
-              i === active ? "w-4 bg-signal" : "w-1.5 bg-line",
-            ].join(" ")}
-          />
-        ))}
+            onClick={() => {
+              setHeld(false);
+              setPaused((v) => !v);
+            }}
+            aria-label={
+              stopped
+                ? "Resume the featured slideshow"
+                : "Pause the featured slideshow"
+            }
+            className="label text-dim active:text-ink"
+          >
+            {stopped ? "play" : "pause"}
+          </button>
+        )}
       </div>
     </div>
   );
