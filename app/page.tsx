@@ -11,15 +11,21 @@ import { Install } from "@/components/landing/Install";
  * subtitle, no ledger, no footer copy beyond the year. Everything in that list was
  * cut by hand, so do not reintroduce it as "helpful" copy.
  *
+ * Three flat fields carry the identity, because a page with no data has nothing else to
+ * show: coral behind the headline, teal behind the mark, cream for the one strip that
+ * states a fact. Hard edges, no radius, no gradient, the way a 1970s cover is printed.
+ * The rule under the masthead is 2px on purpose: a hairline of a saturated hue reads as a
+ * rendering artefact.
+ *
  * The mark is the product shot, and it is second in the source on purpose: a phone
  * reads name, words, doors, mark, copyright, top to bottom. On a wide screen the same
  * order puts it in the right column, which is where it was already.
  */
 
 export const metadata: Metadata = {
-  title: "asimov · trade every headline",
+  title: "asimov · trade headlines",
   description:
-    "Live prediction markets on Solana, priced in real time. Read the odds, take a side, settle in USDC. Five dollars minimum, no custody.",
+    "Live prediction markets on Solana. The odds on today's headlines, priced in real time and settled in USDC, from 5 dollars.",
 };
 
 /**
@@ -33,34 +39,47 @@ const YEAR = new Date().getFullYear();
 export default function Landing() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-[960px] items-center px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-5">
+      <header className="mx-auto w-full max-w-[960px] px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-4">
         <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">asimov</span>
       </header>
+
+      {/* Full bleed: the rule crosses the page, the content does not. */}
+      <div className="h-[2px] w-full bg-field" />
 
       {/* One centred block on a phone: words, doors, then the mark, with the air split
           above and below rather than dumped in one hole. From `lg` the same two blocks
           become columns and sit on one optical line. */}
-      <section className="mx-auto grid w-full max-w-[960px] flex-1 content-center items-center gap-10 px-5 pt-6 pb-8 lg:grid-cols-[1fr_420px] lg:gap-16 lg:pt-8">
+      <section className="mx-auto grid w-full max-w-[960px] flex-1 content-center items-center gap-10 px-5 pt-8 pb-8 lg:grid-cols-[1fr_420px] lg:gap-16 lg:pt-10">
         <div>
-          <h1 className="text-balance text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-ink">
-            Trade every headline.
+          <p className="label text-detail">prediction markets on solana</p>
+
+          {/* The headline sits on the field, in canvas ink. Cream on coral is 2.95:1 and would
+              fail, so the inversion runs the other way. */}
+          <h1 className="mt-3 bg-field p-5 text-balance text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-canvas">
+            Trade headlines.
           </h1>
 
           <div className="mt-8">
             <Install />
           </div>
 
-          <p className="mt-5 flex items-baseline gap-2.5">
+          {/* The one strip that states a fact. A rule, not a plate: cream belongs to the action
+              above it, and two identical slabs would hide which one you press. */}
+          <p className="mt-5 flex items-baseline gap-2.5 border-t-2 border-field-alt pt-3">
             <span className="label text-muted">Minimum order</span>
             <span className="tnum font-mono text-[11px] text-ink">5 USD</span>
           </p>
         </div>
 
         <div className="lg:justify-self-end">
-          <AsimovMark
-            tight
-            className="w-[62vw] max-w-[280px] text-ink sm:w-[360px] sm:max-w-none lg:w-[420px]"
-          />
+          <div className="bg-field-alt p-6 sm:p-8 lg:p-10">
+            {/* Cream on the teal, not canvas: the mark is a positive shape with cut-outs, and
+                inverting it to the ground colour turns it into a blob. */}
+            <AsimovMark
+              tight
+              className="w-[52vw] max-w-[240px] text-ink sm:w-[300px] sm:max-w-none lg:w-[340px]"
+            />
+          </div>
         </div>
       </section>
 
