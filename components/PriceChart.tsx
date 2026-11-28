@@ -136,8 +136,8 @@ export function PriceChart({
               onClick={() => setRange(r)}
               aria-pressed={r === range}
               className={[
-                "label flex h-6 min-w-6 items-center justify-center px-1.5 leading-none",
-                r === range ? "plate" : "border border-line text-dim active:text-muted",
+                "btn btn-xs px-1.5",
+                r === range ? "btn-primary" : "btn-quiet text-dim",
               ].join(" ")}
             >
               {r}
