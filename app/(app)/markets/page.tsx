@@ -92,7 +92,7 @@ export default async function Home({
             {page > 1 ? "There is nothing this deep in the feed" : "No open markets in this category"}
           </p>
           {page > 1 ? (
-            <Link href={active === "all" ? "/" : `/?c=${active}`} className="label mt-2 inline-block text-signal">
+            <Link href={active === "all" ? "/markets" : `/markets?c=${active}`} className="label mt-2 inline-block text-signal">
               Back to page 1
             </Link>
           ) : null}

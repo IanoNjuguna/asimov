@@ -2,10 +2,18 @@ import Link from "next/link";
 import type { CategoryKey } from "@/lib/jup";
 
 /**
+ * The feed's own path. These links used to be built from "/", which is the landing page
+ * now, so every page number and arrow on the feed would have sent the reader back to the
+ * front door.
+ */
+const FEED_PATH = "/markets";
+
+/**
  * Pages, not an endless list. Jupiter reports hasNext rather than a total, so the pager
  * offers the pages it knows exist and stops growing at the last one instead of inventing
  * a count it cannot back up.
  */
+
 export function Pager({ page, hasNext, active }: { page: number; hasNext: boolean; active: CategoryKey }) {
   const last = page + (hasNext ? 1 : 0);
   const from = Math.max(1, Math.min(page - 2, last - 4));
@@ -18,7 +26,7 @@ export function Pager({ page, hasNext, active }: { page: number; hasNext: boolea
     if (active !== "all") params.set("c", active);
     if (p > 1) params.set("page", String(p));
     const qs = params.toString();
-    return qs ? `/?${qs}` : "/";
+    return qs ? `${FEED_PATH}?${qs}` : FEED_PATH;
   };
 
   return (

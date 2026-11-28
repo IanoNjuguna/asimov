@@ -54,7 +54,7 @@ export function CategoryFilter({ active }: { active: CategoryKey }) {
             return (
               <Link
                 key={c.key}
-                href={c.key === "all" ? "/" : `/?c=${c.key}`}
+                href={c.key === "all" ? "/markets" : `/markets?c=${c.key}`}
                 scroll={false}
                 onClick={() => {
                   rememberCategory(c.key);
