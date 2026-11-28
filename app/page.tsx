@@ -17,7 +17,7 @@ import { Install } from "@/components/landing/Install";
  */
 
 export const metadata: Metadata = {
-  title: "Asimov — a price is a probability",
+  title: "asimov · trade every headline",
   description:
     "Live prediction markets on Solana, priced in real time. Read the odds, take a side, settle in USDC. Five dollars minimum, no custody.",
 };
@@ -25,14 +25,12 @@ export const metadata: Metadata = {
 export default function Landing() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-[960px] items-center px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-3.5">
+      <header className="mx-auto flex w-full max-w-[960px] items-center px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-5">
         <span className="flex items-center gap-2.5">
           <AsimovMark className="h-7 w-7 text-ink" />
-          <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Asimov</span>
+          <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">asimov</span>
         </span>
       </header>
-
-      <div className="ticks mx-auto h-px w-full max-w-[960px] opacity-60" />
 
       {/* Mark first in the source so a phone gets it above the heading, and last on a
           wide screen so the words keep the header's left edge. */}
@@ -45,10 +43,8 @@ export default function Landing() {
         </div>
 
         <div>
-          <h1 className="text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-ink">
-            A price is
-            <br />
-            a probability.
+          <h1 className="text-balance text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-ink">
+            Trade every headline.
           </h1>
 
           <div className="mt-8">
@@ -56,7 +52,7 @@ export default function Landing() {
           </div>
 
           <p className="mt-5 flex items-baseline gap-2.5">
-            <span className="label text-dim">Minimum order</span>
+            <span className="label text-muted">Minimum order</span>
             <span className="tnum font-mono text-[11px] text-ink">5 USD</span>
           </p>
         </div>

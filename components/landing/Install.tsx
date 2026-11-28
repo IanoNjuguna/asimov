@@ -15,6 +15,16 @@ import { Sheet } from "@/components/Sheet";
 const APK_PUBLISHED = false;
 const APK_HREF = "/asimov.apk";
 
+/**
+ * One shape for both platform doors: a 56px target, a hairline that brightens on
+ * hover, and a focus ring drawn OUTSIDE the border so it never doubles up with it.
+ * The ring is the one accent, which clears 3:1 on both the canvas and the plate,
+ * and it is a ring rather than a colour change because a colour change disappears
+ * when the element is already that colour.
+ */
+const DOOR =
+  "row-press flex min-h-[56px] flex-col justify-center border border-line bg-canvas px-3.5 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
+
 type Platform = "android" | "ios" | "other";
 
 /**
@@ -95,7 +105,7 @@ export function Install() {
           <a
             href={APK_HREF}
             download
-            className="row-press border border-line bg-canvas px-3.5 py-3 active:bg-surface"
+            className={`${DOOR} hover:border-muted active:bg-surface`}
           >
             <PlatformButton label="Android" action="Download APK" />
           </a>
@@ -104,7 +114,7 @@ export function Install() {
             type="button"
             disabled
             aria-label="Download APK, not published yet"
-            className="cursor-not-allowed border border-line bg-canvas px-3.5 py-3 text-left opacity-50"
+            className={`${DOOR} cursor-not-allowed opacity-50`}
           >
             <PlatformButton label="Android" action="Download APK" note="Soon" />
           </button>
@@ -114,7 +124,7 @@ export function Install() {
           type="button"
           onClick={() => setShowSteps(true)}
           aria-haspopup="dialog"
-          className="row-press border border-line bg-canvas px-3.5 py-3 text-left active:bg-surface"
+          className={`${DOOR} hover:border-muted active:bg-surface`}
         >
           <PlatformButton label="iPhone" action="Download PWA" />
         </button>
@@ -122,7 +132,7 @@ export function Install() {
 
       <Link
         href="/markets"
-        className="row-press plate mt-2 flex items-center justify-center gap-2 py-3.5 active:opacity-90"
+        className="row-press plate mt-2 flex min-h-[44px] items-center justify-center gap-2 py-4 transition-opacity duration-150 hover:opacity-90 active:opacity-90"
       >
         <span className="label-lg">Launch app</span>
         <span aria-hidden className="text-[13px] leading-none">
@@ -150,7 +160,7 @@ export function Install() {
         <button
           type="button"
           onClick={() => setShowSteps(false)}
-          className="plate mt-4 w-full py-3"
+          className="plate mt-4 min-h-[44px] w-full py-3 transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
         >
           <span className="label">Got it</span>
         </button>
