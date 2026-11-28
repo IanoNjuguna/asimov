@@ -5,7 +5,7 @@
 // Polymarket identifiers, and Polymarket's public CLOB serves prices-history for the yes
 // token with no key. So the chart is keyed by a token id that Jupiter already gave us.
 
-import { getEvent, getMarket } from "@/lib/jup";
+import { getEvent, getMarket, type JupEvent } from "@/lib/jup";
 
 const CLOB = "https://clob.polymarket.com";
 
@@ -74,9 +74,17 @@ export async function getPriceHistory(marketId: string, range: Range): Promise<P
  * Every open outcome of an event that has a history, loudest first. The order is the
  * current price, not the range's last point, so a line keeps its colour when the reader
  * switches range.
+ *
+ * `known` is the event the caller already fetched. On a keyless upstream every request costs
+ * two seconds in the queue, and the market page was paying for this event twice: once to draw
+ * the page, once to draw the chart.
  */
-export async function getEventSeries(eventId: string, range: Range): Promise<Series[]> {
-  const event = await getEvent(eventId);
+export async function getEventSeries(
+  eventId: string,
+  range: Range,
+  known?: JupEvent,
+): Promise<Series[]> {
+  const event = known ?? (await getEvent(eventId));
   const markets = [...(event.markets ?? [])]
     .filter((m) => m.status === "open" && m.result === null)
     .sort((a, b) => (b.pricing?.volume ?? 0) - (a.pricing?.volume ?? 0))
