@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { OutcomeRow } from "@/components/OutcomeRow";
 import { pct } from "@/lib/format";
 import type { JupMarket } from "@/lib/jup";
 
@@ -13,8 +13,19 @@ const MAX_SHOWN = 6;
  * A row per outcome gives one shared left edge, one shared baseline for the number, and
  * a bar whose length makes the ranking readable without reading. The current market is
  * marked by weight and a filled bar, never by a box.
+ *
+ * Each row carries the event id forward. The row already knows it, and the next page would
+ * otherwise spend a queued upstream call asking which event this market belongs to.
  */
-export function OutcomeStrip({ markets, currentId }: { markets: JupMarket[]; currentId: string }) {
+export function OutcomeStrip({
+  markets,
+  currentId,
+  eventId,
+}: {
+  markets: JupMarket[];
+  currentId: string;
+  eventId: string;
+}) {
   const open = markets.filter((m) => m.status === "open" && m.result === null);
   if (open.length < 2) return null;
 
@@ -30,44 +41,18 @@ export function OutcomeStrip({ markets, currentId }: { markets: JupMarket[]; cur
       </div>
 
       <ul className="mt-2 border-t border-line">
-        {shown.map((m) => {
-          const on = m.marketId === currentId;
-          const width = Math.min(100, Math.max(2, Math.round((m.pricing.buyYesPriceUsd / 1e6) * 100)));
-          return (
-            <li key={m.marketId} className="border-b border-line">
-              <Link
-                href={`/m/${m.marketId}`}
-                aria-current={on || undefined}
-                className="flex items-center gap-3 px-4 py-2.5 active:opacity-70"
-              >
-                <span
-                  className={[
-                    "min-w-0 flex-1 truncate text-[13px]",
-                    on ? "font-semibold text-ink" : "text-muted",
-                  ].join(" ")}
-                >
-                  {m.title}
-                </span>
-
-                <span className="h-[6px] w-[72px] shrink-0 bg-line" aria-hidden>
-                  <span
-                    className={["block h-full", on ? "bg-ink" : "bg-dim"].join(" ")}
-                    style={{ width: `${width}%` }}
-                  />
-                </span>
-
-                <span
-                  className={[
-                    "tnum w-[34px] shrink-0 text-right font-mono text-[13px]",
-                    on ? "text-ink" : "text-muted",
-                  ].join(" ")}
-                >
-                  {pct(m.pricing.buyYesPriceUsd)}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
+        {shown.map((m) => (
+          <li key={m.marketId} className="border-b border-line">
+            <OutcomeRow
+              marketId={m.marketId}
+              eventId={eventId}
+              title={m.title}
+              percent={pct(m.pricing.buyYesPriceUsd)}
+              width={Math.min(100, Math.max(2, Math.round((m.pricing.buyYesPriceUsd / 1e6) * 100)))}
+              current={m.marketId === currentId}
+            />
+          </li>
+        ))}
 
         {hidden > 0 ? (
           <li className="flex items-center justify-end px-4 py-2">
