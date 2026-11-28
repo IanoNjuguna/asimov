@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans_Condensed } from "next/font/google";
 import "./globals.css";
-import { TabBar } from "@/components/TabBar";
+import { Dock } from "@/components/Dock";
 import { WalletProvider } from "@/lib/wallet";
 
 // Three faces, three jobs, as in the reference: one heavy grotesque for the wordmark and headlines,
@@ -41,8 +41,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-canvas font-sans text-ink">
         <WalletProvider>
           <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col">
-            <main className="flex-1 pb-[calc(68px+env(safe-area-inset-bottom))]">{children}</main>
-            <TabBar />
+            <main className="flex-1 pb-[calc(86px+env(safe-area-inset-bottom))]">{children}</main>
+            <Dock />
           </div>
         </WalletProvider>
       </body>
