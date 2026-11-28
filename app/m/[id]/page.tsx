@@ -121,7 +121,7 @@ export default async function MarketPage({
       />
 
       {book ? (
-        <section className="mx-4 mt-5 grid grid-cols-2 gap-px overflow-hidden border border-line bg-line">
+        <section className="mx-4 mt-5 grid grid-cols-2 gap-px overflow-hidden border border-line rounded-md bg-line">
           <div className="bg-surface px-3 pb-3 pt-2.5">
             <h2 className="label mb-1.5 text-dim">yes depth</h2>
             <Depth levels={book.yes} />

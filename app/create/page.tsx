@@ -26,7 +26,7 @@ export default function Create() {
         Until a Panta key is in this deployment the controls below stay inert, on purpose.
       </p>
 
-      <section className="mt-5 border border-line">
+      <section className="mt-5 border border-line rounded-md">
         <div className="plate flex items-center justify-between px-2 py-1.5">
           <span className="label">Not wired</span>
           <span className="label">panta ✳ usdc</span>
@@ -46,7 +46,7 @@ export default function Create() {
         </div>
 
         <div className="p-3">
-          <button type="button" disabled className="label-lg w-full border border-line py-3.5 text-dim">
+          <button type="button" disabled className="label-lg w-full border border-line rounded-md py-3.5 text-dim">
             Connect wallet to create
           </button>
         </div>

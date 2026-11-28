@@ -18,6 +18,22 @@
   --font-sans: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-plex), ui-monospace, monospace;
   --font-label: var(--font-label-plex), "Helvetica Neue", sans-serif;
+
+  /* One corner, everywhere: a rectangle with a rounded edge. Never a pill (a circle with
+     rectangular edges) and never a hard square. The scale is collapsed on purpose so an old
+     rounded-xl cannot disagree with a new control, and small values because this is printed,
+     not glassy. Two exceptions, both at the low end: dots and count badges, where 4px on a
+     6px box would just be a circle. */
+  --radius: 4px;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --radius-4xl: 4px;
+  --radius-full: 4px;
 }
 
 html {
@@ -74,6 +90,8 @@ body::after {
   .plate {
     background: var(--color-ink);
     color: var(--color-canvas);
+    /* A device, not a fill: the reversed block has the app's corner wherever it lands. */
+    border-radius: var(--radius);
   }
 
   /* Hairline with ticks, used on section edges. Ticks every 28px. */

@@ -30,7 +30,7 @@ export function FollowingCard({ events }: { events: FeedEvent[] }) {
   const rows = following.slice(0, MAX_ROWS);
 
   return (
-    <section className="mt-3 border border-line bg-surface">
+    <section className="mt-3 border border-line rounded-md bg-surface">
       <div className="flex items-baseline justify-between px-3.5 pb-1 pt-3">
         <h2 className="label text-dim">following</h2>
         <span className="tnum text-[11px] text-dim">{following.length}</span>

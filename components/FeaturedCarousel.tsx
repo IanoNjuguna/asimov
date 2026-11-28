@@ -124,7 +124,7 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
                 goTo(i);
               }}
               className={[
-                "h-1.5 w-1.5 transition-colors",
+                "h-1.5 w-1.5 rounded-[2px] transition-colors",
                 i === active ? "bg-signal" : "bg-line",
               ].join(" ")}
             />
