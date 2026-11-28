@@ -48,8 +48,15 @@ function Depth({ levels }: { levels: [number, number][] }) {
   );
 }
 
-export default async function MarketPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MarketPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ side?: string }>;
+}) {
   const { id } = await params;
+  const { side } = await searchParams;
   // Same reason as the feed: the clock is request-time, never prerendered.
   await connection();
   const now = requestClock();
@@ -123,7 +130,13 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
 
       {event ? <OutcomeStrip markets={event.markets} currentId={id} /> : null}
 
-      <TradePanel marketId={id} status={market.status} yesPrice={yes} noPrice={no} />
+      <TradePanel
+        marketId={id}
+        status={market.status}
+        yesPrice={yes}
+        noPrice={no}
+        initialSide={side === "no" ? "no" : "yes"}
+      />
 
       {book ? (
         <section className="mx-4 mt-5 grid grid-cols-2 gap-px overflow-hidden border border-line bg-line">
