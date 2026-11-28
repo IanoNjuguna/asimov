@@ -220,6 +220,21 @@ export async function getOrderbook(marketId: string): Promise<Orderbook> {
   return jup<Orderbook>(`/orderbook/${marketId}`, 5_000);
 }
 
+export type Trade = {
+  id: string;
+  side: "yes" | "no";
+  action: string;
+  priceUsd: string;
+  amountUsd: string;
+  timestamp: number;
+};
+
+/** The tape. Jupiter returns the last twenty fills; there is no history endpoint. */
+export async function getTrades(marketId: string): Promise<Trade[]> {
+  const data = await jup<{ data: Trade[] }>(`/trades?marketId=${marketId}`, 10_000);
+  return (data.data ?? []).slice(0, 20);
+}
+
 export async function getTradingStatus(): Promise<{ trading_active: boolean }> {
   return jup<{ trading_active: boolean }>(`/trading-status`, 30_000);
 }
