@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventThumb } from "@/components/EventThumb";
-import { Seal } from "@/components/Seal";
+import { AsimovMark } from "@/components/AsimovMark";
 import { OutcomeStrip } from "@/components/OutcomeStrip";
 import { TradeStudio } from "@/components/TradeStudio";
 import { LiveQuote } from "@/components/LiveQuote";
@@ -98,7 +98,7 @@ export default async function MarketPage({
         <Link href="/markets" className="label text-muted active:text-ink">
           ‹ Markets
         </Link>
-        <Seal className="h-7 w-7 text-dim" />
+        <AsimovMark className="h-7 w-7 text-ink" />
       </div>
 
       <header className="mt-4 flex items-start gap-3 px-4">
