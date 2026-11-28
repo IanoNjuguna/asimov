@@ -18,10 +18,24 @@ const mono = IBM_Plex_Mono({
   weight: ["400", "500"],
 });
 
+// A preview is fetched by someone else's server, so the image URL has to be absolute.
+// Set NEXT_PUBLIC_SITE_URL on the host; without it Next falls back to localhost.
+const site = process.env.NEXT_PUBLIC_SITE_URL;
+
+const DESCRIPTION = "Prediction markets on Solana. Prices are probabilities.";
+
 export const metadata: Metadata = {
   title: "Asimov",
-  description: "Prediction markets on Solana. Prices are probabilities.",
+  description: DESCRIPTION,
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Asimov" },
+  ...(site ? { metadataBase: new URL(site) } : {}),
+  openGraph: {
+    type: "website",
+    siteName: "Asimov",
+    title: "Asimov",
+    description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image", title: "Asimov", description: DESCRIPTION },
 };
 
 export const viewport: Viewport = {
