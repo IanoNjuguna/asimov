@@ -111,7 +111,7 @@ export function PriceChart({
         </div>
       </div>
 
-      <div className="relative mt-2 border border-line bg-surface">
+      <div className="relative mt-2 border border-line rounded-md bg-surface">
         {shape ? (
           <>
             <svg

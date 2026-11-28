@@ -58,14 +58,14 @@ export function MarketRow({
             src={event.metadata.imageUrl}
             alt={event.metadata.title}
             size={40}
-            className="mt-0.5 border border-line"
+            className="mt-0.5 border border-line rounded-md"
           />
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-[15.5px] font-semibold leading-[1.25] tracking-[-0.005em] text-ink">
               {event.metadata.title}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-1 gap-y-1">
-              {markLive ? <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" /> : null}
+              {markLive ? <span className="live-dot inline-block h-[5px] w-[5px] rounded-[1px] bg-signal" /> : null}
               <Spec
                 items={[
                   { k: event.category },
@@ -155,7 +155,7 @@ function SidePill({ marketId, side, price }: { marketId: string; side: "yes" | "
       aria-label={`${primary ? "Yes" : "No"} at ${cents(price)}`}
       className={[
         "label flex h-7 items-center leading-none active:opacity-70",
-        primary ? "bg-ink px-3 text-canvas" : "border border-line px-3 text-muted",
+        primary ? "rounded-md bg-ink px-3 text-canvas" : "rounded-md border border-line px-3 text-muted",
       ].join(" ")}
     >
       {primary ? "Yes" : "No"}

@@ -41,7 +41,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className="sheet-in absolute inset-x-0 bottom-0 mx-auto max-w-[520px] border-t border-line bg-surface px-4 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3"
+        className="sheet-in absolute inset-x-0 bottom-0 mx-auto max-w-[520px] rounded-t-md border-t border-line bg-surface px-4 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3"
       >
         <div className="mx-auto mb-3 h-[2px] w-10 bg-line" />
         {children}

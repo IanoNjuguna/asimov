@@ -160,12 +160,12 @@ export function TradePanel({
   // A closed market still renders the panel: the price is real history, the controls are not.
   if (status !== "open") {
     return (
-      <section id="ticket" className="mx-4 mt-5 scroll-mt-24 border border-line bg-surface p-3">
+      <section id="ticket" className="mx-4 mt-5 scroll-mt-24 border border-line rounded-md bg-surface p-3">
         <div className="mb-2 flex items-center justify-between">
           <span className="label text-dim">trade</span>
           <ConnectButton />
         </div>
-        <p className="border border-line bg-canvas px-3 py-3 text-[12px] leading-relaxed text-muted">
+        <p className="border border-line rounded-md bg-canvas px-3 py-3 text-[12px] leading-relaxed text-muted">
           {status === "cancelled" ? "This market was cancelled." : "This market has closed."} Positions
           already held can be exited or claimed from the portfolio.
         </p>
@@ -174,7 +174,7 @@ export function TradePanel({
   }
 
   return (
-    <section id="ticket" className="mx-4 mt-5 scroll-mt-24 border border-line bg-surface p-3">
+    <section id="ticket" className="mx-4 mt-5 scroll-mt-24 border border-line rounded-md bg-surface p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="label text-dim">trade</span>
         <ConnectButton />
@@ -244,7 +244,7 @@ export function TradePanel({
                 setBuilt(null);
               }}
               className={[
-                "border px-2.5 py-1 label transition-colors",
+                "rounded-md border px-2.5 py-1 label transition-colors",
                 on ? "plate border-ink" : "border-line text-muted active:bg-raised",
               ].join(" ")}
             >
@@ -260,7 +260,7 @@ export function TradePanel({
             setPhase("idle");
             setBuilt(null);
           }}
-          className="border border-line px-2.5 py-1 label text-muted disabled:opacity-40"
+          className="border border-line rounded-md px-2.5 py-1 label text-muted disabled:opacity-40"
         >
           Max
         </button>
@@ -300,7 +300,7 @@ export function TradePanel({
           }
           void review();
         }}
-        className="mt-3 w-full bg-ink py-3 text-[12px] font-semibold uppercase tracking-[0.14em] text-canvas disabled:opacity-40"
+        className="mt-3 w-full bg-ink py-3 text-[12px] font-semibold uppercase tracking-[0.14em] text-canvas disabled:opacity-40 rounded-md"
       >
         {primaryLabel}
       </button>
@@ -343,7 +343,7 @@ export function TradePanel({
                     setPhase("idle");
                     setBuilt(null);
                   }}
-                  className="mt-4 w-full bg-ink py-2.5 label text-canvas"
+                  className="mt-4 w-full bg-ink py-2.5 label text-canvas rounded-md"
                 >
                   Done
                 </button>
@@ -379,7 +379,7 @@ export function TradePanel({
                       setBuilt(null);
                       setMessage(null);
                     }}
-                    className="flex-1 border border-line py-2.5 label text-muted disabled:opacity-40"
+                    className="flex-1 border border-line rounded-md py-2.5 label text-muted disabled:opacity-40"
                   >
                     Back
                   </button>
@@ -387,7 +387,7 @@ export function TradePanel({
                     type="button"
                     disabled={!TRADING_ENABLED || phase === "signing"}
                     onClick={() => void place()}
-                    className="flex-[2] bg-ink py-2.5 label text-canvas disabled:opacity-40"
+                    className="flex-[2] bg-ink py-2.5 label text-canvas disabled:opacity-40 rounded-md"
                   >
                     {phase === "signing"
                       ? "Waiting for your wallet"
