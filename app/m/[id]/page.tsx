@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { EventThumb } from "@/components/EventThumb";
 import { Seal } from "@/components/Seal";
 import { OutcomeStrip } from "@/components/OutcomeStrip";
-import { TradePanel } from "@/components/TradePanel";
+import { TradeStudio } from "@/components/TradeStudio";
 import { LiveQuote } from "@/components/LiveQuote";
 import { closesIn } from "@/lib/format";
 import { requestClock } from "@/lib/clock";
@@ -105,7 +105,7 @@ export default async function MarketPage({
 
       {event ? <OutcomeStrip markets={event.markets} currentId={id} /> : null}
 
-      <TradePanel
+      <TradeStudio
         marketId={id}
         status={market.status}
         yesPrice={yes}
