@@ -7,6 +7,7 @@ import { Mark } from "@/components/Mark";
 import { requestClock } from "@/lib/clock";
 import { CATEGORIES, getFeed, type CategoryKey } from "@/lib/jup";
 import { connection } from "next/server";
+import { cookies } from "next/headers";
 
 // Live prices: render with data instead of a shell, which is what this surface is for.
 export const instant = false;
@@ -24,8 +25,12 @@ export default async function Home({
   const now = requestClock();
 
   const { c } = await searchParams;
-  const active: CategoryKey = CATEGORIES.some((x) => x.key === c)
-    ? (c as CategoryKey)
+  // The URL wins; otherwise the remembered choice, so Markets opens on the same set from
+  // any screen instead of resetting to ALL.
+  const jar = await cookies();
+  const requested = c ?? jar.get("asimov_category")?.value;
+  const active: CategoryKey = CATEGORIES.some((x) => x.key === requested)
+    ? (requested as CategoryKey)
     : "all";
 
   let events = [] as Awaited<ReturnType<typeof getFeed>>;

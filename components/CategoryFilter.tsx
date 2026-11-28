@@ -5,6 +5,13 @@ import { useState } from "react";
 import { Sheet } from "@/components/Sheet";
 import { CATEGORIES, type CategoryKey } from "@/lib/jup";
 
+/** The filter is the app's, not the URL's: the feed route reads this when no ?c= is given. */
+const CATEGORY_COOKIE = "asimov_category";
+
+function rememberCategory(key: CategoryKey) {
+  document.cookie = `${CATEGORY_COOKIE}=${key}; path=/; max-age=31536000; samesite=lax`;
+}
+
 /**
  * The taxonomy is going to grow, so it does not get a scrolling row that clips itself at
  * the edge. The current filter stays visible as one control; everything else is one tap
@@ -52,7 +59,10 @@ export function CategoryFilter({ active }: { active: CategoryKey }) {
                 key={c.key}
                 href={c.key === "all" ? "/" : `/?c=${c.key}`}
                 scroll={false}
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  rememberCategory(c.key);
+                  setOpen(false);
+                }}
                 aria-current={on}
                 className={[
                   "flex items-center justify-between border px-3 py-3",
