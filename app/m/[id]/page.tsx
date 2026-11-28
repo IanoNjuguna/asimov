@@ -5,9 +5,11 @@ import { Seal } from "@/components/Seal";
 import { OutcomeStrip } from "@/components/OutcomeStrip";
 import { TradeStudio } from "@/components/TradeStudio";
 import { LiveQuote } from "@/components/LiveQuote";
+import { PriceChart } from "@/components/PriceChart";
 import { closesIn } from "@/lib/format";
 import { requestClock } from "@/lib/clock";
 import { getEvent, getMarket, getOrderbook } from "@/lib/jup";
+import { getPriceHistory } from "@/lib/history";
 import { connection } from "next/server";
 
 // Live prices: render with data instead of a shell, which is what this surface is for.
@@ -71,6 +73,9 @@ export default async function MarketPage({
     notFound();
   }
 
+  // The chart's first range is rendered with the page, so the line is there on arrival.
+  const history = await getPriceHistory(id, "1W").catch(() => []);
+
   const yes = market.pricing.buyYesPriceUsd;
   const no = market.pricing.buyNoPriceUsd;
 
@@ -102,6 +107,8 @@ export default async function MarketPage({
         }}
         closes={event?.metadata.closeTime ? closesIn(event.metadata.closeTime, now) : null}
       />
+
+      <PriceChart marketId={id} initial={history} />
 
       {event ? <OutcomeStrip markets={event.markets} currentId={id} /> : null}
 
