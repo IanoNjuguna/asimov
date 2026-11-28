@@ -35,15 +35,18 @@ export function TradePanel({
   status,
   yesPrice,
   noPrice,
+  initialSide = "yes",
 }: {
   marketId: string;
   status: "open" | "closed" | "cancelled";
   yesPrice: number;
   noPrice: number;
+  /** Set from the feed's Yes/No pill, so the tap lands on the side that was tapped. */
+  initialSide?: "yes" | "no";
 }) {
   const { account, signTransaction } = useWallet();
   const balances = useBalances();
-  const [side, setSide] = useState<"yes" | "no">("yes");
+  const [side, setSide] = useState<"yes" | "no">(initialSide);
   const [stake, setStake] = useState("5");
   const [phase, setPhase] = useState<Phase>("idle");
   const [built, setBuilt] = useState<Built | null>(null);
