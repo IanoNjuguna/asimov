@@ -1,21 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans_Condensed } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
-import { Dock } from "@/components/Dock";
-import { WalletProvider } from "@/lib/wallet";
+import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 
-// Three faces, three jobs, as in the reference: one heavy grotesque for the wordmark and headlines,
-// one condensed grotesque for institutional labels, one mono for anything that is a number.
-const display = Archivo({ variable: "--font-display", subsets: ["latin"] });
-const label = IBM_Plex_Sans_Condensed({
-  variable: "--font-label-plex",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+/**
+ * Two faces, two jobs: Poppins for every word, JetBrains Mono for every number.
+ *
+ * Both are vendored in `app/fonts` instead of coming from `next/font/google`,
+ * which fetches at build time: a build with no route to Google either fails or
+ * falls back without saying so, and the bytes that shipped were not in the diff.
+ * See that directory's README for provenance and licences.
+ */
+const poppins = localFont({
+  src: [
+    { path: "./fonts/poppins-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/poppins-500.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/poppins-600.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/poppins-700.woff2", weight: "700", style: "normal" },
+  ],
+  display: "swap",
+  variable: "--font-poppins",
 });
-const mono = IBM_Plex_Mono({
-  variable: "--font-mono-plex",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+
+// Variable, so one file covers 400 through 800. Figures only.
+const jetbrains = localFont({
+  src: "./fonts/jetbrains-mono-var.woff2",
+  weight: "400 800",
+  style: "normal",
+  display: "swap",
+  variable: "--font-jetbrains",
 });
 
 // A preview is fetched by someone else's server, so the image URL has to be absolute.
@@ -46,19 +59,20 @@ export const viewport: Viewport = {
   themeColor: "#0b0b0a",
 };
 
+/**
+ * The root is the document and nothing else: fonts, metadata, the canvas colour.
+ *
+ * It used to carry the phone-width column and the dock as well, which put every
+ * route inside the app shell. The landing page is not inside it: it has to be
+ * able to use the width of a laptop. So the shell moved to `(app)`, and this
+ * file knows only about `<html>` and `<body>`.
+ */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${label.variable} ${mono.variable} antialiased`}
-    >
+    <html lang="en" className={`${poppins.variable} ${jetbrains.variable} antialiased`}>
       <body className="bg-canvas font-sans text-ink">
-        <WalletProvider>
-          <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col">
-            <main className="flex-1 pb-[calc(86px+env(safe-area-inset-bottom))]">{children}</main>
-            <Dock />
-          </div>
-        </WalletProvider>
+        {children}
+        <RegisterServiceWorker />
       </body>
     </html>
   );

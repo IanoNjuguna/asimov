@@ -1,8 +1,25 @@
 // Asimov, the mascot. Traced from the supplied silhouette with potrace (400x400, one
 // path, two counters) and reduced to currentColor so it takes the ink of its context.
-export function AsimovMark({ className = "" }: { className?: string }) {
+//
+// `tight` crops the viewBox to the drawing's own bounds (x 72, y 104, 252 by 189, read
+// off the path itself). The 400 box is a square with air inside it: right where the mark
+// sits in the chrome beside text, wrong where the mark IS the layout, because a 420px
+// square then draws a 200px drawing. Pass `tight` and the element's width is the mark's
+// width.
+export function AsimovMark({
+  className = "",
+  tight = false,
+}: {
+  className?: string;
+  tight?: boolean;
+}) {
   return (
-    <svg viewBox="0 0 400 400" className={className} aria-hidden focusable="false">
+    <svg
+      viewBox={tight ? "72 104 252 189" : "0 0 400 400"}
+      className={className}
+      aria-hidden
+      focusable="false"
+    >
       <g transform="translate(0,400) scale(0.1,-0.1)">
         <path fill="currentColor" stroke="none" d="M1594 2945 c-28 -7 -72 -25 -98 -39 -51 -27 -112 -90 -140 -144 -10
 -19 -20 -62 -23 -95 -3 -41 -16 -84 -36 -127 -18 -35 -44 -73 -58 -83 -15 -10
