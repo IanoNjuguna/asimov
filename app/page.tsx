@@ -1,120 +1,98 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { CategoryFilter } from "@/components/CategoryFilter";
-import { SearchSheet } from "@/components/SearchSheet";
-import { FeaturedCarousel } from "@/components/FeaturedCarousel";
-import { pickTop } from "@/components/FeaturedCard";
-import { FollowingCard } from "@/components/FollowingCard";
-import { MarketRow } from "@/components/MarketRow";
-import { Pager } from "@/components/Pager";
 import { AsimovMark } from "@/components/AsimovMark";
-import { requestClock } from "@/lib/clock";
-import { CATEGORIES, FEED_PAGE, getFeedPage, type CategoryKey, type FeedPage } from "@/lib/jup";
-import { connection } from "next/server";
-import { cookies } from "next/headers";
+import { Install } from "@/components/landing/Install";
+import { PhoneCard } from "@/components/landing/PhoneCard";
 
-// Live prices: render with data instead of a shell, which is what this surface is for.
-export const instant = false;
+/**
+ * The front door. One page, no data behind it: it must open instantly on the phone
+ * of someone who has never heard of this, which also means it makes no call to
+ * Jupiter. Everything here is type, rules and one drawn market card.
+ *
+ * Shape borrowed from Partiful's hero, which is the only reference in the set that
+ * puts copy, a single loud action and two quiet platform buttons in one screen
+ * without a photograph to lean on: dark ground, copy left, product right, and the
+ * hierarchy collapsing into a single column on a phone.
+ */
 
-/** Cards in the featured carousel. Three fits a thumb's worth of swipes. */
-const FEATURED_COUNT = 3;
-/** A page number that is not a number, or is absurd, is not what the reader asked for. */
-const MAX_PAGE = 200;
+export const metadata: Metadata = {
+  title: "Asimov — a price is a probability",
+  description:
+    "Live prediction markets on Solana, priced in real time. Read the odds, take a side, settle in USDC. Five dollars minimum, no custody.",
+};
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ c?: string; page?: string }>;
-}) {
-  // The clock is request-time, never prerendered: see lib/clock.ts.
-  await connection();
-  const now = requestClock();
+/** Every claim below is a fact about the venue, not a promise. Keep it that way. */
+const LEDGER = [
+  { term: "Minimum order", detail: "Five dollars, one side of one market." },
+  { term: "Settlement", detail: "USDC on Solana. Jupiter's keepers fill the order." },
+  { term: "Custody", detail: "None. Your wallet signs every trade, this app holds nothing." },
+];
 
-  const { c, page: rawPage } = await searchParams;
-  // The URL wins; otherwise the remembered choice, so Markets opens on the same set from
-  // any screen instead of resetting to ALL.
-  const jar = await cookies();
-  const requested = c ?? jar.get("asimov_category")?.value;
-  const active: CategoryKey = CATEGORIES.some((x) => x.key === requested)
-    ? (requested as CategoryKey)
-    : "all";
-
-  const parsed = Number(rawPage);
-  const page = Number.isFinite(parsed) && parsed >= 1 ? Math.min(Math.floor(parsed), MAX_PAGE) : 1;
-  const start = (page - 1) * FEED_PAGE;
-
-  let feed: FeedPage = { events: [], hasNext: false, start };
-  let failed = false;
-  try {
-    feed = await getFeedPage({ category: active, start });
-  } catch {
-    failed = true;
-  }
-  const events = feed.events;
-
-  // The carousel and the following card sit above the first page only: on page three the
-  // reader asked for page three, not for the top of the feed again.
-  const firstPage = page === 1;
-  const featured = firstPage ? pickTop(events, FEATURED_COUNT) : [];
-  const featuredIds = new Set(featured.map((e) => e.eventId));
-  const rows = events.filter((e) => !featuredIds.has(e.eventId));
-
+export default function Landing() {
   return (
-    <div>
-      <header className="sticky top-0 z-30 bg-canvas/95 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur">
-        {/* The masthead is the mark. The name lives in the title, the dock and the card. */}
-        <div className="flex items-center justify-between gap-3 px-4 pb-2.5">
-          <Link href="/" aria-label="Asimov, home">
-            <AsimovMark className="h-11 w-11 text-ink" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <SearchSheet />
-            <CategoryFilter active={active} />
-          </div>
-          <h1 className="sr-only">Asimov</h1>
-        </div>
-        <div className="ticks h-px w-full opacity-70" />
+    <div className="min-h-dvh overflow-x-hidden">
+      <header className="mx-auto flex w-full max-w-[960px] items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-3.5">
+        <span className="flex items-center gap-2.5">
+          <AsimovMark className="h-7 w-7 text-ink" />
+          <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Asimov</span>
+        </span>
+        <Link href="/markets" className="label text-dim transition-colors hover:text-ink">
+          Markets
+        </Link>
       </header>
 
-      {failed ? (
-        <p className="mx-4 mt-6 border border-line bg-surface p-4 text-[13px] leading-relaxed text-muted">
-          Jupiter&rsquo;s prediction feed did not answer. The API is in beta and this screen is
-          live data only, so nothing is cached to show. Pull to refresh in a moment.
-        </p>
-      ) : events.length === 0 ? (
-        <div className="mx-4 mt-6 border border-line bg-surface p-4">
-          <p className="label text-dim">
-            {page > 1 ? "There is nothing this deep in the feed" : "No open markets in this category"}
+      <div className="ticks mx-auto h-px w-full max-w-[960px] opacity-60" />
+
+      <section className="mx-auto grid w-full max-w-[960px] items-center gap-9 px-5 pt-9 pb-2 lg:grid-cols-[1fr_340px] lg:gap-12 md:pt-12">
+        <div>
+          <p className="label text-signal">Prediction markets · Solana</p>
+
+          <h1 className="mt-3.5 text-[clamp(34px,7.6vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-ink">
+            A price is
+            <br />
+            a probability.
+          </h1>
+
+          <p className="mt-4 max-w-[46ch] text-[15px] leading-[1.55] text-muted">
+            Every open market on Solana, priced as odds you can read one-handed. Five dollars to
+            take a side, USDC when it settles.
           </p>
-          {page > 1 ? (
-            <Link href={active === "all" ? "/" : `/?c=${active}`} className="label mt-2 inline-block text-signal">
-              Back to page 1
-            </Link>
-          ) : null}
+
+          <Install />
         </div>
-      ) : (
-        <>
-          {firstPage ? (
-            <>
-              <div className="px-4">
-                <FollowingCard events={events} />
-              </div>
-              <div className="px-4">
-                <FeaturedCarousel events={featured} />
-              </div>
-            </>
-          ) : null}
 
-          <ul>
-            {rows.map((event, i) => (
-              <li key={event.eventId}>
-                <MarketRow event={event} index={i} now={now} />
-              </li>
-            ))}
-          </ul>
+        {/* The drawn product. Hidden on the narrowest screens so the three doors sit
+            above the fold; it returns as soon as there is room beside them. */}
+        <div className="hidden lg:block">
+          <PhoneCard />
+        </div>
+      </section>
 
-          <Pager page={page} hasNext={feed.hasNext} active={active} />
-        </>
-      )}
+      <section className="mx-auto mt-10 w-full max-w-[960px] px-5 md:mt-12">
+        <div className="ticks h-px w-full opacity-60" />
+        <dl className="grid md:grid-cols-3">
+          {LEDGER.map(({ term, detail }) => (
+            <div
+              key={term}
+              className="border-b border-line py-4 md:border-b-0 md:border-r md:py-5 md:pr-5 md:last:border-r-0 md:[&:not(:first-child)]:pl-5"
+            >
+              <dt className="label text-dim">{term}</dt>
+              <dd className="mt-2 max-w-[32ch] text-[13px] leading-[1.5] text-ink">{detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <footer className="mx-auto mt-8 w-full max-w-[960px] px-5 pb-[calc(26px+env(safe-area-inset-bottom))] md:mt-10">
+        <p className="max-w-[62ch] text-[11px] leading-[1.6] text-dim">
+          Markets are Polymarket&rsquo;s, aggregated onto Solana by Jupiter. Asimov signs nothing on
+          your behalf and holds no funds. Trading is blocked by the venue for the United States and
+          South Korea.
+        </p>
+        <p className="label mt-3.5 text-[8px] text-dim">
+          Asimov · Dev3pack Global Hackathon · Nairobi
+        </p>
+      </footer>
     </div>
   );
 }

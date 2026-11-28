@@ -1,0 +1,21 @@
+import { Dock } from "@/components/Dock";
+import { WalletProvider } from "@/lib/wallet";
+
+/**
+ * The app shell: a phone-width column and the dock, for the routes that ARE the
+ * product. Grouped so the landing page at `/` can sit outside it and use a
+ * laptop's width.
+ *
+ * `parentheses` make `(app)` a group rather than a segment, so these routes keep
+ * their own paths: `/markets`, `/m/<id>`, `/portfolio`, `/create`.
+ */
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <WalletProvider>
+      <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col">
+        <main className="flex-1 pb-[calc(86px+env(safe-area-inset-bottom))]">{children}</main>
+        <Dock />
+      </div>
+    </WalletProvider>
+  );
+}

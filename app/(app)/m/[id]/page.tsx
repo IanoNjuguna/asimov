@@ -82,7 +82,7 @@ export default async function MarketPage({
   return (
     <article>
       <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+12px)]">
-        <Link href="/" className="label text-muted active:text-ink">
+        <Link href="/markets" className="label text-muted active:text-ink">
           ‹ Markets
         </Link>
         <Seal className="h-7 w-7 text-dim" />

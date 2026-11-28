@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import { Dock } from "@/components/Dock";
-import { WalletProvider } from "@/lib/wallet";
 
 /**
  * Two faces, two jobs: Poppins for every word, JetBrains Mono for every number.
@@ -60,20 +58,18 @@ export const viewport: Viewport = {
   themeColor: "#0b0b0a",
 };
 
+/**
+ * The root is the document and nothing else: fonts, metadata, the canvas colour.
+ *
+ * It used to carry the phone-width column and the dock as well, which put every
+ * route inside the app shell. The landing page is not inside it: it has to be
+ * able to use the width of a laptop. So the shell moved to `(app)`, and this
+ * file knows only about `<html>` and `<body>`.
+ */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${poppins.variable} ${jetbrains.variable} antialiased`}
-    >
-      <body className="bg-canvas font-sans text-ink">
-        <WalletProvider>
-          <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col">
-            <main className="flex-1 pb-[calc(86px+env(safe-area-inset-bottom))]">{children}</main>
-            <Dock />
-          </div>
-        </WalletProvider>
-      </body>
+    <html lang="en" className={`${poppins.variable} ${jetbrains.variable} antialiased`}>
+      <body className="bg-canvas font-sans text-ink">{children}</body>
     </html>
   );
 }
