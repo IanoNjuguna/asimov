@@ -18,7 +18,9 @@ function hrefFor(category: CategoryKey, lens: LensKey) {
   if (category !== "all") params.set("c", category);
   if (lens !== "trending") params.set("f", lens);
   const qs = params.toString();
-  return qs ? `/?${qs}` : "/";
+  // The feed lives at /markets. "/" is the landing page, so a filter that points there
+  // drops the reader out of the product entirely.
+  return qs ? `/markets?${qs}` : "/markets";
 }
 
 /**
