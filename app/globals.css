@@ -322,9 +322,10 @@ body::after {
   }
 }
 
-/* Rows off-screen are laid out lazily: forty cards a page scroll at the cost of the
-   handful in view, and the intrinsic size keeps the scrollbar honest until they render. */
-.feed-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 180px;
-}
+/*
+ * No content-visibility on the feed cards. It was here to make forty rows cheap, and it
+ * earns its keep on very long lists: but paint containment clips a card to its stored
+ * intrinsic size, so a card taller than that box has its last line cut through the middle
+ * of the glyphs, intermittently, depending on which card is mid-transition. Pagination
+ * means a page is forty rows, not four hundred, so the saving is not worth the artefacts.
+ */
