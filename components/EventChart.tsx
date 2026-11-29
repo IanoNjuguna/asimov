@@ -25,7 +25,7 @@ const INKS = [
   "var(--color-signal)",
   "var(--color-ink)",
   "var(--color-muted)",
-  "var(--color-dim)",
+  "var(--color-chart-4)",
 ];
 
 type Pane = {

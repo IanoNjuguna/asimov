@@ -48,7 +48,7 @@ export function SignInModal({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="backdrop-in fixed inset-0 z-[60] grid place-items-center bg-canvas/55 p-5 backdrop-blur-[10px]">
+    <div className="backdrop-in fixed inset-0 z-[60] grid place-items-center bg-scrim-soft p-5 backdrop-blur-[10px]">
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0" />
       <div
         role="dialog"

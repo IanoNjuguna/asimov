@@ -73,10 +73,10 @@ export function Dock() {
                   <span
                     className={[
                       "-mt-5 grid h-11 w-11 place-items-center rounded-[8px] border",
-                      on ? "border-signal bg-signal text-canvas" : "border-line bg-raised text-ink",
+                      on ? "border-signal bg-signal-fill text-canvas" : "border-line bg-raised text-ink",
                       // The ring is the page's ground, not the bar's, so the tile lifts off the
                       // bar instead of merging into it.
-                      "shadow-[0_0_0_3px_var(--color-canvas),0_6px_16px_rgba(0,0,0,0.4)]",
+                      "shadow-[0_0_0_3px_var(--color-canvas),0_6px_16px_var(--sh-lift)]",
                     ].join(" ")}
                   >
                     <Icon className="h-[20px] w-[20px]" />
