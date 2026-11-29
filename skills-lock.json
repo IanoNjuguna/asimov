@@ -391,6 +391,20 @@
       "sourceType": "github",
       "skillPath": "skills/agentic-gateway/SKILL.md",
       "computedHash": "cc3cfeb2b7661aee65b49e463d23ac73bf94cc725b2436187907b9eded36e011"
+    },
+    "supabase": {
+      "source": "supabase-community/supabase-plugin",
+      "commit": "016bf5b36670f7ad189ca90223513bd10406392d",
+      "sourceType": "github",
+      "skillPath": "skills/supabase/SKILL.md",
+      "computedHash": "697e0e949f97621c6fc1784169eb3ccbf673747d6bb8299a52962d3d84d93dc6"
+    },
+    "supabase-postgres-best-practices": {
+      "source": "supabase-community/supabase-plugin",
+      "commit": "016bf5b36670f7ad189ca90223513bd10406392d",
+      "sourceType": "github",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "computedHash": "ad65e776f45e761bafc609d3f506c77c1032225aa65e0c4c02f241b8071e5855"
     }
   }
 }
