@@ -5,6 +5,15 @@ export default defineConfig({
     name: "asimov",
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-29",
+    // The Worker in the account was created by wrangler.jsonc with `observability: { enabled: true }`,
+    // so it logs, traces and files issues. Declaring the same here is not cosmetic: with these keys
+    // absent `cf` generates the defaults (false) and aborts the upload as a remote/local conflict, in
+    // a non-interactive run, on every push.
+    observability: {
+      issues: { enabled: true },
+      logs: { enabled: true },
+      traces: { enabled: true },
+    },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
