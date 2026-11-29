@@ -90,9 +90,7 @@ export function AccountView() {
           <p className="label text-dim">Funds</p>
           <p className="mt-1 text-[13px] leading-snug text-ink">Send USDC on Solana here.</p>
           <p className="mt-1 text-[11px] leading-relaxed text-muted">
-            Cards and banks are not open yet. The first transfer has to create your USDC account,
-            which most exchanges do for you; if yours does not, it bounces. From any other chain,
-            the money is gone.
+            Solana only, or the money is gone. Cards and banks are not open yet.
           </p>
         </div>
         <div className="p-3">
