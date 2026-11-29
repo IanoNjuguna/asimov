@@ -19,12 +19,16 @@ export function FeaturedCard({ event, className = "mt-3" }: { event: FeedEvent; 
   return (
     <Link
       href={`/m/${market.marketId}`}
-      className={`row-press block rounded-md border border-line bg-surface p-3 active:bg-raised ${className}`}
+      className={`row-press flex flex-1 flex-col rounded-md border border-line bg-surface p-3 active:bg-raised ${className}`}
     >
       <div className="flex items-start gap-3">
         <EventThumb src={event.metadata.imageUrl} alt={event.metadata.title} size={56} />
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-[16px] font-medium leading-[1.28] text-ink">
+          {/* The title gets the whole column beside the thumb. The percentage used to sit on
+              this line and took 44px of a 137px measure, which cut "November" at "Novemb…"
+              on every 390 phone and cut all ten titles at 320. Three lines is the guard for
+              a title longer than the card, not the shape of every card. */}
+          <p className="line-clamp-3 text-[16px] font-medium leading-[1.28] text-ink max-[359px]:text-[15px]">
             {event.metadata.title}
           </p>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[11px] uppercase tracking-[0.08em] text-dim">
@@ -45,14 +49,18 @@ export function FeaturedCard({ event, className = "mt-3" }: { event: FeedEvent; 
             ) : null}
           </p>
         </div>
-        <p className="tnum shrink-0 text-[26px] font-extrabold leading-none tracking-[-0.03em] text-ink">
-          {pct(yes)}
-          <span className="text-[14px] font-normal text-dim">%</span>
-        </p>
       </div>
 
-      <div className="mt-3">
-        <p className="truncate text-[12px] text-muted">{market.title}</p>
+      <div className="mt-auto pt-3">
+        {/* The featured outcome names the number: "↓ 55,000" on the left, its price on the
+            right. Same column as the prices below, so the card reads down one edge. */}
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="min-w-0 truncate text-[12px] text-muted">{market.title}</p>
+          <p className="tnum shrink-0 text-[26px] font-extrabold leading-none tracking-[-0.03em] text-ink">
+            {pct(yes)}
+            <span className="text-[14px] font-normal text-dim">%</span>
+          </p>
+        </div>
         <div className="mt-1.5 grid grid-cols-2 border-t border-line">
           <div className="flex items-baseline justify-between py-2 pr-3">
             <span className="text-[11px] uppercase tracking-[0.08em] text-dim">Yes</span>

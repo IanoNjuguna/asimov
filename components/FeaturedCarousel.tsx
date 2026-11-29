@@ -105,7 +105,9 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
         className="no-scrollbar flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pt-0.5"
       >
         {events.map((event) => (
-          <li key={event.eventId} className="w-[88%] shrink-0 snap-start">
+          /* `flex` so the card fills the row's tallest height: a three-line title on one card
+             must not leave its neighbours short with the price row floating mid-card. */
+          <li key={event.eventId} className="flex w-[88%] shrink-0 snap-start">
             <FeaturedCard event={event} className="mt-0" />
           </li>
         ))}

@@ -136,12 +136,12 @@ export default async function Home({
       </header>
 
       {failed ? (
-        <p className="mx-4 mt-6 border border-line bg-surface p-4 text-[13px] leading-relaxed text-muted">
+        <p className="mx-4 mt-6 rounded-md border border-line bg-surface p-4 text-[13px] leading-relaxed text-muted">
           Jupiter&rsquo;s prediction feed did not answer. The API is in beta and this screen is
           live data only, so nothing is cached to show. Pull to refresh in a moment.
         </p>
       ) : events.length === 0 ? (
-        <div className="mx-4 mt-6 border border-line bg-surface p-4">
+        <div className="mx-4 mt-6 rounded-md border border-line bg-surface p-4">
           <p className="label text-dim">
             {closing
               ? "Nothing here closes in the next 24 hours"
