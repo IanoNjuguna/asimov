@@ -11,6 +11,7 @@ import { closesIn } from "@/lib/format";
 import { requestClock } from "@/lib/clock";
 import { getEvent, getMarket, getOrderbook, type JupEvent, type JupMarket } from "@/lib/jup";
 import { getEventSeries } from "@/lib/history";
+import { topLevels, totalSize } from "@/lib/book";
 import { connection } from "next/server";
 
 // Live prices: render with data instead of a shell, which is what this surface is for.
@@ -21,7 +22,8 @@ export const instant = false;
  * sides share a baseline, and a 2px rule whose length is the size.
  */
 function Depth({ levels }: { levels: [number, number][] }) {
-  const top = [...levels].sort((a, b) => b[0] - a[0]).slice(0, 5);
+  // One row per price level: the venue sends fills, so four entries at 100c are one row of 100c.
+  const top = topLevels(levels);
   const max = Math.max(1, ...top.map((l) => l[1]));
 
   return (
@@ -52,7 +54,6 @@ function Depth({ levels }: { levels: [number, number][] }) {
   );
 }
 
-const size = (levels: [number, number][]) => levels.reduce((sum, [, s]) => sum + s, 0);
 // Book sizes are contract counts, and six digits of them read as noise in a summary line.
 const compact = (n: number) =>
   n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n));
@@ -84,7 +85,7 @@ async function BookBlock({ marketId }: { marketId: string }) {
       <summary className="label flex cursor-pointer items-baseline justify-between text-dim">
         <span>order book</span>
         <span className="tnum font-mono">
-          {compact(size(book.yes))} yes · {compact(size(book.no))} no
+          {compact(totalSize(book.yes))} yes · {compact(totalSize(book.no))} no
         </span>
       </summary>
       <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden bg-line">
