@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { AsimovMark } from "@/components/AsimovMark";
 import { Install } from "@/components/landing/Install";
@@ -23,11 +22,8 @@ import { Install } from "@/components/landing/Install";
  * order puts it in the right column, which is where it was already.
  */
 
-export const metadata: Metadata = {
-  title: "asimov · trade headlines",
-  description:
-    "Live prediction markets on Solana. The odds on today's headlines, priced in real time and settled in USDC, from 5 dollars.",
-};
+// No metadata here on purpose: the root layout owns the title and the description, so the tab, the
+// preview card and the repo all read one set of sentences.
 
 /**
  * The copyright year, read once when this module is first evaluated. That is build

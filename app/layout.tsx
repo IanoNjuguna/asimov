@@ -43,20 +43,31 @@ const mono = localFont({
 // Set NEXT_PUBLIC_SITE_URL on the host; without it Next falls back to localhost.
 const site = process.env.NEXT_PUBLIC_SITE_URL;
 
-const DESCRIPTION = "Prediction markets on Solana. Prices are probabilities.";
+/**
+ * One definition of the two sentences a link preview shows, because the entry is judged on them and
+ * LinkedIn, X and the repo all read the same tags. The title is the tagline; the description is the
+ * sentence the submission opens with.
+ *
+ * Pages do not override these. A per-page title used to diverge from the root one, so the tab said
+ * one thing and the preview said another.
+ */
+const TITLE = "Asimov · Trade headlines";
+const DESCRIPTION =
+  "A mobile-first prediction market built for university students getting a first taste of trading. Odds on today's headlines, on Solana, settled in USDC.";
 
 export const metadata: Metadata = {
-  title: "Asimov",
+  title: TITLE,
   description: DESCRIPTION,
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Asimov" },
   ...(site ? { metadataBase: new URL(site) } : {}),
   openGraph: {
     type: "website",
     siteName: "Asimov",
-    title: "Asimov",
+    title: TITLE,
     description: DESCRIPTION,
+    ...(site ? { url: site } : {}),
   },
-  twitter: { card: "summary_large_image", title: "Asimov", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 export const viewport: Viewport = {
