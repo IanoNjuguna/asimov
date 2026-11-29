@@ -286,7 +286,7 @@ export function PortfolioView() {
             <p className="text-[10px] uppercase tracking-[0.12em] text-dim">P&amp;L</p>
             <p className={`tnum mt-1 font-mono text-[15px] ${pnl >= 0 ? "text-ink" : "text-dim"}`}>
               {pnl >= 0 ? "+" : ""}
-              {usd(String(pnl))}
+              {money(String(pnl))}
             </p>
           </div>
         </div>
