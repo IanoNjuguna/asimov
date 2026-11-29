@@ -2,7 +2,7 @@
 
 ## Icons
 
-The four glyphs in `components/icons/` are from **Arcticons** by the Arcticons Team:
+The five glyphs in `components/icons/` are from **Arcticons** by the Arcticons Team:
 https://github.com/Arcticons-Team/Arcticons
 
 | File here | Source in Arcticons |
@@ -11,6 +11,7 @@ https://github.com/Arcticons-Team/Arcticons
 | `Wallet.tsx` | `icons/black/wallet.svg` |
 | `HammerAndWrench.tsx` | `icons/black/emoji_hammer_and_wrench.svg` |
 | `Crown.tsx` | `icons/black/emoji_crown.svg` |
+| `Rocket.tsx` | `icons/black/rocket.svg` |
 
 They were converted to React components with the geometry untouched and the stroke and fill mapped to
 `currentColor`. Attribution is in each file header.
