@@ -1,8 +1,12 @@
 -- The board is a GROUP BY, so it is a view rather than a request that pulls rows and adds them up
 -- in JavaScript. One GET reads at most 25 rows.
 --
--- security_invoker means the caller's own permissions apply, so the publishable key still sees
--- nothing even though the view exists. The server reads with the secret key.
+-- security_invoker means the caller's own permissions apply, so a client read is judged against
+-- RLS on public.trades. The server reads with the secret key, which bypasses RLS.
+--
+-- Note: creating an object in public also grants it to anon and authenticated (Supabase default
+-- privileges), so this file's own grant is not what keeps the board server-only. See
+-- 20261129140000_leaderboard_grants.sql, which takes the client grant away.
 
 create view public.leaderboard
 with (security_invoker = true) as
