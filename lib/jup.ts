@@ -66,22 +66,17 @@ const MEMO_LIMIT = 500;
 const MEMO_MAX_AGE_MS = 60_000;
 
 const scheduler = createScheduler({ gapMs: MIN_GAP_MS });
-const memo = createMemo({ limit: MEMO_LIMIT, maxAgeMs: MEMO_MAX_AGE_MS });
 
 /**
- * Small in-process TTL cache: keeps prices fresh while sparing the upstream limit.
+ * Small in-process TTL cache: keeps prices fresh while sparing the upstream limit, and one
+ * request per key at a time, so two readers waiting on the same cold key share the answer.
  *
  * A ttl of zero is not "cache forever" and not "cache for no time": it means the caller wants
- * every read fresh, so nothing is stored for it either. `getOrderStatus` is the caller that
- * needs that, and storing its answers is how the memo used to fill with dead keys.
+ * every read fresh, so nothing is stored for it either, and it is never joined to another call.
+ * `getOrderStatus` is the caller that needs that, and storing its answers is how the memo used
+ * to fill with dead keys.
  */
-async function cached<T>(key: string, ttlMs: number, run: () => Promise<T>): Promise<T> {
-  const hit = memo.read<T>(key, ttlMs);
-  if (hit !== undefined) return hit;
-  const value = await run();
-  memo.write(key, ttlMs, value);
-  return value;
-}
+const memo = createMemo({ limit: MEMO_LIMIT, maxAgeMs: MEMO_MAX_AGE_MS });
 
 /** Ids are opaque and arrive from the venue and from wallets, so they are encoded, not trusted. */
 const seg = (id: string): string => encodeURIComponent(id);
@@ -122,7 +117,7 @@ async function request<T>(
 }
 
 async function jup<T>(path: string, ttlMs: number): Promise<T> {
-  return cached(`jup:${path}`, ttlMs, () =>
+  return memo.load(`jup:${path}`, ttlMs, () =>
     scheduler.run("read", () => request<T>("GET", path, READ_TIMEOUT_MS)),
   );
 }
