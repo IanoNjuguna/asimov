@@ -91,8 +91,32 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${label.variable} ${mono.variable} antialiased`}>
+    <html
+      lang="en"
+      className={`${display.variable} ${label.variable} ${mono.variable} antialiased`}
+      // The boot script below writes data-theme before React hydrates, so the attribute the server
+      // did not render is not a mismatch: it is the point.
+      suppressHydrationWarning
+    >
       <body className="bg-canvas font-sans text-ink">
+        {/*
+         * The printing, decided before the first paint.
+         *
+         * The palette is CSS, so an attribute on <html> is enough, but it has to land before the
+         * page paints or a reader who chose light gets a black flash on every cold load. Nine
+         * lines inline, ahead of everything else in the body, is cheaper than shipping a theme
+         * library and it cannot fail to run: no import, no hydration.
+         *
+         * A `?theme=` wins over the stored choice for this load and is never written back.
+         */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              '(function(){try{var q=new URLSearchParams(location.search).get("theme");' +
+              'var s=q==="light"||q==="dark"?q:localStorage.getItem("asimov.theme");' +
+              'if(s==="light"||s==="dark")document.documentElement.dataset.theme=s;}catch(e){}})();',
+          }}
+        />
         {children}
         <RegisterServiceWorker />
       </body>

@@ -105,6 +105,25 @@ describe("the palette, both printings", () => {
     expect({ mapped_but_undefined: missing }).toEqual({ mapped_but_undefined: [] });
   });
 
+  test("the light palette is written twice, and the copies agree", () => {
+    // Once for `auto` (the OS decides) and once for a reader who picked light. CSS cannot share a
+    // block between a media query and a selector, so the two are held against each other here: a
+    // token edited in one and not the other fails this test instead of shipping two lights.
+    const auto = tokens(blockAfter(":root", lightMedia));
+    const explicit = tokens(blockAfter(':root[data-theme="light"]'));
+    expect(explicit["--ink"]).toBe(auto["--ink"]);
+    expect(explicit).toEqual(auto);
+  });
+
+  test("both printings can be forced, and auto stays reachable", () => {
+    // The switch has three states everywhere it is implemented: the media query for auto, and an
+    // attribute for each explicit choice. A missing attribute rule would make one chip a no-op.
+    for (const theme of ["light", "dark"]) {
+      expect(css).toContain(`:root[data-theme="${theme}"]`);
+    }
+    expect(css).toContain(":root:not([data-theme])");
+  });
+
   for (const printing of ["dark", "light"] as const) {
     const palette = palettes[printing];
 
