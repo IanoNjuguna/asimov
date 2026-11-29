@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { USDC_MINT } from "@/lib/jup";
+import { JUPUSD_MINT, USDC_MINT } from "@/lib/jup";
 import type { FullTransaction } from "@/lib/receipts";
 import { isStale, matchFill } from "@/lib/trades";
 
@@ -7,8 +7,9 @@ const WALLET = "4RUnKDDTF5zYVb6KgpR8Batmmffsd71BrfjnFn77D51P";
 const AT = 1795926205;
 
 /**
- * A transaction where the wallet's USDC went from `before` to `after`. Micro units, so the delta is
- * `after - before` and the sign is the direction the money moved.
+ * A transaction where the wallet's balance of `mint` went from `before` to `after`. Micro units, so
+ * the delta is `after - before` and the sign is the direction the money moved. The default mint is
+ * JupUSD because that is what the venue actually moves.
  */
 function tx(options: {
   signature: string;
@@ -18,10 +19,12 @@ function tx(options: {
   after: string;
   failed?: boolean;
   owner?: string | null;
+  mint?: string;
 }): FullTransaction {
   const owner = options.owner === undefined ? WALLET : options.owner;
+  const mint = options.mint ?? JUPUSD_MINT;
   const entry = (amount: string) => ({
-    mint: USDC_MINT,
+    mint,
     ...(owner === null ? {} : { owner }),
     uiTokenAmount: { amount },
   });
@@ -57,7 +60,7 @@ describe("isStale", () => {
 });
 
 describe("matchFill", () => {
-  const fill = { usdcMicro: "-10000000", at: AT };
+  const fill = { usdMicro: "-10000000", at: AT };
 
   test("the transaction that moved the money is the one named", () => {
     const match = matchFill(fill, [buy("sig-a", { slot: 42 })], WALLET);
@@ -93,7 +96,7 @@ describe("matchFill", () => {
 
   test("two fills in one second are told apart by size", () => {
     const larger = tx({ signature: "sig-large", before: "25000000", after: "0" });
-    const match = matchFill({ usdcMicro: "-24999999", at: AT }, [buy("sig-small"), larger], WALLET);
+    const match = matchFill({ usdMicro: "-24999999", at: AT }, [buy("sig-small"), larger], WALLET);
     expect(match?.signature).toBe("sig-large");
   });
 
@@ -105,6 +108,29 @@ describe("matchFill", () => {
   test("a transaction with no token table at all is no evidence either", () => {
     const noMeta: FullTransaction = { blockTime: AT, transaction: { signatures: ["sig-x"] }, meta: null };
     expect(matchFill(fill, [noMeta], WALLET)).toBeNull();
+  });
+
+  test("the amount decides and the clock breaks a tie, because two fills in a minute share a time", () => {
+    const exactButOlder = tx({ signature: "sig-exact", before: "10000000", after: "0", blockTime: AT - 40 });
+    const offButNearer = tx({ signature: "sig-off", before: "10800000", after: "0", blockTime: AT + 1 });
+    expect(matchFill(fill, [exactButOlder, offButNearer], WALLET)?.signature).toBe("sig-exact");
+  });
+
+  test("a transaction that moved a different amount is a different fill", () => {
+    // Measured: a 452.03 sell against a 125.00 buy of the same wallet in the same minute.
+    const wrongSize = tx({ signature: "sig-other", before: "125000000", after: "0" });
+    expect(matchFill({ usdMicro: "452029640", at: AT }, [wrongSize], WALLET)).toBeNull();
+  });
+
+  test("the fill's own amount is admitted even when the wallet paid a little more than quoted", () => {
+    // Measured drift on a real fill: the tape said 118.82, the wallet's transaction moved 125.00.
+    const paidMore = tx({ signature: "sig-close", before: "125000000", after: "0" });
+    expect(matchFill({ usdMicro: "-118817999", at: AT }, [paidMore], WALLET)?.signature).toBe("sig-close");
+  });
+
+  test("the venue moves JupUSD, so a USDC payment is not the fill", () => {
+    const usdcOnly = tx({ signature: "sig-usdc", before: "10000000", after: "0", mint: USDC_MINT });
+    expect(matchFill(fill, [usdcOnly], WALLET)).toBeNull();
   });
 
   test("nothing to match is null, not a throw", () => {

@@ -16,8 +16,8 @@ export type Fill = {
   wallet: string;
   marketId: string;
   side: "yes" | "no";
-  /** Signed micro USDC: negative when USDC left the wallet, which is every buy. */
-  usdcMicro: string;
+  /** Signed micro USD notional: negative when the wallet paid, which is every buy. */
+  usdMicro: string;
   /** Unix seconds. */
   at: number;
 };
@@ -28,7 +28,7 @@ export type TradeRow = {
   wallet: string;
   market_id: string;
   side: "yes" | "no";
-  usdc_delta: string;
+  usd_delta: string;
   block_time: string;
 };
 
@@ -75,9 +75,9 @@ export function toTradeRow(raw: unknown): TradeRow | null {
     wallet,
     market_id: marketId,
     side,
-    // A buy takes USDC out of the wallet. The board sums absolute values, so the ranking does not
-    // depend on this, but a net-cash view later would.
-    usdc_delta: (action === "buy" ? "-" : "") + size,
+    // A buy takes the money out of the wallet. The board sums absolute values, so the ranking does
+    // not depend on this, but a net-cash view later would.
+    usd_delta: (action === "buy" ? "-" : "") + size,
     block_time: new Date(seconds * 1000).toISOString(),
   };
 }

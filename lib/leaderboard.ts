@@ -8,8 +8,8 @@
 
 export type RankingRow = {
   wallet: string;
-  /** USDC moved, in micro units, as PostgREST returns a bigint. */
-  usdcMicro: string;
+  /** USD notional moved, in micro units, as PostgREST returns a bigint. */
+  usdMicro: string;
   trades: number;
   lastTrade: string | null;
 };
@@ -20,7 +20,7 @@ export type Board =
   | { kind: "unreadable"; rows: []; note: string };
 
 const LIMIT = 25;
-const COLUMNS = "wallet,usdc_micro,trades,last_trade";
+const COLUMNS = "wallet,usd_micro,trades,last_trade";
 
 /** The board, or the reason there is none. Never throws: the screen has to render either way. */
 export async function getLeaderboard(): Promise<Board> {
@@ -28,7 +28,7 @@ export async function getLeaderboard(): Promise<Board> {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return { kind: "unconfigured", rows: [] };
 
-  const query = `${url.replace(/\/+$/, "")}/rest/v1/leaderboard?select=${COLUMNS}&order=usdc_micro.desc&limit=${LIMIT}`;
+  const query = `${url.replace(/\/+$/, "")}/rest/v1/leaderboard?select=${COLUMNS}&order=usd_micro.desc&limit=${LIMIT}`;
 
   try {
     const res = await fetch(query, {
@@ -61,12 +61,12 @@ export function parseRows(input: unknown): RankingRow[] {
     const wallet = record.wallet;
     if (typeof wallet !== "string" || !wallet) continue;
 
-    const micro = asDigits(record.usdc_micro);
+    const micro = asDigits(record.usd_micro);
     if (micro === null) continue;
 
     rows.push({
       wallet,
-      usdcMicro: micro,
+      usdMicro: micro,
       trades: asCount(record.trades),
       lastTrade: typeof record.last_trade === "string" ? record.last_trade : null,
     });

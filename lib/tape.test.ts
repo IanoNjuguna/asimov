@@ -14,17 +14,17 @@ const fill = {
 };
 
 describe("toTradeRow", () => {
-  test("a buy takes USDC out, so the delta is negative", () => {
-    expect(toTradeRow(fill)?.usdc_delta).toBe("-1950497849");
+  test("a buy takes the money out, so the delta is negative", () => {
+    expect(toTradeRow(fill)?.usd_delta).toBe("-1950497849");
   });
 
-  test("a sell puts USDC in, so the delta carries no sign", () => {
-    expect(toTradeRow({ ...fill, action: "sell" })?.usdc_delta).toBe("1950497849");
+  test("a sell brings the money back, so the delta carries no sign", () => {
+    expect(toTradeRow({ ...fill, action: "sell" })?.usd_delta).toBe("1950497849");
   });
 
   test("the size is copied as digits, never through a float", () => {
     const huge = { ...fill, amountUsd: "9007199254740993" };
-    expect(toTradeRow(huge)?.usdc_delta).toBe("-9007199254740993");
+    expect(toTradeRow(huge)?.usd_delta).toBe("-9007199254740993");
   });
 
   test("the block time is the fill's own second, as a timestamp with a zone", () => {
