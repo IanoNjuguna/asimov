@@ -3,16 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart } from "@/components/icons/BarChart";
+import { Crown } from "@/components/icons/Crown";
 import { HammerAndWrench } from "@/components/icons/HammerAndWrench";
 import { Wallet } from "@/components/icons/Wallet";
 import { useOpenPositionCount } from "@/lib/positions";
 
-// Create sits in the middle with the build glyph: the set has no plain plus, and "make a market"
-// is closer to hammer and wrench than to an add button anyway.
+// Create sits last with the build glyph: the set has no plain plus, and "make a market" is closer
+// to hammer and wrench than to an add button anyway. Four slots put the board beside the markets,
+// because both are browsing, and leave the one task at the edge.
 const SLOTS = [
   { href: "/markets", label: "Markets", Icon: BarChart },
-  { href: "/create", label: "Create", Icon: HammerAndWrench },
+  { href: "/leaderboard", label: "Board", Icon: Crown },
   { href: "/portfolio", label: "Portfolio", Icon: Wallet },
+  { href: "/create", label: "Create", Icon: HammerAndWrench },
 ];
 
 /**
@@ -57,7 +60,7 @@ export function Dock() {
                   ) : null}
                 </span>
 
-                <span className="label text-[9px] text-current">{label}</span>
+                <span className="label whitespace-nowrap text-[9px] text-current">{label}</span>
 
                 <span
                   className={["h-[3px] w-[3px]", on ? "bg-signal" : "bg-transparent"].join(" ")}
