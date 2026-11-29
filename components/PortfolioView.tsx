@@ -16,6 +16,7 @@ export function PortfolioView() {
   const { account, signTransaction } = useWallet();
   const [book, setBook] = useState<{ owner: string; items: Position[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,6 +42,7 @@ export function PortfolioView() {
       if (!account) return;
       setBusy(positionPubkey);
       setError(null);
+      setNote(null);
       try {
         const built = await fetch("/api/claim", {
           method: "POST",
@@ -56,6 +58,14 @@ export function PortfolioView() {
           body: JSON.stringify({ signedTransaction: signed }),
         }).then((r) => r.json());
         if (landed.error) throw new Error(landed.error);
+
+        // A signature is not a payout. When the chain has not settled it, say so instead of
+        // refreshing into an unchanged Claim button that reads like nothing happened.
+        setNote(
+          landed.status === "confirmed"
+            ? null
+            : "Sent. Not confirmed by the chain yet. This row turns claimed when it is.",
+        );
 
         const owner = account.address;
         setBook({ owner, items: await fetchPositions(owner) });
@@ -90,6 +100,7 @@ export function PortfolioView() {
       if (!account) return;
       setBusy(positionPubkey);
       setError(null);
+      setNote(null);
       try {
         const built = await fetch("/api/sell", {
           method: "POST",
@@ -116,6 +127,7 @@ export function PortfolioView() {
     if (!account) return;
     setBusy("all");
     setError(null);
+    setNote(null);
     try {
       const built = await fetch("/api/close-all", {
         method: "POST",
@@ -214,6 +226,12 @@ export function PortfolioView() {
           </p>
         ) : null}
       </div>
+
+      {note ? (
+        <p className="mt-3 border border-line rounded-md bg-surface px-3 py-2 text-[12px] leading-relaxed text-dim">
+          {note}
+        </p>
+      ) : null}
 
       {error ? (
         <p className="mt-3 border border-line rounded-md bg-surface px-3 py-2 text-[12px] leading-relaxed text-muted">
