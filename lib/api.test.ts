@@ -41,4 +41,39 @@ describe("upstream", () => {
     const res = upstream(new Error(`jupiter /x -> 403 ${"a".repeat(5000)}`));
     expect((await body(res)).error.length).toBeLessThan(400);
   });
+
+  /** The shape `lib/jup` throws: a headline, then the venue's JSON envelope. */
+  const refusal = (code: string, said: string) =>
+    new Error(`jupiter /orders -> 400 {"type":"invalid_request_error","message":"${said}","code":"${code}"}`);
+
+  test("short funds become a sentence the reader can act on, not a JSON blob", async () => {
+    const res = upstream(refusal("INSUFFICIENT_FUNDS", "Insufficient funds"));
+    const { error } = await body(res);
+
+    expect(res.status).toBe(409);
+    expect(error).toContain("does not hold enough USDC");
+    expect(error).not.toContain("{");
+    expect(error).not.toContain("request_id");
+  });
+
+  test("a transaction the venue would not take says what to do", async () => {
+    const res = upstream(refusal("invalid_transaction", "Transaction could not be submitted."));
+    expect(res.status).toBe(502);
+    expect((await body(res)).error).toBe("The order did not submit. Try again.");
+  });
+
+  test("an order with no fills is a 404 and a sentence, not an upstream fault", async () => {
+    const res = upstream(refusal("order_history_not_found", "No order history found"));
+    expect(res.status).toBe(404);
+    expect((await body(res)).error).toBe("No fills for this order yet.");
+  });
+
+  test("a code we do not know still loses the envelope and keeps the sentence inside it", async () => {
+    const res = upstream(refusal("SOMETHING_NEW", "Odd thing happened"));
+    const { error } = await body(res);
+
+    expect(error).toContain("Odd thing happened");
+    expect(error).not.toContain("{");
+    expect(error).not.toContain("invalid_request_error");
+  });
 });
