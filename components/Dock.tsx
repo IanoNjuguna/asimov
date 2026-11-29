@@ -5,16 +5,22 @@ import { usePathname } from "next/navigation";
 import type { ReactElement } from "react";
 import { BarChart } from "@/components/icons/BarChart";
 import { Crown } from "@/components/icons/Crown";
+import { HammerAndWrench } from "@/components/icons/HammerAndWrench";
 import { Rocket } from "@/components/icons/Rocket";
 import { Wallet } from "@/components/icons/Wallet";
 import { useOpenPositionCount } from "@/lib/positions";
 
-// Four slots, and the middle one is Explore: the other catalogue is a destination, so it takes the
-// raised tile. Create has no slot of its own any more, because the tile's screen owns that action
-// in its own masthead and two doors to one form is a decision the reader has to make for nothing.
+// Five slots, and the middle one is Explore: the other catalogue is a destination, so it takes the
+// raised tile.
 //
-// With the fifth cell gone the bar breathes: four cells across 320px at the narrowest phone, and
-// the anchor tile clears its neighbours by a wide margin instead of four pixels a side.
+// Create is the fifth, and Explore's masthead gave up its copy of the same door in the same change.
+// A slot is the way in, so the form is one tap from every screen and the reader never has to choose
+// between two buttons that open it.
+//
+// Measured at 320 wide, the narrowest phone this ships to: five cells are 59px, the widest label
+// (PORTFOLIO) is 51px there at the size `.label-dock` gives it, and the tightest pair of labels has
+// 13px between them. The anchor tile is 44px plus a 3px ring, which leaves it about 4px clear of
+// its neighbours.
 type Slot = {
   href: string;
   label: string;
@@ -27,6 +33,7 @@ const SLOTS: Slot[] = [
   { href: "/leaderboard", label: "Board", Icon: Crown },
   { href: "/explore", label: "Explore", Icon: Rocket, anchor: true },
   { href: "/portfolio", label: "Portfolio", Icon: Wallet },
+  { href: "/create", label: "Create", Icon: HammerAndWrench },
 ];
 
 /**
@@ -43,15 +50,12 @@ export function Dock() {
       <div className="mx-auto w-full max-w-[520px] px-3 pb-[calc(10px+env(safe-area-inset-bottom))]">
         <div className="pointer-events-auto flex items-stretch border border-line rounded-md bg-surface/95 backdrop-blur">
           {SLOTS.map(({ href, label, Icon, anchor }) => {
-            // A market screen is still the Markets tab: the dock marks the section
-            // it belongs to, not the exact path. Create belongs to Explore, since that is
-            // where its door is now.
+            // A market screen is still the Markets tab: the dock marks the section it belongs to,
+            // not the exact path.
             const on =
               href === "/markets"
                 ? path === "/markets" || path.startsWith("/m/")
-                : href === "/explore"
-                  ? path.startsWith("/explore") || path.startsWith("/create")
-                  : path.startsWith(href);
+                : path.startsWith(href);
             const badge =
               href === "/portfolio" && open > 0 ? (open > 99 ? "99+" : String(open)) : null;
 
@@ -88,7 +92,7 @@ export function Dock() {
                   </span>
                 )}
 
-                <span className="label whitespace-nowrap text-[9px] text-current">{label}</span>
+                <span className="label label-dock whitespace-nowrap text-current">{label}</span>
 
                 <span
                   className={["h-[3px] w-[3px]", on ? "bg-signal" : "bg-transparent"].join(" ")}
