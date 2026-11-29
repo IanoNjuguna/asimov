@@ -87,25 +87,21 @@ export function AccountView() {
 
       <section className="mt-3 rounded-md border border-line bg-surface">
         <div className="border-b border-line p-3">
-          <p className="label text-dim">Wallet</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-muted">
-            {walletNote(cdpReady)}
-          </p>
-        </div>
-        <div className="border-b border-line p-3">
           <p className="label text-dim">Funds</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-muted">
-            Adding money from a card or a bank is not open yet. Send USDC on Solana to the
-            address above and it lands in this wallet.
+          <p className="mt-1 text-[13px] leading-snug text-ink">Send USDC on Solana here.</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted">
+            Cards and banks are not open yet. The first transfer has to create your USDC account,
+            which most exchanges do for you; if yours does not, it bounces. From any other chain,
+            the money is gone.
           </p>
         </div>
         <div className="p-3">
           <p className="label text-dim">Legal</p>
           <p className="mt-1 text-[12px] leading-relaxed text-muted">
-            Asimov is a client for Jupiter&apos;s prediction venue and never holds your funds.
-            Prices are probabilities, markets can settle against you, and transfers on Solana
-            mainnet are irreversible. Trading is unavailable from the United States and South
-            Korea because the venue blocks it.
+            1. Asimov <strong>never</strong> holds your funds. <br></br>
+            2. Markets <strong>can</strong> settle against you. <br></br>
+            3. Transfers on Solana mainnet are <strong>irreversible</strong>. <br></br>
+            4. Trading is <strong>unavailable</strong> from the United States and South Korea. <br></br>
           </p>
         </div>
       </section>
@@ -125,10 +121,4 @@ export function AccountView() {
       </section>
     </div>
   );
-}
-
-function walletNote(cdpReady: boolean): string {
-  return cdpReady
-    ? "Created for your email and held by Coinbase, who can sign while you are signed in. Export the key whenever you want it on your own device."
-    : "An external wallet on this device. Asimov never sees the key and never signs for you.";
 }
