@@ -371,9 +371,13 @@ export function PortfolioView() {
       {positions.length === 0 ? (
         <div className="mt-4 border border-line rounded-md bg-surface p-5">
           <AsimovMark className="h-14 w-14 text-dim/70" />
-          <p className="mt-4 text-[14px] font-medium text-ink">No positions yet</p>
+          <p className="mt-4 text-[14px] font-medium text-ink">
+            {history && history.items.length > 0 ? "Nothing open" : "No positions yet"}
+          </p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-            Open a market and place an order. Filled orders show up here within seconds.
+            {history && history.items.length > 0
+              ? "Everything you were holding has settled. The amounts are under Settled, with the mint each one paid in."
+              : "Open a market and place an order. Filled orders show up here within seconds."}
           </p>
         </div>
       ) : (
@@ -384,18 +388,25 @@ export function PortfolioView() {
               <li key={p.pubkey} className="border border-line rounded-md bg-surface p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-[14px] font-medium text-ink">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={[
+                          "label rounded-[2px] border px-1.5 py-[3px]",
+                          p.isYes ? "border-line bg-raised text-ink" : "border-line bg-transparent text-dim",
+                        ].join(" ")}
+                      >
+                        {p.isYes ? "Yes" : "No"}
+                      </span>
+                      <span className="tnum font-mono text-[11px] text-dim">
+                        {Number(p.contractsDecimal).toFixed(2)} contracts
+                      </span>
+                    </div>
+                    <p className="mt-1.5 line-clamp-2 text-[14px] font-medium leading-snug text-ink">
                       {p.marketMetadata?.title ?? p.marketId}
-                    </p>
-                    <p className="mt-0.5 text-[12px] text-muted">
-                      <span className={p.isYes ? "text-ink" : "text-dim"}>
-                        {p.isYes ? "YES" : "NO"}
-                      </span>{" "}
-                      · {Number(p.contractsDecimal).toFixed(2)} contracts
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className={`tnum font-mono text-[14px] ${positive ? "text-ink" : "text-dim"}`}>
+                    <p className={`tnum font-mono text-[15px] ${positive ? "text-ink" : "text-dim"}`}>
                       {positive ? "+" : ""}
                       {usd(p.pnlUsd)}
                     </p>
@@ -405,13 +416,22 @@ export function PortfolioView() {
                   </div>
                 </div>
 
-                <div className="mt-2 flex items-center justify-between text-[11px] text-dim">
-                  <span className="tnum">
-                    cost {usd(p.totalCostUsd)} · value {usd(p.valueUsd)} · pays{" "}
-                    {usd(p.payoutUsd)}
-                  </span>
-                  <span className="tnum">{p.marketMetadata?.status ?? ""}</span>
-                </div>
+                {/* Three facts in one grid, so two positions can be compared by reading a column
+                    instead of parsing a sentence. */}
+                <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-line/60 pt-2 text-center">
+                  <div>
+                    <dt className="label text-dim">Cost</dt>
+                    <dd className="tnum mt-0.5 font-mono text-[12px] text-ink">{usd(p.totalCostUsd)}</dd>
+                  </div>
+                  <div>
+                    <dt className="label text-dim">Now</dt>
+                    <dd className="tnum mt-0.5 font-mono text-[12px] text-ink">{usd(p.valueUsd)}</dd>
+                  </div>
+                  <div>
+                    <dt className="label text-dim">Pays</dt>
+                    <dd className="tnum mt-0.5 font-mono text-[12px] text-ink">{usd(p.payoutUsd)}</dd>
+                  </div>
+                </dl>
 
                 {p.claimable && !p.claimed ? (
                   <button
@@ -447,32 +467,47 @@ export function PortfolioView() {
       )}
 
       <section className="mt-5">
-        <p className="text-[10px] uppercase tracking-[0.12em] text-dim">Receipts</p>
+        <div className="flex items-baseline justify-between">
+          <p className="label text-dim">Settled</p>
+          <p className="text-[11px] text-dim">from the wallet, not the venue</p>
+        </div>
 
         {history && history.owner === account.address ? (
           history.problem ? (
             <p className="mt-2 text-[12px] leading-relaxed text-muted">{history.problem}</p>
           ) : history.items.length === 0 ? (
-            <p className="mt-2 text-[12px] text-dim">Nothing has happened in this wallet yet.</p>
+            <p className="mt-2 text-[12px] text-dim">Nothing has settled in this wallet yet.</p>
           ) : (
-            <ul className="mt-2 space-y-1.5">
+            <ul className="mt-2 divide-y divide-line/60 border border-line rounded-md bg-surface">
               {history.items.map((receipt) => {
-                const delta = receipt.usdcDelta === null ? null : Number(receipt.usdcDelta);
-                const sign = delta !== null && delta > 0 ? "+" : delta !== null && delta < 0 ? "-" : "";
+                const usdc = receipt.usdcDelta === null ? null : Number(receipt.usdcDelta);
+                const jupusd = receipt.jupusdDelta === null ? null : Number(receipt.jupusdDelta);
+                // A stake leaves as USDC and a sale comes back as JUPUSD, so the row names the
+                // mint that moved rather than the one the reader is expecting.
+                const moved =
+                  jupusd !== null && jupusd !== 0
+                    ? { micro: jupusd, mint: "JUPUSD" }
+                    : usdc !== null && usdc !== 0
+                      ? { micro: usdc, mint: "USDC" }
+                      : null;
                 return (
-                  <li
-                    key={receipt.signature}
-                    className="border border-line rounded-md bg-surface px-3 py-2"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="tnum text-[11px] text-dim">
+                  <li key={receipt.signature} className="px-3 py-2">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="tnum font-mono text-[11px] text-dim">
                         {receipt.blockTime === null ? "unknown time" : ago(receipt.blockTime)}
-                        {receipt.failed ? " · failed" : ""}
                       </span>
-                      <span
-                        className={`tnum font-mono text-[12px] ${delta !== null && delta > 0 ? "text-ink" : "text-dim"}`}
-                      >
-                        {delta === null ? "—" : `${sign}${usd(String(Math.abs(delta)))}`}
+                      <span className="tnum font-mono text-[12px]">
+                        {moved ? (
+                          <>
+                            <span className={moved.micro > 0 ? "text-ink" : "text-muted"}>
+                              {moved.micro > 0 ? "+" : "-"}
+                              {usd(String(Math.abs(moved.micro)))}
+                            </span>{" "}
+                            <span className="label text-dim">{moved.mint}</span>
+                          </>
+                        ) : (
+                          <span className="text-dim">{receipt.failed ? "failed" : "no money moved"}</span>
+                        )}
                       </span>
                     </div>
                     {receipt.failed && receipt.error ? (
