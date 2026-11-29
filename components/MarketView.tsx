@@ -35,6 +35,7 @@ export function MarketView({
   options,
   initialId,
   initialSide,
+  initialAmount,
   chart,
 }: {
   eventId: string;
@@ -44,6 +45,8 @@ export function MarketView({
   options: MarketOption[];
   initialId: string;
   initialSide: "yes" | "no";
+  /** A copied fill's size, so the ticket opens on their position rather than the $5 default. */
+  initialAmount?: number;
   /** The event's chart, rendered on the server: the same series for every outcome. */
   chart: ReactNode;
 }) {
@@ -97,6 +100,7 @@ export function MarketView({
         yesPrice={selected.yes}
         noPrice={selected.no}
         initialSide={initialSide}
+        initialAmount={initialAmount}
       />
 
       {/* A collapsed disclosure, not a panel. Twelve rows of tiny mono sat between the

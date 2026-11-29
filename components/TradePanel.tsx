@@ -36,6 +36,7 @@ export function TradePanel({
   yesPrice,
   noPrice,
   initialSide = "yes",
+  initialAmount,
   side: controlledSide,
   onSideChange,
 }: {
@@ -45,6 +46,8 @@ export function TradePanel({
   noPrice: number;
   /** Set from the feed's Yes/No pill, so the tap lands on the side that was tapped. */
   initialSide?: "yes" | "no";
+  /** Set from a copied fill, so the ticket opens on their size at today's price. */
+  initialAmount?: number;
   /** Controlled by the trade bar, which shows the same two sides at the bottom of the page. */
   side?: "yes" | "no";
   onSideChange?: (side: "yes" | "no") => void;
@@ -54,7 +57,11 @@ export function TradePanel({
   const [ownSide, setOwnSide] = useState<"yes" | "no">(initialSide);
   const side = controlledSide ?? ownSide;
   const setSide = onSideChange ?? setOwnSide;
-  const [stake, setStake] = useState("5");
+  const [stake, setStake] = useState(() =>
+    typeof initialAmount === "number" && Number.isFinite(initialAmount) && initialAmount > 0
+      ? String(initialAmount)
+      : "5",
+  );
   /**
    * The ticket outlives the market it was drawn for: the page swaps outcomes in place, so this
    * component is re-rendered with a new market id rather than mounted fresh. Three values are

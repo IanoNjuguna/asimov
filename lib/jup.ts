@@ -308,6 +308,17 @@ export type JupPosition = {
   payoutUsd: string;
   pnlUsd: string | null;
   pnlUsdPercent: number | null;
+  /**
+   * What the venue calls the number a reader wants: profit after fees. The payload carries it and
+   * this type did not, which is why nothing ranked by profit until now. All micro USD strings.
+   */
+  pnlUsdAfterFees?: string | null;
+  pnlUsdAfterFeesPercent?: number | null;
+  /** Booked profit on a position that was partly sold. Not added to pnlUsd here: see lib/profit. */
+  realizedPnlUsd?: string | null;
+  /** The two prices a copy needs: contracts held, and what they are worth now. */
+  avgPriceUsd?: string | null;
+  markPriceUsd?: string | null;
   claimable: boolean;
   claimed: boolean;
   claimedUsd: string;

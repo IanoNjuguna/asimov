@@ -4,24 +4,40 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Sheet } from "@/components/Sheet";
 import { ago, usd } from "@/lib/format";
-import type { WalletFill } from "@/lib/trades";
 
 /**
  * One wallet's fills, in a sheet over the board.
  *
  * The board says how much a wallet moved; this says what it actually bought, which market, on which
- * side, and when. Every row is one tap from that market with the side already chosen, because the
- * copy that works is a new order at today's price signed by the reader, never a replay of a fill.
+ * side, and when. Every row opens that market with the side chosen AND the size already in the
+ * ticket, because the copy that works is a new order at today's price signed by the reader, never a
+ * replay of their fill.
  */
 
-type Read = { wallet: string; fills: WalletFill[] } | { wallet: string; error: string };
+/** A fill as the route returns it: the tape's row, plus the name and what a copy costs today. */
+type Fill = {
+  marketId: string;
+  side: "yes" | "no";
+  /** Signed micro USD: negative when the wallet paid, which is every buy. */
+  usdMicro: string;
+  at: string;
+  signature: string | null;
+  title: string | null;
+  /** The market name inside the event, when it says something the event's title does not. */
+  subtitle: string | null;
+  /** Same contracts at the current mark, already clamped to the ticket's own limits. */
+  copyUsd: number;
+  /** The same contracts unclamped, so a copy that the cap cuts can say what it is cutting. */
+  fullUsd: number;
+};
+
+type Read = { wallet: string; fills: Fill[] } | { wallet: string; error: string };
 
 const short = (wallet: string) => `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
 
 /** Fills are small, so whole dollars would print $5 for $4.72. Above a thousand, cents are noise. */
-function money(micro: string): string {
-  const value = Math.abs(Number(micro)) / 1e6;
-  if (!Number.isFinite(value)) return "$0";
+function dollars(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return "$5";
   return value >= 1000 ? usd(value) : `$${value.toFixed(2)}`;
 }
 
@@ -48,7 +64,7 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
           return;
         }
         const fills = (body as { fills?: unknown })?.fills;
-        setResult({ wallet, fills: Array.isArray(fills) ? (fills as WalletFill[]) : [] });
+        setResult({ wallet, fills: Array.isArray(fills) ? (fills as Fill[]) : [] });
       })
       .catch(() => {
         // A transport failure is not "no fills": the two read the same and mean opposite things.
@@ -81,7 +97,7 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
             </a>
           </div>
           <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-            Tap a fill to take the same side. You pay today&rsquo;s price, not theirs.
+            Tap a fill to take their side at today&rsquo;s price, sized to their position.
           </p>
 
           {current === null ? (
@@ -97,7 +113,7 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
               {current.fills.map((fill, i) => (
                 <li key={`${fill.marketId}-${fill.at}-${i}`}>
                   <Link
-                    href={`/m/${fill.marketId}?side=${fill.side}`}
+                    href={`/m/${fill.marketId}?side=${fill.side}&size=${fill.copyUsd}`}
                     onClick={onClose}
                     className="row-press flex items-center gap-3 border-b border-line py-2.5"
                   >
@@ -112,12 +128,29 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
                       {fill.side === "yes" ? "Yes" : "No"}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-mono text-[12px] text-ink">{fill.marketId}</span>
-                      <span className="mt-0.5 block text-[10px] uppercase tracking-[0.08em] text-dim">
+                      <span
+                        className={[
+                          "block truncate text-[12px]",
+                          fill.title ? "text-ink" : "font-mono text-muted",
+                        ].join(" ")}
+                      >
+                        {fill.title ?? fill.marketId}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[10px] uppercase tracking-[0.08em] text-dim">
                         {bought(fill.usdMicro) ? "bought" : "sold"} · {ago(Date.parse(fill.at) / 1000)}
+                        {fill.subtitle ? ` · ${fill.subtitle}` : ""}
                       </span>
                     </span>
-                    <span className="tnum shrink-0 font-mono text-[13px] text-ink">{money(fill.usdMicro)}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="tnum block font-mono text-[13px] text-ink">
+                        {dollars(fill.copyUsd)}
+                      </span>
+                      {/* The ticket caps an order, so a position larger than the cap says what it
+                          is being cut from rather than calling the cap their size. */}
+                      <span className="label block text-[9px] text-dim">
+                        {fill.fullUsd > fill.copyUsd + 0.5 ? `of ${dollars(fill.fullUsd)}` : "to copy"}
+                      </span>
+                    </span>
                   </Link>
                 </li>
               ))}
