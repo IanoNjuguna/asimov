@@ -15,6 +15,12 @@
      the active tab, nothing else. */
   --color-signal: #ff4d00;
 
+  /* Two status inks, and two jobs only: an error the reader can act on, and a step that
+     worked. Held apart from --color-signal, which means probability, and from the
+     landing fields, which are chrome. Both read on surface and raised. */
+  --color-no: #f0616d;
+  --color-yes: #27ad75;
+
   /* Landing only. The front door is a poster, the app is a terminal: two flat fields, no
      gradients, used as whole rectangles the way a 1970s paperback cover is printed. Measured on
      the canvas, coral 5.38:1 and teal 4.35:1. Two rules keep them honest: a colour field never
