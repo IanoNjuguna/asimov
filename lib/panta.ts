@@ -150,12 +150,14 @@ const cache = new Map<string, { at: number; page: CatalogPage }>();
 export const listMarkets = async (options: {
   cursor?: string;
   category?: string;
+  status?: "primary" | "secondary" | "resolved" | "cancelled";
   createdBy?: "me";
   limit?: number;
 }): Promise<CatalogPage> => {
   const query = new URLSearchParams();
   if (options.cursor) query.set("cursor", options.cursor);
   if (options.category) query.set("category", options.category);
+  if (options.status) query.set("status", options.status);
   if (options.createdBy) query.set("createdBy", options.createdBy);
   query.set("limit", String(options.limit ?? 20));
 

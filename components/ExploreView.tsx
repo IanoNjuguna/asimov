@@ -24,6 +24,16 @@ const pct = (price?: string) => {
   return Number.isFinite(n) ? `${Math.round(n * 100)}%` : "—";
 };
 
+// Panta takes one phase per request, so these are three reads rather than a client filter.
+// Live first is the default because a resolved market at 0% or 100% answers nothing.
+const TABS = [
+  { key: "live", label: "Live", status: "primary" },
+  { key: "all", label: "All", status: undefined },
+  { key: "resolved", label: "Resolved", status: "resolved" },
+] as const;
+
+type TabKey = (typeof TABS)[number]["key"];
+
 const when = (seconds: number) => {
   const date = new Date(seconds * 1000);
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" }).toUpperCase();
@@ -42,12 +52,15 @@ export function ExploreView() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<TabKey>("live");
 
-  const load = useCallback(async (next?: string | null) => {
+  const load = useCallback(async (next?: string | null, which: TabKey = "live") => {
     setBusy(true);
     setError(null);
     try {
       const query = new URLSearchParams({ limit: "20" });
+      const status = TABS.find((t) => t.key === which)?.status;
+      if (status) query.set("status", status);
       if (next) query.set("cursor", next);
 
       // The app's own proxy buckets reads per minute, and a burst trips it. Honour its
@@ -80,12 +93,12 @@ export function ExploreView() {
     let alive = true;
     void (async () => {
       await Promise.resolve();
-      if (alive) await load();
+      if (alive) await load(null, tab);
     })();
     return () => {
       alive = false;
     };
-  }, [load]);
+  }, [load, tab]);
 
   return (
     <div className="px-4 pt-[calc(env(safe-area-inset-top)+14px)]">
@@ -96,10 +109,22 @@ export function ExploreView() {
         </Link>
       </div>
 
-      <p className="mt-2 text-[12px] leading-relaxed text-muted">
-        Markets created on Panta. Trading these from Asimov comes next; today the catalogue is
-        read-only, and the price next to each one is Panta&apos;s.
-      </p>
+      <div className="mt-4 flex items-center gap-1">
+        {TABS.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            aria-pressed={tab === key}
+            className={[
+              "btn btn-xs",
+              tab === key ? "btn-secondary border-signal text-ink" : "btn-quiet text-dim",
+            ].join(" ")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <div className="mt-4 divide-y divide-line border-t border-line">
         {rows.map((row) => (
@@ -146,7 +171,7 @@ export function ExploreView() {
       {cursor ? (
         <button
           type="button"
-          onClick={() => void load(cursor)}
+          onClick={() => void load(cursor, tab)}
           disabled={busy}
           className="btn btn-sm btn-secondary mt-4 w-full"
         >

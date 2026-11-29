@@ -10,9 +10,14 @@ export async function GET(request: Request) {
   const cursor = url.searchParams.get("cursor") ?? undefined;
   const category = url.searchParams.get("category") ?? undefined;
   const createdBy = url.searchParams.get("createdBy") === "me" ? "me" : undefined;
+  const rawStatus = url.searchParams.get("status");
+  const status =
+    rawStatus === "primary" || rawStatus === "secondary" || rawStatus === "resolved" || rawStatus === "cancelled"
+      ? rawStatus
+      : undefined;
 
   try {
-    const page = await listMarkets({ cursor, category, createdBy, limit: 20 });
+    const page = await listMarkets({ cursor, category, status, createdBy, limit: 20 });
     return Response.json(page);
   } catch (e) {
     if (e instanceof PantaFailure) {
