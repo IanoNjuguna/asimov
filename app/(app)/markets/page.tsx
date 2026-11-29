@@ -5,6 +5,7 @@ import { SearchSheet } from "@/components/SearchSheet";
 import { NotificationsSheet } from "@/components/NotificationsSheet";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { FeedPrimer } from "@/components/FeedPrimer";
+import { TourButton } from "@/components/TourButton";
 import { closesAt, pickFeatured } from "@/lib/featured";
 import { StatusStrip } from "@/components/StatusStrip";
 import { FollowingCard } from "@/components/FollowingCard";
@@ -126,7 +127,8 @@ export default async function Home({
             <AsimovMark className="h-11 w-11 text-ink" />
           </Link>
           <div className="flex items-center gap-2">
-            {/* Three controls, one height, one gap, all matching the mark's 44px. */}
+            {/* Four controls, one height, one gap, all matching the mark's 44px. */}
+            <TourButton />
             <NotificationsSheet />
             <SearchSheet />
             <CategoryFilter active={active} lens={lens} />
