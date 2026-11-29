@@ -74,3 +74,60 @@ export async function submitSignedTransaction(base64: string): Promise<string> {
   if (!body.result) throw new Error("RPC returned no signature.");
   return body.result;
 }
+
+/** What the chain says about one signature. "pending" is honest: the node has not settled it. */
+export type SignatureOutcome =
+  | { state: "pending" }
+  | { state: "confirmed" }
+  | { state: "failed"; error: string };
+
+type StatusEntry = { confirmationStatus?: string; err?: unknown } | null;
+
+/**
+ * One signature's fate.
+ *
+ * A signature is not a payout. `/api/submit` used to hand one back and let the screen call it
+ * claimed, so a transaction that failed on chain looked exactly like a successful claim.
+ *
+ * "processed" does not count as confirmed: at that point the transaction can still be dropped.
+ */
+export async function getSignatureOutcome(signature: string): Promise<SignatureOutcome> {
+  const { value } = await rpcCall<{ value: StatusEntry[] }>("getSignatureStatuses", [
+    [signature],
+    { searchTransactionHistory: true },
+  ]);
+
+  const status = value?.[0] ?? null;
+  if (!status) return { state: "pending" };
+  if (status.err) return { state: "failed", error: describeRpcError(status.err) };
+  if (status.confirmationStatus === "confirmed" || status.confirmationStatus === "finalized") {
+    return { state: "confirmed" };
+  }
+  return { state: "pending" };
+}
+
+/** Asks until the node settles a signature or the deadline passes. The last answer is returned. */
+export async function waitForSignature(
+  signature: string,
+  { timeoutMs = 12_000, intervalMs = 400 }: { timeoutMs?: number; intervalMs?: number } = {},
+): Promise<SignatureOutcome> {
+  const deadline = Date.now() + timeoutMs;
+  let outcome = await getSignatureOutcome(signature);
+
+  while (outcome.state === "pending" && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+    outcome = await getSignatureOutcome(signature);
+  }
+
+  return outcome;
+}
+
+/** Instruction errors arrive as objects. The screen needs a sentence. */
+function describeRpcError(err: unknown): string {
+  if (typeof err === "string") return err;
+  if (typeof err === "object" && err !== null) {
+    const json = JSON.stringify(err);
+    return json.length > 160 ? `${json.slice(0, 160)}...` : json;
+  }
+  return "the node rejected it";
+}
