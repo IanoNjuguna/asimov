@@ -24,6 +24,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CF_SEND_TELEMETRY: "false"
+      # Read at BUILD time, so they belong here rather than in the Worker's secrets: a NEXT_PUBLIC_
+      # variable is compiled into the browser bundle, and the flag is what decides whether the CDP
+      # packages are imported at all. Both live in repository variables so turning the login on is
+      # configuration rather than a commit. Unset means off, which is the safe default.
+      NEXT_PUBLIC_CDP_EMBEDDED_WALLET: ${{ vars.NEXT_PUBLIC_CDP_EMBEDDED_WALLET }}
+      NEXT_PUBLIC_CDP_PROJECT_ID: ${{ vars.NEXT_PUBLIC_CDP_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v4
 
