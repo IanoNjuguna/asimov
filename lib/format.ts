@@ -23,6 +23,28 @@ export const usd = (n: number): string => {
   return `$${n.toFixed(0)}`;
 };
 
+/**
+ * A wallet's USDC, which the chain reports in base units (six decimals), to the cent with
+ * thousands separated: `1234567` is `1.23`, `1234567890` is `1,234.57`.
+ *
+ * Grouped by hand rather than through `toLocaleString`, because the same number can render
+ * on the server and in the browser and must come out identical in both.
+ */
+export const usdcAmount = (baseUnits: string | number): string => {
+  const n = Number(baseUnits) / 1e6;
+  if (!Number.isFinite(n)) return "0.00";
+  const [whole, fraction] = Math.abs(n).toFixed(2).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${n < 0 ? "-" : ""}${grouped}.${fraction}`;
+};
+
+/** SOL pays the fees and is usually a few hundredths: four places, trailing zeros trimmed. */
+export const solAmount = (sol: number): string => {
+  if (!Number.isFinite(sol) || sol <= 0) return "0";
+  if (sol < 0.0001) return "<0.0001";
+  return sol.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+};
+
 export const contractsFor = (stakeUsd: number, priceMicro: number): number =>
   priceMicro > 0 ? stakeUsd / (priceMicro / 1e6) : 0;
 
