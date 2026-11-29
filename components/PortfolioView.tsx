@@ -11,6 +11,9 @@ import { useWallet } from "@/lib/wallet";
 
 const usd = (micro: string | null) => (micro === null ? "—" : `$${(Number(micro) / 1e6).toFixed(2)}`);
 
+/** A payout difference can be negative, so the sign has to sit outside the dollar sign. */
+const money = (micro: string) => `${Number(micro) < 0 ? "-" : ""}${usd(String(Math.abs(Number(micro))))}`;
+
 // Sells move real USDC on mainnet, so they sit behind the same gate as buys.
 const TRADING_ENABLED = process.env.NEXT_PUBLIC_ALLOW_TRADING === "true";
 
@@ -113,6 +116,25 @@ export function PortfolioView() {
         setBook({ owner, items: await fetchPositions(owner) });
         notifyPositionsChanged();
         setReload((n) => n + 1);
+
+        // The venue's payout figure is a promise; the wallet is what received it. Only a
+        // disagreement, or a claim the chain rejected, is worth a line on screen.
+        const promised = String(built.payoutUsd ?? "");
+        if (/^\d+$/.test(promised) && landed.signature) {
+          const reported = await fetch(
+            `/api/payout?owner=${owner}&signature=${landed.signature}&expected=${promised}`,
+          )
+            .then((r) => r.json())
+            .catch(() => null);
+
+          if (reported?.verdict === "differs") {
+            setNote(
+              `The wallet received ${money(reported.arrived)}. The venue promised ${money(promised)}.`,
+            );
+          } else if (reported?.verdict === "failed") {
+            setNote(reported.note);
+          }
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : "The claim did not go through.");
       } finally {
