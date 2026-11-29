@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useWallet } from "@/lib/wallet";
+
+// Only reaches the browser when the reader opens it, and only exists at all when the
+// flag is on. The CDP hooks would otherwise be dead weight in a bundle for a feature
+// the app is not running.
+const CdpSignIn = dynamic(() => import("./CdpSignIn").then((m) => m.CdpSignIn), { ssr: false });
+
+const emailLoginOn =
+  process.env.NEXT_PUBLIC_CDP_EMBEDDED_WALLET === "true" && Boolean(process.env.NEXT_PUBLIC_CDP_PROJECT_ID);
 
 const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`;
 
@@ -16,6 +25,7 @@ export function ConnectButton() {
   const { wallets, wallet, account, connecting, connect, disconnect } = useWallet();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -47,7 +57,22 @@ export function ConnectButton() {
       </button>
 
       {open ? (
-        <div className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-line bg-raised p-1 shadow-xl">
+        <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-line bg-raised p-1 shadow-xl">
+          {emailLoginOn ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setEmailOpen((v) => !v)}
+                aria-expanded={emailOpen}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13px] text-ink hover:bg-surface"
+              >
+                Continue with email
+                <span aria-hidden className="text-dim">{emailOpen ? "–" : "+"}</span>
+              </button>
+              {emailOpen ? <CdpSignIn onDone={() => setOpen(false)} /> : null}
+              <div className="my-1 h-px bg-line" />
+            </>
+          ) : null}
           {wallets.length ? (
             wallets.map((w) => (
               <button

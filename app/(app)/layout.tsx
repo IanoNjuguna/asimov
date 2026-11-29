@@ -1,4 +1,5 @@
 import { Dock } from "@/components/Dock";
+import { CdpGate } from "@/components/CdpGate";
 import { WalletProvider } from "@/lib/wallet";
 
 /**
@@ -8,14 +9,20 @@ import { WalletProvider } from "@/lib/wallet";
  *
  * `parentheses` make `(app)` a group rather than a segment, so these routes keep
  * their own paths: `/markets`, `/m/<id>`, `/portfolio`, `/create`.
+ *
+ * `CdpGate` sits above the wallet provider on purpose: the embedded wallet registers
+ * itself on the Wallet Standard, and the provider is listening for registrations, so
+ * order is the only thing that has to be right here.
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <WalletProvider>
-      <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col">
-        <main className="flex-1 pb-[calc(86px+env(safe-area-inset-bottom))]">{children}</main>
-        <Dock />
-      </div>
-    </WalletProvider>
+    <CdpGate>
+      <WalletProvider>
+        <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col">
+          <main className="flex-1 pb-[calc(86px+env(safe-area-inset-bottom))]">{children}</main>
+          <Dock />
+        </div>
+      </WalletProvider>
+    </CdpGate>
   );
 }
