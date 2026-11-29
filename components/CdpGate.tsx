@@ -3,29 +3,27 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Boundary } from "./Boundary";
 import { CdpStatusContext } from "@/lib/cdp-status";
+import { CDP_ENABLED, CDP_PROJECT_ID } from "@/lib/cdp-config";
 
-// The CDP SDK is a real payload, and it is only worth paying for when the flag is on.
-// Loaded through `import()` in an effect rather than `next/dynamic`: Next 16 refuses
-// `ssr: false` inside a segment it validates as instant, and this layout is one. The
-// effect form is also more honest — browser only, after mount, never during a render.
-const enabled =
-  process.env.NEXT_PUBLIC_CDP_EMBEDDED_WALLET === "true" && Boolean(process.env.NEXT_PUBLIC_CDP_PROJECT_ID);
+// The CDP SDK is a real payload, and it is only worth paying for when the wallet is
+// configured. Loaded through `import()` in an effect rather than `next/dynamic`: Next 16
+// refuses `ssr: false` inside a segment it validates as instant, and this layout is one.
+// The effect form is also more honest: browser only, after mount, never during a render.
 
 export function CdpGate({ children }: { children: ReactNode }) {
   const [Provider, setProvider] = useState<ComponentType<{ children: ReactNode }> | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!CDP_ENABLED) return;
     let alive = true;
 
     // One probe before mounting: if this origin cannot talk to the CDP API, the provider
     // would still render and then throw "Failed to fetch" from inside vendor code, where
     // no boundary of ours can catch it. Cheaper and calmer to not mount it at all.
-    const projectId = process.env.NEXT_PUBLIC_CDP_PROJECT_ID;
     void (async () => {
       try {
-        await fetch(`https://api.cdp.coinbase.com/platform/v2/embedded-wallet-api/projects/${projectId}/config`, {
+        await fetch(`https://api.cdp.coinbase.com/platform/v2/embedded-wallet-api/projects/${CDP_PROJECT_ID}/config`, {
           mode: "cors",
           cache: "no-store",
         });
@@ -52,7 +50,7 @@ export function CdpGate({ children }: { children: ReactNode }) {
   // The context says whether the email door is real. The picker lives outside the
   // provider, so it has to ask instead of assuming, and leave the row out when the
   // provider never mounted. A row that throws on tap is worse than no row.
-  if (!enabled || !Provider || failed) {
+  if (!CDP_ENABLED || !Provider || failed) {
     return <CdpStatusContext.Provider value={false}>{children}</CdpStatusContext.Provider>;
   }
 

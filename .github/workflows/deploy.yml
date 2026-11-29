@@ -25,9 +25,13 @@ jobs:
     env:
       CF_SEND_TELEMETRY: "false"
       # Read at BUILD time, so they belong here rather than in the Worker's secrets: a NEXT_PUBLIC_
-      # variable is compiled into the browser bundle, and the flag is what decides whether the CDP
-      # packages are imported at all. Both live in repository variables so turning the login on is
-      # configuration rather than a commit. Unset means off, which is the safe default.
+      # variable is compiled into the browser bundle, and the project id is what decides whether the
+      # CDP packages are imported at all. Both live in repository variables so turning the login on
+      # is configuration rather than a commit.
+      #
+      # The flag is a KILL SWITCH, not a second key: only an explicit "false" turns the feature
+      # off. A build that does not carry it still ships the login, because a build of this repo
+      # once lost it and silently served a wallet-only card. See lib/cdp-config.ts.
       NEXT_PUBLIC_CDP_EMBEDDED_WALLET: ${{ vars.NEXT_PUBLIC_CDP_EMBEDDED_WALLET }}
       NEXT_PUBLIC_CDP_PROJECT_ID: ${{ vars.NEXT_PUBLIC_CDP_PROJECT_ID }}
     steps:
