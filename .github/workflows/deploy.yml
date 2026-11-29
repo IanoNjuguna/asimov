@@ -39,6 +39,11 @@ jobs:
       # cannot close: the portfolio prints "Selling is off in this build" where the button
       # would be. Buying is never gated. Turn it on by variable, like the two above.
       NEXT_PUBLIC_ALLOW_TRADING: ${{ vars.NEXT_PUBLIC_ALLOW_TRADING }}
+
+      # The absolute origin for link previews. Without it Next infers the host from the
+      # request, and on the Worker that inference lands on localhost:3000, so a preview
+      # card pointed at a host nobody can reach.
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
     steps:
       - uses: actions/checkout@v4
 
