@@ -4,6 +4,7 @@ import { CategoryFilter } from "@/components/CategoryFilter";
 import { SearchSheet } from "@/components/SearchSheet";
 import { NotificationsSheet } from "@/components/NotificationsSheet";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
+import { FeedPrimer } from "@/components/FeedPrimer";
 import { closesAt, pickFeatured } from "@/lib/featured";
 import { StatusStrip } from "@/components/StatusStrip";
 import { FollowingCard } from "@/components/FollowingCard";
@@ -134,6 +135,10 @@ export default async function Home({
         </div>
         <div className="ticks h-px w-full opacity-70" />
       </header>
+
+      {/* First visit only, and only where the feed actually starts: the sentence is about the
+          numbers below it, so it has no business on page three or under a filter. */}
+      {firstPage && !closing && !failed ? <FeedPrimer /> : null}
 
       {failed ? (
         <p className="mx-4 mt-6 rounded-md border border-line bg-surface p-4 text-[13px] leading-relaxed text-muted">
