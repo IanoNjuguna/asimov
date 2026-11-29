@@ -5,50 +5,122 @@ import { useState, useSyncExternalStore } from "react";
 import { Sheet } from "@/components/Sheet";
 
 /**
- * Whether an Android build exists to download yet.
+ * One door in, one door back.
  *
- * It does not. The APK is the last mile of the mobile story and no image has been
- * signed, so the button is disabled and says why instead of pointing at a 404. Flip
- * this to true, drop the file at `public/asimov.apk`, and the anchor below takes
- * over with no other change.
+ * There used to be two platform doors, Android and iPhone, and neither was true on a
+ * laptop: a PWA installs in Chrome and Edge on Windows, macOS and Linux, in Chrome on
+ * Android, and in Safari 17 on macOS 14. The device was never the variable, the browser
+ * was, so the page stopped asking the reader to work it out.
+ *
+ * The tap does one of three things, in this order:
+ *
+ *   1. Already installed (running standalone): no install control at all, Sign in takes
+ *      the solid slot.
+ *   2. Chromium has offered its prompt: one gesture, the browser's own install dialog.
+ *   3. Anything else: the sheet, with the step for the browser the reader is actually in,
+ *      including the three that cannot install at all.
  */
-const APK_PUBLISHED = false;
-const APK_HREF = "/asimov.apk";
+
+type PromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice?: Promise<{ outcome: string }>;
+};
+
+type InstallState = { canPrompt: boolean; installed: boolean };
+
+// One reading per tab, shared by every subscriber and started on the first one. Module
+// state rather than useState because the prompt event arrives outside React and because
+// a setState inside an effect body is exactly what the lint rule forbids.
+let deferred: PromptEvent | null = null;
+let installed = false;
+let started = false;
+let snapshot: InstallState = { canPrompt: false, installed: false };
+const listeners = new Set<() => void>();
+
+function publish() {
+  snapshot = { canPrompt: deferred !== null, installed };
+  listeners.forEach((listener) => listener());
+}
+
+function start() {
+  if (started || typeof window === "undefined") return;
+  started = true;
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    // Chrome only offers this when the app meets its criteria, and the default is to
+    // show a mini-infobar. Keeping the event lets the tap be the thing that installs.
+    event.preventDefault();
+    deferred = event as PromptEvent;
+    publish();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    installed = true;
+    deferred = null;
+    publish();
+  });
+
+  if (window.matchMedia("(display-mode: standalone)").matches) {
+    installed = true;
+    publish();
+  }
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  start();
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const readInstall = () => snapshot;
+const serverInstall = { canPrompt: false, installed: false };
+const serverSnapshot = () => serverInstall;
+
+async function promptInstall(): Promise<boolean> {
+  const event = deferred;
+  if (!event) return false;
+
+  try {
+    await event.prompt();
+    const choice = await event.userChoice;
+    deferred = null;
+    publish();
+    return choice?.outcome === "accepted";
+  } catch {
+    // A prompt that cannot run, because the call did not come from a real gesture or because
+    // the browser retired the event, is not an error to show. The caller falls through to the
+    // steps, so the tap always produces something, and the event is kept in case a real tap
+    // still works.
+    return false;
+  }
+}
+
+type Place = "ios" | "macos-safari" | "android" | "firefox-windows" | "firefox" | "other";
 
 /**
- * One shape for both platform doors: a 56px target, a hairline that brightens on
- * hover, and a focus ring drawn OUTSIDE the border so it never doubles up with it.
- * The ring is the one accent, which clears 3:1 on both the canvas and the plate,
- * and it is a ring rather than a colour change because a colour change disappears
- * when the element is already that colour.
+ * Where the reader actually is. iPadOS reports a Mac user agent, so a Mac-shaped string
+ * with more than one touch point is an iPad. Chrome and Edge also carry "Safari" in their
+ * user agents, which is why the Safari branch excludes them.
  */
-const DOOR =
-  "row-press flex min-h-[56px] flex-col justify-center border border-line bg-canvas px-3.5 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
-
-type Platform = "android" | "ios" | "other";
-
-/**
- * iPadOS 13 and later report a desktop Safari user agent, so a Mac-shaped string
- * with more than one touch point is an iPad, not a laptop.
- */
-function detectPlatform(): Platform {
+function detectPlace(): Place {
   const ua = navigator.userAgent;
+  const iPad = /macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+
+  if (/iphone|ipad|ipod/i.test(ua) || iPad) return "ios";
   if (/android/i.test(ua)) return "android";
-  if (
-    /iphone|ipad|ipod/i.test(ua) ||
-    (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
-  ) {
-    return "ios";
+  if (/firefox|fxios/i.test(ua)) return /windows/i.test(ua) ? "firefox-windows" : "firefox";
+  if (/macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|chromium|edg/i.test(ua)) {
+    return "macos-safari";
   }
   return "other";
 }
 
-/**
- * Nothing to subscribe to: a user agent does not change while the page is open.
- */
+/** A user agent does not change while the page is open, so there is nothing to subscribe to. */
 const subscribeToNothing = () => () => {};
 
-const STEPS: Record<Platform, { title: string; steps: string[]; note: string }> = {
+const STEPS: Record<Place, { title: string; steps: string[]; note: string }> = {
   ios: {
     title: "Add Asimov to your home screen",
     steps: [
@@ -56,89 +128,93 @@ const STEPS: Record<Platform, { title: string; steps: string[]; note: string }> 
       "Tap the Share button, the square with an arrow leaving it.",
       "Choose Add to Home Screen, then Add.",
     ],
-    note: "iOS has no app download. The icon this creates opens Asimov full screen, without a browser bar, and keeps you signed in.",
+    note: "iOS has no install download. The icon this creates opens Asimov full screen, without a browser bar.",
+  },
+  "macos-safari": {
+    title: "Add Asimov to your Dock",
+    steps: [
+      "With this page open in Safari, choose File in the menu bar.",
+      "Choose Add to Dock, then Add.",
+    ],
+    note: "The Dock app opens in its own window with its own cookies, so you stay signed in there.",
   },
   android: {
     title: "Install Asimov on this phone",
     steps: [
-      "Open this page in Chrome.",
-      "Tap the three-dot menu, then Install app.",
+      "Open this page in Chrome. If you already are, the prompt may have been dismissed before.",
+      "Tap the three-dot menu, then Add to Home screen.",
       "Confirm, and it lands on your home screen.",
     ],
-    note: "An APK for Android is not published yet. Chrome's install is the same app: full screen, icon on the home screen, no browser bar.",
+    note: "Chrome's install is the same app: full screen, its own icon, no browser bar.",
+  },
+  "firefox-windows": {
+    title: "Pin Asimov to your taskbar",
+    steps: [
+      "In Firefox 143 or later, click the web apps button in the address bar.",
+      "Asimov opens in a simplified window, pinned to the taskbar.",
+    ],
+    note: "Firefox web apps are a Windows feature and keep your normal profile, so you stay signed in.",
+  },
+  firefox: {
+    title: "Firefox cannot install Asimov here",
+    steps: [
+      "Firefox installs web apps on Windows only. There is no install on macOS or Linux.",
+      "Asimov works in this tab with nothing installed.",
+    ],
+    note: "If you want it as an app, open this page in Chrome or Edge and use the install icon in the address bar.",
   },
   other: {
     title: "Install Asimov",
     steps: [
-      "Open this page on your phone.",
-      "In Safari, Share then Add to Home Screen.",
-      "In Chrome, the three-dot menu then Install app.",
+      "Chrome, Edge and Brave put an install icon in the address bar, to the right of the URL.",
+      "On a phone: the three-dot menu, then Install app on Android, or Share then Add to Home Screen on iOS.",
     ],
-    note: "The installed app opens full screen and keeps one session. The web app works now, on this machine, with nothing to install.",
+    note: "The installed app opens full screen, with its own icon and no browser bar.",
   },
 };
 
-/**
- * The three doors, in the order the page argues for them: Android, iPhone, and the
- * web app for everyone else. Two of them are equal, and the web app is the loud one,
- * because it is the one that works this second on the device the reader is holding.
- */
+/** Solid plate for the action the page is asking for, hairline for the one for people who already have it. */
+const SOLID =
+  "row-press plate flex min-h-[56px] w-full items-center justify-center px-3.5 text-center transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
+
+const OUTLINE =
+  "row-press flex min-h-[56px] w-full items-center justify-center border border-line bg-canvas px-3.5 text-center transition-colors duration-150 hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
+
 export function Install() {
-  // The user agent is not on the server, so the client value arrives through
-  // useSyncExternalStore: server and hydration render "other", then React reads the
-  // real one. An effect that called setState would do the same thing with an extra
-  // render and a lint error; a useState initialiser would read the UA while the
-  // server renders "other" and produce a hydration mismatch.
-  const platform = useSyncExternalStore(
-    subscribeToNothing,
-    detectPlatform,
-    () => "other" as Platform,
-  );
+  const place = useSyncExternalStore(subscribeToNothing, detectPlace, () => "other" as Place);
+  const { canPrompt, installed } = useInstall();
   const [showSteps, setShowSteps] = useState(false);
 
-  const sheet = STEPS[platform];
+  const sheet = STEPS[place];
+
+  const install = async () => {
+    if (canPrompt) {
+      const accepted = await promptInstall();
+      if (accepted) return;
+      // A dismissed prompt is not an error. Fall through to the steps, which do the same
+      // thing by hand, rather than leaving the tap with no visible result.
+    }
+    setShowSteps(true);
+  };
 
   return (
     <div className="max-w-[420px]">
-      <div className="grid grid-cols-2 gap-2">
-        {APK_PUBLISHED ? (
-          <a
-            href={APK_HREF}
-            download
-            className={`${DOOR} hover:border-muted active:bg-surface`}
-          >
-            <PlatformButton label="Android" action="Download APK" />
-          </a>
-        ) : (
+      <div className={installed ? "" : "grid grid-cols-2 gap-2"}>
+        {installed ? null : (
           <button
             type="button"
-            disabled
-            aria-label="Download APK, not published yet"
-            className={`${DOOR} cursor-not-allowed opacity-50`}
+            onClick={install}
+            aria-haspopup="dialog"
+            className={SOLID}
           >
-            <PlatformButton label="Android" action="Download APK" note="Soon" />
+            <span className="label-lg">Install app</span>
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={() => setShowSteps(true)}
-          aria-haspopup="dialog"
-          className={`${DOOR} hover:border-muted active:bg-surface`}
-        >
-          <PlatformButton label="iPhone" action="Download PWA" />
-        </button>
+        <Link href="/markets" className={installed ? SOLID : OUTLINE}>
+          <span className="label-lg">Sign in</span>
+        </Link>
       </div>
-
-      <Link
-        href="/markets"
-        className="row-press plate mt-2 flex min-h-[44px] items-center justify-center gap-2 py-4 transition-opacity duration-150 hover:opacity-90 active:opacity-90"
-      >
-        <span className="label-lg">Launch app</span>
-        <span aria-hidden className="text-[13px] leading-none">
-          →
-        </span>
-      </Link>
 
       <Sheet open={showSteps} onClose={() => setShowSteps(false)} labelledBy="install-title">
         <h2 id="install-title" className="text-[16px] font-semibold leading-snug text-ink">
@@ -169,25 +245,7 @@ export function Install() {
   );
 }
 
-/** Two lines per door: who it is for, then what the tap does. */
-function PlatformButton({
-  label,
-  action,
-  note,
-}: {
-  label: string;
-  action: string;
-  note?: string;
-}) {
-  return (
-    <>
-      <span className="flex items-center gap-1.5">
-        <span className="label text-[9px] text-dim">{label}</span>
-        {note ? <span className="label text-[8px] text-dim">{note}</span> : null}
-      </span>
-      <span className="mt-1.5 block text-[13px] font-semibold leading-none text-ink">
-        {action}
-      </span>
-    </>
-  );
+/** The browser's install state, which only exists on the client. */
+function useInstall(): InstallState {
+  return useSyncExternalStore(subscribe, readInstall, serverSnapshot);
 }
