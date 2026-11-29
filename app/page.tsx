@@ -8,7 +8,7 @@ import { Install } from "@/components/landing/Install";
  * Jupiter.
  *
  * The name in the chrome, the heading, the three doors, the mark, the copyright. No
- * subtitle, no ledger, no footer copy beyond the year. Everything in that list was
+ * subtitle, no ledger, no footer copy beyond the copyright line. Everything in that list was
  * cut by hand, so do not reintroduce it as "helpful" copy.
  *
  * Three flat fields carry the identity, because a page with no data has nothing else to
@@ -26,12 +26,12 @@ import { Install } from "@/components/landing/Install";
 // preview card and the repo all read one set of sentences.
 
 /**
- * The copyright year, read once when this module is first evaluated. That is build
- * time for a prerendered route, which is the year the page ships in; calling
- * `new Date()` inside the component instead makes Next refuse to prerender the route
- * at all ("unstable value while prerendering").
+ * The copyright year, written down rather than read from the clock. `new Date()` at
+ * module scope is evaluated once, in the build that prerenders this route: a builder
+ * whose clock sits at the epoch shipped the footer as 1970. A literal has no such
+ * dependency. Bump this line each year.
  */
-const YEAR = new Date().getFullYear();
+const YEAR = 2026;
 
 export default function Landing() {
   return (
@@ -88,7 +88,7 @@ export default function Landing() {
       </section>
 
       <footer className="mx-auto w-full max-w-[960px] px-5 pb-[calc(22px+env(safe-area-inset-bottom))]">
-        <p className="text-[11px] text-muted">© {YEAR} asimov</p>
+        <p className="text-[11px] text-muted">© {YEAR} The Asimov Company</p>
       </footer>
     </div>
   );
