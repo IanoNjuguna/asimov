@@ -4,12 +4,14 @@ import { CategoryFilter } from "@/components/CategoryFilter";
 import { SearchSheet } from "@/components/SearchSheet";
 import { NotificationsSheet } from "@/components/NotificationsSheet";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
+import { FeedPrimer } from "@/components/FeedPrimer";
+import { TourButton } from "@/components/TourButton";
+import { Masthead } from "@/components/Masthead";
 import { closesAt, pickFeatured } from "@/lib/featured";
 import { StatusStrip } from "@/components/StatusStrip";
 import { FollowingCard } from "@/components/FollowingCard";
 import { MarketRow } from "@/components/MarketRow";
 import { Pager } from "@/components/Pager";
-import { AsimovMark } from "@/components/AsimovMark";
 import { requestClock } from "@/lib/clock";
 import {
   CATEGORIES,
@@ -120,20 +122,22 @@ export default async function Home({
           allHref={hrefFor()}
         />
         {/* The masthead is the mark. The name lives in the title, the dock and the card. */}
-        <div className="flex items-center justify-between gap-3 px-4 pb-2.5">
-          <Link href="/" aria-label="Asimov, home">
-            <AsimovMark className="h-11 w-11 text-ink" />
-          </Link>
-          <div className="flex items-center gap-2">
-            {/* Three controls, one height, one gap, all matching the mark's 44px. */}
-            <NotificationsSheet />
-            <SearchSheet />
-            <CategoryFilter active={active} lens={lens} />
-          </div>
-          <h1 className="sr-only">Asimov</h1>
-        </div>
-        <div className="ticks h-px w-full opacity-70" />
+        <Masthead
+          actions={
+            <>
+              <TourButton />
+              <NotificationsSheet />
+              <SearchSheet />
+              <CategoryFilter active={active} lens={lens} />
+            </>
+          }
+        />
+        <h1 className="sr-only">Asimov</h1>
       </header>
+
+      {/* First visit only, and only where the feed actually starts: the sentence is about the
+          numbers below it, so it has no business on page three or under a filter. */}
+      {firstPage && !closing && !failed ? <FeedPrimer /> : null}
 
       {failed ? (
         <p className="mx-4 mt-6 rounded-md border border-line bg-surface p-4 text-[13px] leading-relaxed text-muted">

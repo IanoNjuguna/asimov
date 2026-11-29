@@ -1,6 +1,7 @@
 import { Dock } from "@/components/Dock";
 import { CdpAutoConnect } from "@/components/CdpAutoConnect";
 import { CdpGate } from "@/components/CdpGate";
+import { WelcomeSheet } from "@/components/WelcomeSheet";
 import { WalletProvider } from "@/lib/wallet";
 
 /**
@@ -14,13 +15,16 @@ import { WalletProvider } from "@/lib/wallet";
  * `CdpGate` sits above the wallet provider on purpose: the embedded wallet registers
  * itself on the Wallet Standard, and the provider is listening for registrations, so
  * order is the only thing that has to be right here. `CdpAutoConnect` sits inside it,
- * because it uses the wallet state, not the vendor's.
+ * because it uses the wallet state, not the vendor's. `WelcomeSheet` is inside the
+ * provider for the same reason: it is the one-time "your wallet is ready" moment, not
+ * a screen of its own.
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <CdpGate>
       <WalletProvider>
         <CdpAutoConnect />
+        <WelcomeSheet />
         <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col">
           {/* The dock's middle tile is raised 20px above the bar, so the reserve is the bar plus
               that tile, or the last row of every list hides under it. */}

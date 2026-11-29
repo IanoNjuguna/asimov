@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { AsimovMark } from "@/components/AsimovMark";
 import { LeaderboardRows } from "@/components/LeaderboardRows";
+import { Masthead } from "@/components/Masthead";
+import { TourButton } from "@/components/TourButton";
 import { getLeaderboard, type RankingRow } from "@/lib/leaderboard";
 import { profitFor, type WalletProfit } from "@/lib/profit";
 import { ensureTradesFresh } from "@/lib/trades";
@@ -92,13 +94,14 @@ export default async function Leaderboard({
   const hasRows = rows.length > 0;
 
   return (
-    <div className="px-4 pt-[calc(env(safe-area-inset-top)+14px)]">
-      <h1 className="text-[19px] font-semibold tracking-tight">Leaderboard</h1>
-      <p className="mt-1 text-[12px] leading-relaxed text-dim">
-        {mode === "profit"
-          ? "Profit on the positions each wallet still holds, after fees."
-          : "Volume moved by each wallet, ranked from the fills on Solana."}
-      </p>
+    <div>
+      <Masthead title="Board" actions={<TourButton />} />
+      <div className="px-4 pt-4">
+        <p className="text-[12px] leading-relaxed text-dim">
+          {mode === "profit"
+            ? "Profit on the positions each wallet still holds, after fees."
+            : "Volume moved by each wallet, ranked from the fills on Solana."}
+        </p>
 
       <div className="mt-3 flex items-center gap-2">
         {TABS.map((tab) => {
@@ -156,6 +159,7 @@ export default async function Leaderboard({
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

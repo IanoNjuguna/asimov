@@ -1,14 +1,23 @@
 import { AccountButton } from "@/components/AccountButton";
+import { Masthead } from "@/components/Masthead";
 import { PortfolioView } from "@/components/PortfolioView";
+import { TourButton } from "@/components/TourButton";
 
 export default function Portfolio() {
   return (
-    <div className="px-4 pt-[calc(env(safe-area-inset-top)+14px)]">
-      <div className="flex items-center justify-between">
-        <h1 className="text-[19px] font-semibold tracking-tight">Portfolio</h1>
-        <AccountButton />
+    <div>
+      <Masthead
+        title="Portfolio"
+        actions={
+          <>
+            <AccountButton />
+            <TourButton />
+          </>
+        }
+      />
+      <div className="px-4 pt-4">
+        <PortfolioView />
       </div>
-      <PortfolioView />
     </div>
   );
 }
