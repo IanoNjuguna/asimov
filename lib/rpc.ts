@@ -10,7 +10,22 @@ const ALCHEMY = KEY ? `https://solana-mainnet.g.alchemy.com/v2/${KEY}` : null;
 /** Where every call below goes. Exported so `bun run alchemy:check` reports the host it used. */
 export const rpcEndpoint = process.env.SOLANA_RPC_URL || ALCHEMY || PUBLIC;
 
-type RpcResult<T> = { result?: T; error?: { message?: string } };
+type RpcResult<T> = { result?: T; error?: { code?: number; message?: string } };
+
+/**
+ * A JSON-RPC error with its code, so a caller can tell "this node does not have that method"
+ * (-32601) from a transport that broke. Alchemy adds methods a plain node will refuse.
+ */
+export class RpcError extends Error {
+  constructor(
+    message: string,
+    readonly code: number | null,
+    readonly method: string,
+  ) {
+    super(message);
+    this.name = "RpcError";
+  }
+}
 
 /** One JSON-RPC call. Alchemy puts its errors in `error` even on a 200, so both are checked. */
 export async function rpcCall<T>(method: string, params: unknown[]): Promise<T> {
@@ -22,7 +37,9 @@ export async function rpcCall<T>(method: string, params: unknown[]): Promise<T> 
   });
   const body = (await res.json().catch(() => null)) as RpcResult<T> | null;
   if (!res.ok || !body) throw new Error(`rpc ${method} -> ${res.status}`);
-  if (body.error) throw new Error(body.error.message ?? `rpc ${method} failed`);
+  if (body.error) {
+    throw new RpcError(body.error.message ?? `rpc ${method} failed`, body.error.code ?? null, method);
+  }
   if (body.result === undefined) throw new Error(`rpc ${method} returned nothing`);
   return body.result;
 }

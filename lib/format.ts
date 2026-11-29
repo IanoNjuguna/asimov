@@ -52,3 +52,16 @@ export const closesLabel = (iso: string | null | undefined, now?: number): strin
   if (!value) return "";
   return value === "closed" ? "closed" : `closes ${value}`;
 };
+
+/** How long ago a unix second was, as a short label. `now` is passed in for the same reason
+ *  `closesIn` takes one, so a receipt never depends on when the component was rendered. */
+export function ago(unixSeconds: number, now: number = Date.now()): string {
+  const ms = now - unixSeconds * 1000;
+  if (!Number.isFinite(ms) || ms < 0) return "now";
+  const minutes = ms / 60_000;
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${Math.round(minutes)}m`;
+  const hours = minutes / 60;
+  if (hours < 24) return `${Math.round(hours)}h`;
+  return `${Math.round(hours / 24)}d`;
+}

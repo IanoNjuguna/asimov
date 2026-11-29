@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { AsimovMark } from "@/components/AsimovMark";
 import { ConnectButton } from "@/components/ConnectButton";
+import { ago } from "@/lib/format";
 import { fetchPositions, notifyPositionsChanged, type Position } from "@/lib/positions";
+import type { Receipt } from "@/lib/receipts";
 import { assertExecuted } from "@/lib/trade";
 import { useWallet } from "@/lib/wallet";
 
@@ -15,6 +17,11 @@ const TRADING_ENABLED = process.env.NEXT_PUBLIC_ALLOW_TRADING === "true";
 export function PortfolioView() {
   const { account, signTransaction } = useWallet();
   const [book, setBook] = useState<{ owner: string; items: Position[] } | null>(null);
+  const [history, setHistory] = useState<{
+    owner: string;
+    items: Receipt[];
+    problem: string | null;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -36,6 +43,36 @@ export function PortfolioView() {
       alive = false;
     };
   }, [account]);
+
+  /** Bumped after anything that moves money, so the history re-reads without a second code path. */
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    if (!account) return;
+    const owner = account.address;
+    let alive = true;
+    fetch(`/api/receipts?owner=${owner}`)
+      .then(async (res) => ({ ok: res.ok, body: await res.json() }))
+      .then(({ ok, body }) => {
+        if (!alive) return;
+        if (!ok) {
+          setHistory({ owner, items: [], problem: body.error ?? "Could not load history." });
+          return;
+        }
+        setHistory({ owner, items: (body.receipts ?? []) as Receipt[], problem: null });
+      })
+      .catch((e: unknown) => {
+        if (!alive) return;
+        setHistory({
+          owner,
+          items: [],
+          problem: e instanceof Error ? e.message : "Could not load history.",
+        });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [account, reload]);
 
   const claim = useCallback(
     async (positionPubkey: string) => {
@@ -70,6 +107,7 @@ export function PortfolioView() {
         const owner = account.address;
         setBook({ owner, items: await fetchPositions(owner) });
         notifyPositionsChanged();
+        setReload((n) => n + 1);
       } catch (e) {
         setError(e instanceof Error ? e.message : "The claim did not go through.");
       } finally {
@@ -114,6 +152,7 @@ export function PortfolioView() {
         const owner = account.address;
         setBook({ owner, items: await fetchPositions(owner) });
         notifyPositionsChanged();
+        setReload((n) => n + 1);
       } catch (e) {
         setError(e instanceof Error ? e.message : "The sell did not go through.");
       } finally {
@@ -152,6 +191,7 @@ export function PortfolioView() {
       const owner = account.address;
       setBook({ owner, items: await fetchPositions(owner) });
       notifyPositionsChanged();
+      setReload((n) => n + 1);
       if (failed.length) {
         setError(`${failed.length} of ${sells.length} sells failed: ${failed[0]}`);
       }
@@ -316,6 +356,48 @@ export function PortfolioView() {
           })}
         </ul>
       )}
+
+      <section className="mt-5">
+        <p className="text-[10px] uppercase tracking-[0.12em] text-dim">Receipts</p>
+
+        {history && history.owner === account.address ? (
+          history.problem ? (
+            <p className="mt-2 text-[12px] leading-relaxed text-muted">{history.problem}</p>
+          ) : history.items.length === 0 ? (
+            <p className="mt-2 text-[12px] text-dim">Nothing has happened in this wallet yet.</p>
+          ) : (
+            <ul className="mt-2 space-y-1.5">
+              {history.items.map((receipt) => {
+                const delta = receipt.usdcDelta === null ? null : Number(receipt.usdcDelta);
+                const sign = delta !== null && delta > 0 ? "+" : delta !== null && delta < 0 ? "-" : "";
+                return (
+                  <li
+                    key={receipt.signature}
+                    className="border border-line rounded-md bg-surface px-3 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="tnum text-[11px] text-dim">
+                        {receipt.blockTime === null ? "unknown time" : ago(receipt.blockTime)}
+                        {receipt.failed ? " · failed" : ""}
+                      </span>
+                      <span
+                        className={`tnum font-mono text-[12px] ${delta !== null && delta > 0 ? "text-ink" : "text-dim"}`}
+                      >
+                        {delta === null ? "—" : `${sign}${usd(String(Math.abs(delta)))}`}
+                      </span>
+                    </div>
+                    {receipt.failed && receipt.error ? (
+                      <p className="mt-1 text-[11px] leading-relaxed text-dim">{receipt.error}</p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )
+        ) : (
+          <p className="mt-2 text-[12px] text-dim">Loading history.</p>
+        )}
+      </section>
     </div>
   );
 }
