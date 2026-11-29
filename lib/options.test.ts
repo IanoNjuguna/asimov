@@ -54,14 +54,25 @@ describe("marketOptions", () => {
       no: 260_000,
       sellYes: 740_000,
       sellNo: 250_000,
-      rulesPrimary: "",
+      rulesLead: "Rules are published on the underlying market.",
+      hasMoreRules: false,
     });
+  });
+
+  test("ships the first rule paragraph, not all six", () => {
+    const [option] = marketOptions([
+      market({ rulesPrimary: "Yes above 60k.\n\nNo below 60k.\n\nSettles at noon." }),
+    ]);
+
+    expect(option.rulesLead).toBe("Yes above 60k.");
+    expect(option.hasMoreRules).toBe(true);
   });
 
   test("missing rules do not make an option undefined", () => {
     const [option] = marketOptions([market({ rulesPrimary: undefined as unknown as string })]);
 
-    expect(option.rulesPrimary).toBe("");
+    expect(option.rulesLead).toBe("Rules are published on the underlying market.");
+    expect(option.hasMoreRules).toBe(false);
   });
 });
 

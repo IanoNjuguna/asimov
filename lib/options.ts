@@ -1,8 +1,10 @@
 // What the market page needs to draw a sibling after the tap.
 //
-// The venue's event payload carries every outcome in full: pricing, rules, Polymarket
-// identifiers. Only a slice of it is needed once a row is selected, and the rest is payload
-// the client never reads, so it is trimmed on the server before it crosses the boundary.
+// The venue's event payload carries every outcome in full: pricing, six paragraphs of rules,
+// Polymarket identifiers. Only a slice of it is drawn, so it is trimmed on the server before it
+// crosses the boundary. The rules are the bulk of that payload (45 KB of 54 KB on a 55-outcome
+// event), and only the first paragraph is ever on screen, so the rest is fetched when the
+// disclosure is opened rather than shipped for every outcome.
 
 import type { JupMarket } from "./jup";
 
@@ -16,7 +18,10 @@ export type MarketOption = {
   no: number;
   sellYes: number;
   sellNo: number;
-  rulesPrimary: string;
+  /** The first paragraph of the rules: the sentence a reader needs before taking a side. */
+  rulesLead: string;
+  /** Whether there is more behind the "full rules" disclosure, so the page does not guess. */
+  hasMoreRules: boolean;
 };
 
 /** A price that is not a finite number is not a price: it becomes 0 rather than `NaN`. */
@@ -30,17 +35,21 @@ const micro = (value: unknown): number =>
  * that reorders as prices tick would move the row out from under the finger that is tapping it.
  */
 export function marketOptions(markets: readonly JupMarket[]): MarketOption[] {
-  return markets.map((m) => ({
-    marketId: m.marketId,
-    title: m.title,
-    status: m.status,
-    result: m.result,
-    yes: micro(m.pricing?.buyYesPriceUsd),
-    no: micro(m.pricing?.buyNoPriceUsd),
-    sellYes: micro(m.pricing?.sellYesPriceUsd),
-    sellNo: micro(m.pricing?.sellNoPriceUsd),
-    rulesPrimary: m.rulesPrimary ?? "",
-  }));
+  return markets.map((m) => {
+    const { lead, rest } = splitRules(m.rulesPrimary ?? "");
+    return {
+      marketId: m.marketId,
+      title: m.title,
+      status: m.status,
+      result: m.result,
+      yes: micro(m.pricing?.buyYesPriceUsd),
+      no: micro(m.pricing?.buyNoPriceUsd),
+      sellYes: micro(m.pricing?.sellYesPriceUsd),
+      sellNo: micro(m.pricing?.sellNoPriceUsd),
+      rulesLead: lead,
+      hasMoreRules: rest.length > 0,
+    };
+  });
 }
 
 /** The selected outcome, or the first one when the id no longer resolves. */

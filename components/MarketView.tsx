@@ -6,7 +6,8 @@ import { LiveQuote } from "@/components/LiveQuote";
 import { OutcomeStrip } from "@/components/OutcomeStrip";
 import { TradeStudio } from "@/components/TradeStudio";
 import { BookPanel } from "@/components/BookPanel";
-import { findOption, splitRules, type MarketOption } from "@/lib/options";
+import { RulesBlock } from "@/components/RulesBlock";
+import { findOption, type MarketOption } from "@/lib/options";
 
 /**
  * The market, as one client surface: the tap on an outcome row is a selection, not a route.
@@ -63,8 +64,6 @@ export function MarketView({
   const selected = findOption(options, selectedId);
   if (!selected) return null;
 
-  const { lead, rest } = splitRules(selected.rulesPrimary);
-
   return (
     <>
       <header className="mt-4 flex items-start gap-3 px-4">
@@ -107,19 +106,7 @@ export function MarketView({
           arrive holding, so it fetches on open rather than with the swap. */}
       <BookPanel marketId={selected.marketId} />
 
-      <section className="mx-4 mt-6 border-t border-line pt-4 pb-6">
-        <h2 className="label text-dim">resolution</h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-muted">{lead}</p>
-
-        {rest.length ? (
-          <details className="mt-2">
-            <summary className="label cursor-pointer text-dim">full rules</summary>
-            <p className="mt-2 whitespace-pre-line text-[13px] leading-relaxed text-muted">
-              {rest.join("\n\n")}
-            </p>
-          </details>
-        ) : null}
-      </section>
+      <RulesBlock marketId={selected.marketId} lead={selected.rulesLead} hasMore={selected.hasMoreRules} />
     </>
   );
 }
