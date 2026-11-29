@@ -11,6 +11,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -40,6 +41,13 @@ type SignTransactionFeature = {
   }): Promise<readonly { signedTransaction: Uint8Array }[]>;
 };
 
+type EventsFeature = {
+  on(
+    event: "change",
+    listener: (properties: { accounts?: readonly WalletAccount[] }) => void,
+  ): () => void;
+};
+
 function feature<T>(wallet: Wallet, name: string): T | undefined {
   const f = (wallet.features as Record<string, unknown>)[name];
   return f as T | undefined;
@@ -60,20 +68,53 @@ export type WalletState = {
 
 const WalletContext = createContext<WalletState | null>(null);
 
-const pickAccount = (accounts: readonly WalletAccount[]): WalletAccount | null => {
-  const mainnet = accounts.find((a) => a.chains.includes(SOLANA_MAINNET));
-  return mainnet ?? accounts[0] ?? null;
-};
+/**
+ * The account we can trade with, or none.
+ *
+ * A wallet may expose more than Solana, and an account that does not list mainnet cannot sign the
+ * venue's deposits, so the pick filters for it instead of falling back to whatever came first.
+ */
+export const pickAccount = (accounts: readonly WalletAccount[]): WalletAccount | null =>
+  accounts.find((account) => account.chains.includes(SOLANA_MAINNET)) ?? null;
+
+/**
+ * Base64 of a signed transaction.
+ *
+ * `String.fromCharCode(...bytes)` overflows the argument list once a transaction grows past it, so
+ * the bytes go up in slices and the pieces are joined.
+ */
+export function toBase64(bytes: Uint8Array): string {
+  const CHUNK = 0x8000;
+  let binary = "";
+  for (let index = 0; index < bytes.length; index += CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + CHUNK));
+  }
+  return btoa(binary);
+}
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [wallets, setWallets] = useState<readonly Wallet[]>([]);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [account, setAccount] = useState<WalletAccount | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const walletRef = useRef<Wallet | null>(null);
+
+  useEffect(() => {
+    walletRef.current = wallet;
+  }, [wallet]);
 
   useEffect(() => {
     const registry = getWallets();
-    const sync = () => setWallets(registry.get());
+    // A wallet that unregisters mid-session is gone: the extension was removed or the page lost it,
+    // so the session ends with it rather than leaving a connection that can no longer sign.
+    const sync = () => {
+      const next = registry.get();
+      setWallets(next);
+      if (walletRef.current && !next.includes(walletRef.current)) {
+        setWallet(null);
+        setAccount(null);
+      }
+    };
     sync();
     const offRegister = registry.on("register", sync);
     const offUnregister = registry.on("unregister", sync);
@@ -83,6 +124,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // A wallet can switch or drop an account without telling React, and signing would then use an
+  // address the wallet no longer holds.
+  useEffect(() => {
+    if (!wallet) return;
+    const events = feature<EventsFeature>(wallet, "standard:events");
+    if (!events?.on) return;
+    return events.on("change", ({ accounts }) => {
+      if (!accounts) return;
+      const next = pickAccount(accounts);
+      setAccount(next);
+      if (!next) setWallet(null);
+    });
+  }, [wallet]);
+
   const connect = useCallback(async (target: Wallet) => {
     const connectFeature = feature<ConnectFeature>(target, "standard:connect");
     if (!connectFeature) throw new Error(`${target.name} cannot connect.`);
@@ -90,9 +145,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     try {
       const { accounts } = await connectFeature.connect();
       const next = pickAccount(accounts);
-      if (!next) throw new Error(`${target.name} returned no Solana account.`);
-      if (!next.chains.includes(SOLANA_MAINNET)) {
-        throw new Error(`${target.name} does not expose ${SOLANA_MAINNET}.`);
+      if (!next) {
+        throw new Error(
+          accounts.length === 0
+            ? `${target.name} returned no account.`
+            : `${target.name} exposes no ${SOLANA_MAINNET} account.`,
+        );
       }
       setWallet(target);
       setAccount(next);
@@ -121,7 +179,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         chain: SOLANA_MAINNET,
       });
       if (!signed?.signedTransaction) throw new Error("The wallet returned no signature.");
-      return btoa(String.fromCharCode(...signed.signedTransaction));
+      return toBase64(signed.signedTransaction);
     },
     [account, wallet],
   );
