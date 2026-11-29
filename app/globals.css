@@ -21,6 +21,12 @@
   --color-no: #f0616d;
   --color-yes: #27ad75;
 
+  /* The sign-in card's own fill. That card is the one place the app stops being a
+     terminal and asks for a thing, so its CTA is coral: measured, canvas text on it is
+     7.99:1. One control, one job; it never carries a status and is never a second accent
+     for anything else on a screen. */
+  --color-cta: #ec8c68;
+
   /* Landing only. The front door is a poster, the app is a terminal: two flat fields, no
      gradients, used as whole rectangles the way a 1970s paperback cover is printed. Measured on
      the canvas, coral 5.38:1 and teal 4.35:1. Two rules keep them honest: a colour field never
@@ -192,6 +198,13 @@ body::after {
     background: transparent;
     color: var(--color-muted);
     box-shadow: none;
+  }
+
+  /* The sign-in card's CTA. Same geometry, a fill of its own: the glow is the coral. */
+  .btn-cta {
+    --btn-glow: rgb(236 140 104 / 0.42);
+    background: var(--color-cta);
+    color: var(--color-canvas);
   }
 
   .btn-sm {
