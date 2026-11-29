@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type Row = {
@@ -101,15 +100,8 @@ export function ExploreView() {
   }, [load, tab]);
 
   return (
-    <div className="px-4 pt-[calc(env(safe-area-inset-top)+14px)]">
-      <div className="flex items-center justify-between">
-        <h1 className="text-[19px] font-semibold tracking-tight">Explore</h1>
-        <Link href="/create" className="btn btn-sm btn-primary">
-          New market
-        </Link>
-      </div>
-
-      <div className="mt-4 flex items-center gap-1">
+    <div className="px-4 pt-4">
+      <div className="flex items-center gap-1">
         {TABS.map(({ key, label }) => (
           <button
             key={key}
