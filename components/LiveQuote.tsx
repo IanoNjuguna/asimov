@@ -22,7 +22,11 @@ export function LiveQuote({
   initial: Quote;
   closes: string | null;
 }) {
-  const [quote, setQuote] = useState<Quote>(initial);
+  // Scoped to the market it was polled for. The page swaps outcomes in place rather than
+  // remounting this block, so the state has to say which market it belongs to; a quote with a
+  // stale id is simply not this market's quote and the prop wins.
+  const [polled, setPolled] = useState<{ marketId: string; quote: Quote }>({ marketId, quote: initial });
+  const quote = polled.marketId === marketId ? polled.quote : initial;
   const [pulse, setPulse] = useState(false);
   const pulseTimer = useRef(0);
 
@@ -36,13 +40,15 @@ export function LiveQuote({
         if (!res.ok) return;
         const next = (await res.json()) as Quote;
         if (!alive) return;
-        setQuote((prev) => {
-          if (prev.yes === next.yes && prev.no === next.no) return prev;
+        setPolled((prev) => {
+          if (prev.marketId === marketId && prev.quote.yes === next.yes && prev.quote.no === next.no) {
+            return prev;
+          }
           // A change gets a mark for two seconds; the render itself stays pure.
           setPulse(true);
           window.clearTimeout(pulseTimer.current);
           pulseTimer.current = window.setTimeout(() => setPulse(false), 2500);
-          return next;
+          return { marketId, quote: next };
         });
       } catch {
         // A failed poll is not worth a message: the next one is four seconds away.

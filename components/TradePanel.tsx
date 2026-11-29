@@ -55,9 +55,50 @@ export function TradePanel({
   const side = controlledSide ?? ownSide;
   const setSide = onSideChange ?? setOwnSide;
   const [stake, setStake] = useState("5");
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [built, setBuilt] = useState<Built | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  /**
+   * The ticket outlives the market it was drawn for: the page swaps outcomes in place, so this
+   * component is re-rendered with a new market id rather than mounted fresh. Three values are
+   * transient per market (the phase, the built order, the message) and must not cross the line
+   * between two outcomes, while the stake and the chosen side are the reader's and stay.
+   *
+   * Stamping each value with the market it belongs to keeps both halves: a stamp that does not
+   * match the market on screen reads as the resting value, and the stake survives the swap. A
+   * keyed remount would reset all five and put the stake back to the default.
+   *
+   * Two of these blocks keyed to the same market id is also what duplicated them: React logged
+   * "Encountered two children with the same key" and appended the new quote and ticket beside
+   * the old ones. Keys are per sibling list, not per component, so any key added here has to be
+   * distinct from its neighbours' rather than equal to the market id they share.
+   */
+  const [phaseState, setPhaseState] = useState<{ for: string; value: Phase }>({
+    for: marketId,
+    value: "idle",
+  });
+  const [builtState, setBuiltState] = useState<{ for: string; value: Built | null }>({
+    for: marketId,
+    value: null,
+  });
+  const [messageState, setMessageState] = useState<{ for: string; value: string | null }>({
+    for: marketId,
+    value: null,
+  });
+
+  const phase = phaseState.for === marketId ? phaseState.value : "idle";
+  const built = builtState.for === marketId ? builtState.value : null;
+  const message = messageState.for === marketId ? messageState.value : null;
+
+  const setPhase = useCallback(
+    (value: Phase) => setPhaseState({ for: marketId, value }),
+    [marketId],
+  );
+  const setBuilt = useCallback(
+    (value: Built | null) => setBuiltState({ for: marketId, value }),
+    [marketId],
+  );
+  const setMessage = useCallback(
+    (value: string | null) => setMessageState({ for: marketId, value }),
+    [marketId],
+  );
 
   const price = side === "yes" ? yesPrice : noPrice;
   const amount = Number.parseFloat(stake) || 0;
@@ -99,7 +140,7 @@ export function TradePanel({
       setPhase("idle");
       setMessage(e instanceof Error ? e.message : "Could not build the order.");
     }
-  }, [account, amount, marketId, side]);
+  }, [account, amount, marketId, side, setBuilt, setMessage, setPhase]);
 
   const place = useCallback(async () => {
     if (!built) return;
@@ -145,7 +186,7 @@ export function TradePanel({
       setPhase("confirm");
       setMessage(e instanceof Error ? e.message : "The order did not go through.");
     }
-  }, [built, signTransaction]);
+  }, [built, signTransaction, setMessage, setPhase]);
 
   const primaryLabel = shortOfFunds
     ? `Balance is $${(balanceUsd ?? 0).toFixed(2)}`

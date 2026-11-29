@@ -1,6 +1,8 @@
+"use client";
+
 import { OutcomeRow } from "@/components/OutcomeRow";
 import { pct } from "@/lib/format";
-import type { JupMarket } from "@/lib/jup";
+import type { MarketOption } from "@/lib/options";
 
 const MAX_SHOWN = 6;
 
@@ -14,22 +16,22 @@ const MAX_SHOWN = 6;
  * a bar whose length makes the ranking readable without reading. The current market is
  * marked by weight and a filled bar, never by a box.
  *
- * Each row carries the event id forward. The row already knows it, and the next page would
- * otherwise spend a queued upstream call asking which event this market belongs to.
+ * A tap selects, it does not navigate. The ranking is computed from the event's own snapshot,
+ * so selecting a sibling never reorders the rows: the row under the finger stays under it.
  */
 export function OutcomeStrip({
-  markets,
+  options,
   currentId,
-  eventId,
+  onSelect,
 }: {
-  markets: JupMarket[];
+  options: readonly MarketOption[];
   currentId: string;
-  eventId: string;
+  onSelect: (marketId: string) => void;
 }) {
-  const open = markets.filter((m) => m.status === "open" && m.result === null);
+  const open = options.filter((m) => m.status === "open" && m.result === null);
   if (open.length < 2) return null;
 
-  const ranked = [...open].sort((a, b) => b.pricing.buyYesPriceUsd - a.pricing.buyYesPriceUsd);
+  const ranked = [...open].sort((a, b) => b.yes - a.yes);
   const shown = ranked.slice(0, MAX_SHOWN);
   const hidden = ranked.length - shown.length;
 
@@ -44,12 +46,11 @@ export function OutcomeStrip({
         {shown.map((m) => (
           <li key={m.marketId} className="border-b border-line">
             <OutcomeRow
-              marketId={m.marketId}
-              eventId={eventId}
               title={m.title}
-              percent={pct(m.pricing.buyYesPriceUsd)}
-              width={Math.min(100, Math.max(2, Math.round((m.pricing.buyYesPriceUsd / 1e6) * 100)))}
+              percent={pct(m.yes)}
+              width={Math.min(100, Math.max(2, Math.round((m.yes / 1e6) * 100)))}
               current={m.marketId === currentId}
+              onSelect={() => onSelect(m.marketId)}
             />
           </li>
         ))}
