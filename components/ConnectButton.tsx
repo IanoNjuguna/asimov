@@ -2,13 +2,14 @@
 
 import { useEffect, useState, type ComponentType } from "react";
 import { useWallet } from "@/lib/wallet";
+import { useCdpReady } from "@/lib/cdp-status";
 
 // Same reasoning as CdpGate: the sign-in hooks are a real payload, so they are fetched
 // in an effect when the row is opened, never in the initial bundle, and never during a
 // render Next is validating.
 type SignInProps = { onDone?: () => void };
 
-const emailLoginOn =
+const emailLoginConfigured =
   process.env.NEXT_PUBLIC_CDP_EMBEDDED_WALLET === "true" && Boolean(process.env.NEXT_PUBLIC_CDP_PROJECT_ID);
 
 const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`;
@@ -22,6 +23,8 @@ export function openWalletPicker(): void {
 
 export function ConnectButton() {
   const { wallets, wallet, account, connecting, connect, disconnect } = useWallet();
+  const cdpReady = useCdpReady();
+  const emailLoginOn = emailLoginConfigured && cdpReady;
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
