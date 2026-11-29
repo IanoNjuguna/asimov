@@ -45,27 +45,43 @@ export async function rpcCall<T>(method: string, params: unknown[]): Promise<T> 
 }
 
 /**
- * Read a wallet's spendable balance for a mint, plus SOL for fees. Two calls, no indexer.
+ * Read a wallet's spendable balances for a set of mints, plus SOL for fees. One call per mint.
+ *
+ * A set rather than one mint, because the venue does not settle in the one you paid with: a
+ * deposit leaves as USDC and a sale comes back as JUPUSD, so a read that asks for USDC alone
+ * reports a wallet that is short by exactly what it was paid.
  */
-export async function getBalances(owner: string, mint: string): Promise<{ tokens: string; sol: number }> {
+export async function getBalances(
+  owner: string,
+  mints: readonly string[],
+): Promise<{ amounts: Record<string, string>; sol: number }> {
   type Parsed = {
     value: {
       account: { data: { parsed: { info: { tokenAmount: { amount: string } } } } };
     }[];
   };
 
-  const [tokens, lamports] = await Promise.all([
-    rpcCall<Parsed>("getTokenAccountsByOwner", [owner, { mint }, { encoding: "jsonParsed" }]),
+  const [perMint, lamports] = await Promise.all([
+    Promise.all(
+      mints.map((mint) =>
+        rpcCall<Parsed>("getTokenAccountsByOwner", [owner, { mint }, { encoding: "jsonParsed" }]),
+      ),
+    ),
     rpcCall<{ value: number }>("getBalance", [owner]),
   ]);
 
-  // A wallet can hold the same mint in more than one account; the balance is the sum.
-  const total = tokens.value.reduce(
-    (sum, acc) => sum + Number(acc.account.data.parsed.info.tokenAmount.amount ?? 0),
-    0,
-  );
+  const amounts: Record<string, string> = {};
+  mints.forEach((mint, index) => {
+    // A wallet can hold the same mint in more than one account; the balance is the sum.
+    amounts[mint] = String(
+      perMint[index].value.reduce(
+        (sum, acc) => sum + Number(acc.account.data.parsed.info.tokenAmount.amount ?? 0),
+        0,
+      ),
+    );
+  });
 
-  return { tokens: String(total), sol: (lamports.value ?? 0) / 1e9 };
+  return { amounts, sol: (lamports.value ?? 0) / 1e9 };
 }
 
 /**

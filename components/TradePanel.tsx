@@ -109,7 +109,8 @@ export function TradePanel({
 
   const price = side === "yes" ? yesPrice : noPrice;
   const amount = Number.parseFloat(stake) || 0;
-  const balanceUsd = balances ? Number(balances.tokens) / 1e6 : null;
+  // USDC plus JUPUSD: a wallet paid out of a sale holds no USDC, and Max must still work.
+  const balanceUsd = balances ? (Number(balances.usdc) + Number(balances.jupusd)) / 1e6 : null;
   const shortOfFunds = balanceUsd !== null && amount > balanceUsd + 1e-9;
   const valid = amount >= MIN_STAKE && !shortOfFunds;
 
