@@ -55,9 +55,47 @@ export function TradePanel({
   const side = controlledSide ?? ownSide;
   const setSide = onSideChange ?? setOwnSide;
   const [stake, setStake] = useState("5");
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [built, setBuilt] = useState<Built | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  /**
+   * The ticket outlives the market it was drawn for: the page swaps outcomes in place, so this
+   * component is re-rendered with a new market id rather than mounted fresh. Three values are
+   * transient per market (the phase, the built order, the message) and must not cross the line
+   * between two outcomes, while the stake and the chosen side are the reader's and stay.
+   *
+   * So each is stamped with the market it belongs to, and a stamp that does not match the
+   * market on screen reads as the resting value. A keyed remount would say the same thing in
+   * one line, but a key on a component imported across a client boundary appends instead of
+   * replacing under vinext: the tap left the old quote and the old ticket on screen beside the
+   * new ones. Stamping is the reset without the remount.
+   */
+  const [phaseState, setPhaseState] = useState<{ for: string; value: Phase }>({
+    for: marketId,
+    value: "idle",
+  });
+  const [builtState, setBuiltState] = useState<{ for: string; value: Built | null }>({
+    for: marketId,
+    value: null,
+  });
+  const [messageState, setMessageState] = useState<{ for: string; value: string | null }>({
+    for: marketId,
+    value: null,
+  });
+
+  const phase = phaseState.for === marketId ? phaseState.value : "idle";
+  const built = builtState.for === marketId ? builtState.value : null;
+  const message = messageState.for === marketId ? messageState.value : null;
+
+  const setPhase = useCallback(
+    (value: Phase) => setPhaseState({ for: marketId, value }),
+    [marketId],
+  );
+  const setBuilt = useCallback(
+    (value: Built | null) => setBuiltState({ for: marketId, value }),
+    [marketId],
+  );
+  const setMessage = useCallback(
+    (value: string | null) => setMessageState({ for: marketId, value }),
+    [marketId],
+  );
 
   const price = side === "yes" ? yesPrice : noPrice;
   const amount = Number.parseFloat(stake) || 0;
@@ -99,7 +137,7 @@ export function TradePanel({
       setPhase("idle");
       setMessage(e instanceof Error ? e.message : "Could not build the order.");
     }
-  }, [account, amount, marketId, side]);
+  }, [account, amount, marketId, side, setBuilt, setMessage, setPhase]);
 
   const place = useCallback(async () => {
     if (!built) return;
@@ -145,7 +183,7 @@ export function TradePanel({
       setPhase("confirm");
       setMessage(e instanceof Error ? e.message : "The order did not go through.");
     }
-  }, [built, signTransaction]);
+  }, [built, signTransaction, setMessage, setPhase]);
 
   const primaryLabel = shortOfFunds
     ? `Balance is $${(balanceUsd ?? 0).toFixed(2)}`
