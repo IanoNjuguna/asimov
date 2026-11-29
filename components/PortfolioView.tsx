@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AsimovMark } from "@/components/AsimovMark";
 import { ConnectButton } from "@/components/ConnectButton";
+import { WalletBalance } from "@/components/WalletBalance";
 import { ago } from "@/lib/format";
 import { useBalances } from "@/lib/balance";
 import { fetchPositions, notifyPositionsChanged, type Position } from "@/lib/positions";
@@ -273,11 +274,13 @@ export function PortfolioView() {
   const pnl = open.reduce((sum, p) => sum + Number(p.pnlUsd ?? 0), 0);
 
   // What the wallet is actually holding. Both stable mints, because a sale settles in JUPUSD and
-  // a portfolio that only counts USDC reports a paid-out wallet as emptied.
-  const cashUsdc = Number(balances?.usdc ?? 0);
-  const cashJupusd = Number(balances?.jupusd ?? 0);
+  // a portfolio that only counts USDC reports a paid-out wallet as emptied. The read is three
+  // states, so an unread wallet draws a dash rather than a confident zero.
+  const held = balances.status === "ready" ? balances.balances : null;
+  const cashUsdc = Number(held?.usdc ?? 0);
+  const cashJupusd = Number(held?.jupusd ?? 0);
   const cash = cashUsdc + cashJupusd;
-  const gas = balances?.sol ?? 0;
+  const gas = held?.sol ?? 0;
 
   return (
     <div className="mt-4">
@@ -287,7 +290,7 @@ export function PortfolioView() {
         <div className="flex items-baseline justify-between px-4 pt-3">
           <span className="label text-dim">Cash</span>
           <span className="tnum font-mono text-[15px] text-ink">
-            {balances ? usd(String(cash)) : "\u2014"}
+            {held ? usd(String(cash)) : "\u2014"}
           </span>
         </div>
         <dl className="mt-2 border-t border-line">
@@ -304,7 +307,7 @@ export function PortfolioView() {
                 <span className="text-[11px] text-dim">{row.note}</span>
               </dt>
               <dd className="tnum font-mono text-[13px] text-ink">
-                {balances ? usd(String(row.micro)) : "\u2014"}
+                {held ? usd(String(row.micro)) : "\u2014"}
               </dd>
             </div>
           ))}
@@ -314,7 +317,7 @@ export function PortfolioView() {
               <span className="text-[11px] text-dim">fees</span>
             </dt>
             <dd className="tnum font-mono text-[13px] text-muted">
-              {balances ? gas.toFixed(4) : "\u2014"}
+              {held ? gas.toFixed(4) : "\u2014"}
             </dd>
           </div>
         </dl>
@@ -337,6 +340,8 @@ export function PortfolioView() {
             </p>
           </div>
         </div>
+
+        <WalletBalance />
 
         {open.length > 1 ? (
           <button

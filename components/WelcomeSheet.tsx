@@ -15,6 +15,11 @@ const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)
  *
  * Shown once per browser, on the first wallet that appears, and never again after the sheet
  * is closed however it is closed.
+ *
+ * It states no holdings. The balance read has not answered by the time this opens, so a line
+ * about it would rewrite itself under the reader's thumb, and the portfolio now prints the
+ * figure where people go to ask. What is left is true on every screen: the floor, the rail,
+ * and the address three lines up.
  */
 export function WelcomeSheet() {
   const { account } = useWallet();
@@ -52,8 +57,7 @@ export function WelcomeSheet() {
       <p className="mt-2 font-mono text-[12px] text-muted">{short(account.address)}</p>
 
       <p className="mt-3 text-[13px] leading-relaxed text-muted">
-        It holds nothing yet. Trading starts from 5 USDC, and right now the way in is USDC on
-        Solana sent to this address.
+        Trading starts from 5 USDC. Send USDC on Solana to this address.
       </p>
 
       <div className="mt-4 space-y-2">

@@ -53,7 +53,7 @@ export function TradePanel({
   onSideChange?: (side: "yes" | "no") => void;
 }) {
   const { account, signTransaction } = useWallet();
-  const balances = useBalances();
+  const read = useBalances();
   const [ownSide, setOwnSide] = useState<"yes" | "no">(initialSide);
   const side = controlledSide ?? ownSide;
   const setSide = onSideChange ?? setOwnSide;
@@ -110,7 +110,10 @@ export function TradePanel({
   const price = side === "yes" ? yesPrice : noPrice;
   const amount = Number.parseFloat(stake) || 0;
   // USDC plus JUPUSD: a wallet paid out of a sale holds no USDC, and Max must still work.
-  const balanceUsd = balances ? (Number(balances.usdc) + Number(balances.jupusd)) / 1e6 : null;
+  // The read is three states now, so "we could not ask" is not the same as "you have nothing":
+  // an unread wallet leaves Max off the ticket rather than capping it at zero.
+  const balanceUsd =
+    read.status === "ready" ? (Number(read.balances.usdc) + Number(read.balances.jupusd)) / 1e6 : null;
   const shortOfFunds = balanceUsd !== null && amount > balanceUsd + 1e-9;
   const valid = amount >= MIN_STAKE && !shortOfFunds;
 
