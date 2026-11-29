@@ -177,8 +177,13 @@ const STEPS: Record<Place, { title: string; steps: string[]; note: string }> = {
 const SOLID =
   "row-press plate flex min-h-[56px] w-full items-center justify-center px-3.5 text-center transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
 
+/**
+ * Hairline door: the same corner as the solid one, because the two sit side by side and
+ * share a geometry. `.plate` carries the surface corner, so the outline has to say it
+ * itself or the pair reads as one rounded button beside one hard square.
+ */
 const OUTLINE =
-  "row-press flex min-h-[56px] w-full items-center justify-center border border-line bg-canvas px-3.5 text-center transition-colors duration-150 hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
+  "row-press rounded-md flex min-h-[56px] w-full items-center justify-center border border-line bg-canvas px-3.5 text-center transition-colors duration-150 hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
 
 export function Install() {
   const place = useSyncExternalStore(subscribeToNothing, detectPlace, () => "other" as Place);
