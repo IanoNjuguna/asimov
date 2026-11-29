@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AsimovMark } from "@/components/AsimovMark";
 import { ConnectButton } from "@/components/ConnectButton";
 import { ago } from "@/lib/format";
+import { useBalances } from "@/lib/balance";
 import { fetchPositions, notifyPositionsChanged, type Position } from "@/lib/positions";
 import type { Receipt } from "@/lib/receipts";
 import { assertExecuted } from "@/lib/trade";
@@ -21,6 +22,7 @@ const TRADING_ENABLED = process.env.NEXT_PUBLIC_ALLOW_TRADING === "true";
 
 export function PortfolioView() {
   const { account, signTransaction } = useWallet();
+  const balances = useBalances();
   // Whether the email door exists is the gate's answer, not a fact about this screen: with the flag
   // off there is no row in the picker, so the hint must not send anyone looking for one.
   const cdpReady = useCdpReady();
@@ -270,9 +272,54 @@ export function PortfolioView() {
   const value = open.reduce((sum, p) => sum + Number(p.valueUsd ?? 0), 0);
   const pnl = open.reduce((sum, p) => sum + Number(p.pnlUsd ?? 0), 0);
 
+  // What the wallet is actually holding. Both stable mints, because a sale settles in JUPUSD and
+  // a portfolio that only counts USDC reports a paid-out wallet as emptied.
+  const cashUsdc = Number(balances?.usdc ?? 0);
+  const cashJupusd = Number(balances?.jupusd ?? 0);
+  const cash = cashUsdc + cashJupusd;
+  const gas = balances?.sol ?? 0;
+
   return (
     <div className="mt-4">
-      <div className="border border-line rounded-md bg-surface p-4">
+      {/* Cash first. A screen that opens on cost and P&L answers "how am I doing" before it
+          answers "where is my money", which is the question a reader asks after a trade. */}
+      <div className="border border-line rounded-md bg-surface">
+        <div className="flex items-baseline justify-between px-4 pt-3">
+          <span className="label text-dim">Cash</span>
+          <span className="tnum font-mono text-[15px] text-ink">
+            {balances ? usd(String(cash)) : "\u2014"}
+          </span>
+        </div>
+        <dl className="mt-2 border-t border-line">
+          {[
+            { key: "USDC", micro: cashUsdc, note: "what you stake with" },
+            { key: "JUPUSD", micro: cashJupusd, note: "what a sale pays out in" },
+          ].map((row) => (
+            <div
+              key={row.key}
+              className="flex items-baseline justify-between border-b border-line/60 px-4 py-2 last:border-b-0"
+            >
+              <dt className="flex items-baseline gap-2">
+                <span className="label text-ink">{row.key}</span>
+                <span className="text-[11px] text-dim">{row.note}</span>
+              </dt>
+              <dd className="tnum font-mono text-[13px] text-ink">
+                {balances ? usd(String(row.micro)) : "\u2014"}
+              </dd>
+            </div>
+          ))}
+          <div className="flex items-baseline justify-between px-4 py-2">
+            <dt className="flex items-baseline gap-2">
+              <span className="label text-dim">SOL</span>
+              <span className="text-[11px] text-dim">fees</span>
+            </dt>
+            <dd className="tnum font-mono text-[13px] text-muted">
+              {balances ? gas.toFixed(4) : "\u2014"}
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div className="mt-3 border border-line rounded-md bg-surface p-4">
         <div className="grid grid-cols-3 gap-2 text-center">
           <div>
             <p className="text-[10px] uppercase tracking-[0.12em] text-dim">Cost</p>

@@ -1,12 +1,13 @@
 "use client";
 
-// The panel cannot be honest about "Max" without the wallet's own balance.
+// The panel cannot be honest about "Max" without the wallet's own balance, and the portfolio
+// cannot explain a sale without the mint the venue paid in.
 
 import { useEffect, useState } from "react";
 import { POSITIONS_CHANGED } from "@/lib/positions";
 import { useWallet } from "@/lib/wallet";
 
-export type Balances = { tokens: string; sol: number };
+export type Balances = { usdc: string; jupusd: string; sol: number };
 
 export function useBalances(): Balances | null {
   const { account } = useWallet();
@@ -22,7 +23,14 @@ export function useBalances(): Balances | null {
         .then((r) => r.json())
         .then((body) => {
           if (!alive || body.error) return;
-          setState({ owner, balances: { tokens: String(body.tokens ?? "0"), sol: Number(body.sol ?? 0) } });
+          setState({
+            owner,
+            balances: {
+              usdc: String(body.usdc ?? "0"),
+              jupusd: String(body.jupusd ?? "0"),
+              sol: Number(body.sol ?? 0),
+            },
+          });
         })
         .catch(() => undefined);
     };
