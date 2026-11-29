@@ -53,7 +53,7 @@ const site = process.env.NEXT_PUBLIC_SITE_URL;
  */
 const TITLE = "Asimov · Trade headlines";
 const DESCRIPTION =
-  "A mobile-first prediction market built for university students getting a first taste of trading. Odds on today's headlines, on Solana, settled in USDC.";
+  "A mobile-first prediction market built for university students getting a first taste of trading. Odds on today's headlines, settled in USDC.";
 
 export const metadata: Metadata = {
   title: TITLE,

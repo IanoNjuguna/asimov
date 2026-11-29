@@ -21,8 +21,9 @@ publishes it; the deploy badge above is that workflow. **Demo:**
 ## What it is
 
 **A mobile-first prediction market built for university students getting a first taste of trading.**
+**Odds on today's headlines, settled in USDC.**
 
-**Trade headlines.** A price is a probability: 62¢ on a headline is a 62% chance that the thing
+A price is a probability: 62¢ on a headline is a 62% chance that the thing
 happens, and the app is built to make that legible on a phone rather than in a spreadsheet.
 
 What is live: feed, market with spread and depth, trade, portfolio with P&L and claim, leaderboard.
