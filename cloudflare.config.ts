@@ -12,6 +12,9 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      // Backs the KV data adapter declared on vinext() in vite.config.ts.
+      // Namespace asimov-vinext-cache, id cc9298de29d445d9b4d87407139b1aea.
+      VINEXT_KV_CACHE: bindings.kv(),
     },
   }),
 });
