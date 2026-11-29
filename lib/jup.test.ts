@@ -54,7 +54,7 @@ describe("the venue client", () => {
     expect(sent).toHaveLength(1);
   });
 
-  test("two readers on one cold key make one request", async () => {
+  test("two readers on one cold key both get an answer", async () => {
     let calls = 0;
     globalThis.fetch = (async () => {
       calls += 1;
@@ -67,7 +67,9 @@ describe("the venue client", () => {
 
     const [first, second] = await Promise.all([jup.getMarket("m7"), jup.getMarket("m7")]);
 
-    expect(calls).toBe(1);
+    // Two calls, not one: the in-flight promise is deliberately not shared between readers,
+    // because on the Worker that promise dies with the request that created it.
+    expect(calls).toBe(2);
     expect(second).toEqual(first);
   });
 

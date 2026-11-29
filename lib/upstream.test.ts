@@ -4,57 +4,20 @@ import { createMemo, createScheduler, withDeadline } from "@/lib/upstream";
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("createScheduler", () => {
-  test("one call runs at a time", async () => {
-    const scheduler = createScheduler({ gapMs: 0 });
-    let live = 0;
-    let peak = 0;
-
-    const call = () =>
-      scheduler.run("read", async () => {
-        live += 1;
-        peak = Math.max(peak, live);
-        await sleep(2);
-        live -= 1;
-      });
-
-    await Promise.all([call(), call(), call(), call(), call()]);
-    expect(peak).toBe(1);
-  });
-
-  test("reads keep the order they were asked in", async () => {
+  test("callers start in the order they claimed a slot", async () => {
     const scheduler = createScheduler({ gapMs: 0 });
     const order: string[] = [];
-    const read = (name: string) => scheduler.run("read", async () => void order.push(name));
+    const call = (name: string) => scheduler.run(async () => void order.push(name));
 
-    await Promise.all([read("first"), read("second"), read("third")]);
+    await Promise.all([call("first"), call("second"), call("third")]);
     expect(order).toEqual(["first", "second", "third"]);
-  });
-
-  test("a trade starts before the reads that have not started", async () => {
-    const scheduler = createScheduler({ gapMs: 0 });
-    const order: string[] = [];
-    const hold = () => sleep(5);
-
-    const inFlight = scheduler.run("read", async () => {
-      order.push("read-1");
-      await hold();
-    });
-    const queued = [
-      scheduler.run("read", async () => void order.push("read-2")),
-      scheduler.run("read", async () => void order.push("read-3")),
-    ];
-    // Asked for LAST, and expected to run after only the read already in flight.
-    const trade = scheduler.run("write", async () => void order.push("trade"));
-
-    await Promise.all([inFlight, trade, ...queued]);
-    expect(order).toEqual(["read-1", "trade", "read-2", "read-3"]);
   });
 
   test("the gap is measured between call starts, not between call ends", async () => {
     const scheduler = createScheduler({ gapMs: 30 });
     const starts: number[] = [];
     const call = () =>
-      scheduler.run("read", async () => {
+      scheduler.run(async () => {
         starts.push(Date.now());
         await sleep(20);
       });
@@ -66,13 +29,31 @@ describe("createScheduler", () => {
     expect(starts[2]! - starts[1]!).toBeGreaterThanOrEqual(25);
   });
 
+  test("a slow call does not hold the next slot, because a slot is a start time", async () => {
+    const scheduler = createScheduler({ gapMs: 20 });
+    const events: string[] = [];
+
+    const slow = scheduler.run(async () => {
+      events.push("slow-start");
+      await sleep(120);
+      events.push("slow-end");
+    });
+    // Claimed after the gap has passed and while the slow call is still running. A queue would
+    // hold this behind it; a reservation starts it on its own mark.
+    await sleep(40);
+    const quick = scheduler.run(async () => void events.push("quick"));
+
+    await Promise.all([slow, quick]);
+    expect(events).toEqual(["slow-start", "quick", "slow-end"]);
+  });
+
   test("a call that fails fails only its own caller", async () => {
     const scheduler = createScheduler({ gapMs: 0 });
 
-    const bad = scheduler.run("read", async () => {
+    const bad = scheduler.run(async () => {
       throw new Error("jupiter GET /events -> 429");
     });
-    const good = scheduler.run("read", async () => "ok");
+    const good = scheduler.run(async () => "ok");
 
     const outcome = await Promise.allSettled([bad, good]);
     expect(outcome[0]).toMatchObject({ status: "rejected", reason: { message: "jupiter GET /events -> 429" } });
@@ -131,23 +112,6 @@ describe("createMemo", () => {
 });
 
 describe("createMemo load", () => {
-  test("a cold key makes one call, however many ask at once", async () => {
-    const memo = createMemo({ limit: 10, maxAgeMs: 60_000 });
-    let calls = 0;
-    const read = () =>
-      memo.load("jup:/markets/m1", 1_000, async () => {
-        calls += 1;
-        await sleep(10);
-        return { price: 0.42 };
-      });
-
-    const answers = await Promise.all([read(), read(), read()]);
-
-    expect(calls).toBe(1);
-    expect(answers).toEqual([{ price: 0.42 }, { price: 0.42 }, { price: 0.42 }]);
-    expect(memo.read("jup:/markets/m1", 1_000)).toEqual({ price: 0.42 });
-  });
-
   test("a key inside its ttl is not called for again", async () => {
     const memo = createMemo({ limit: 10, maxAgeMs: 60_000 });
     let calls = 0;
@@ -163,28 +127,44 @@ describe("createMemo load", () => {
     expect(calls).toBe(1);
   });
 
-  test("waiters share the failure, and the next ask is a new attempt", async () => {
+  test("two readers on a cold key make two calls, and both are answered", async () => {
+    // Not deduped on purpose: sharing the in-flight promise is what let one request await another
+    // request's I/O on the Worker, and that is what took the feed down. The scheduler spaces them.
+    const memo = createMemo({ limit: 10, maxAgeMs: 60_000 });
+    let calls = 0;
+    const read = () =>
+      memo.load("jup:/markets/m1", 1_000, async () => {
+        calls += 1;
+        const mine = calls;
+        await sleep(10);
+        return mine;
+      });
+
+    const [first, second] = await Promise.all([read(), read()]);
+
+    expect(calls).toBe(2);
+    expect([first, second].sort()).toEqual([1, 2]);
+    // The last answer written is the one the cache keeps.
+    expect(memo.read("jup:/markets/m1", 1_000)).toBe(2);
+  });
+
+  test("a rejection is not remembered, so the next ask is a retry", async () => {
     const memo = createMemo({ limit: 10, maxAgeMs: 60_000 });
     let calls = 0;
     const read = () =>
       memo.load("jup:/orderbook/m1", 1_000, async () => {
         calls += 1;
-        await sleep(5);
         if (calls === 1) throw new Error("jupiter GET /orderbook/m1 -> 500 boom");
         return "levels";
       });
 
-    const outcome = await Promise.allSettled([read(), read()]);
-    expect(calls).toBe(1);
-    expect(outcome[0]).toMatchObject({ status: "rejected" });
-    expect(outcome[1]).toMatchObject({ status: "rejected" });
-
-    // The rejection is not remembered, which is the difference between a retry and a cache.
+    await expect(read()).rejects.toThrow("jupiter GET /orderbook/m1 -> 500 boom");
+    expect(memo.size).toBe(0);
     expect(await read()).toBe("levels");
     expect(calls).toBe(2);
   });
 
-  test("a zero ttl never joins a call in flight, and never stores one", async () => {
+  test("a zero ttl always calls, and stores nothing", async () => {
     const memo = createMemo({ limit: 10, maxAgeMs: 60_000 });
     let calls = 0;
     const poll = () =>
