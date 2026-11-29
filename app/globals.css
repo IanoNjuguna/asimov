@@ -1,41 +1,177 @@
 @import "tailwindcss";
 
-@theme {
-  /* If a token added here does not appear in the built CSS chunk, delete .next and rebuild: Turbopack
-     caches the class scan, so a new utility can go missing until the cache is dropped. */
-  --color-canvas: #0b0b0a;
-  --color-surface: #121110;
-  --color-raised: #1b1a17;
-  --color-line: #2c2a25;
-  --color-ink: #ede6d8;
-  --color-muted: #9c9486;
-  --color-dim: #7f7a6c;
+/*
+ * Two printings of one book. The app dark is a terminal on black stock; the light theme is the
+ * same page on paper, not an inversion of it: paper is warm and its cards sit lighter than the
+ * ground, exactly as the dark cards sit lighter than the dark ground. Flipping the luminance
+ * direction instead would put every card in a hole.
+ *
+ * Every ratio in a comment here is measured against the surface that token actually sits on.
+ * 4.5 is the floor for text, 3.0 for anything that is read as a shape rather than a letter.
+ *
+ * The switch is the OS, with no toggle and nothing stored: a phone in light mode should not be
+ * handed a terminal, one in dark mode should not get a white page, and there is no third answer
+ * to get wrong. Values live in :root and are mapped into Tailwind by `@theme inline`, so the
+ * utilities emit `var(--color-x)` and one media query swaps the palette without a component
+ * knowing about it.
+ *
+ * If a token added here does not appear in the built CSS chunk, delete .next and rebuild:
+ * Turbopack caches the class scan, so a new utility can go missing until the cache is dropped.
+ */
+:root {
+  --canvas: #0b0b0a;
+  --surface: #121110;
+  --raised: #1b1a17;
+  --line: #2c2a25;
+  --ink: #ede6d8;
+  --muted: #9c9486;
+  --dim: #7f7a6c;
 
-  /* One spot ink. Printed, not neon: 5.92:1 on the ground, and it carries the probability bars and
-     the active tab, nothing else. */
-  --color-signal: #ff4d00;
+  /* One spot ink, carried by two values because paper cannot serve both jobs with one. The ink
+     paints text, rules and lines on the ground; the fill paints a solid block that paper text
+     sits on. On black they are the same hex. On paper they cannot be: a fill light enough to
+     read as orange leaves paper text at 4.47 and a fill dark enough for paper text disappears as
+     a spot. This is the one place the palette has two values for one idea. */
+  --signal: #ff4d00;
+  --signal-fill: #ff4d00;
 
-  /* Two status inks, and two jobs only: an error the reader can act on, and a step that
-     worked. Held apart from --color-signal, which means probability, and from the
-     landing fields, which are chrome. Both read on surface and raised. */
-  --color-no: #f0616d;
-  --color-yes: #27ad75;
+  /* Two status inks, and two jobs only: an error the reader can act on, and a step that worked.
+     Held apart from --signal, which means probability, and from the landing fields, which are
+     chrome. Both read on surface and raised. */
+  --no: #f0616d;
+  --yes: #27ad75;
 
-  /* The sign-in card's own fill. That card is the one place the app stops being a
-     terminal and asks for a thing, so its CTA is coral: measured, canvas text on it is
-     7.99:1. One control, one job; it never carries a status and is never a second accent
-     for anything else on a screen. */
-  --color-cta: #ec8c68;
+  /* The sign-in card's own fill. That card is the one place the app stops being a terminal and
+     asks for a thing, so its CTA is coral: measured, text on it is 7.99:1 in the dark printing.
+     One control, one job; it never carries a status and is never a second accent. */
+  --cta: #ec8c68;
+  --on-cta: #12100e;
 
   /* Landing only. The front door is a poster, the app is a terminal: two flat fields, no
-     gradients, used as whole rectangles the way a 1970s paperback cover is printed. Measured on
-     the canvas, coral 5.38:1 and teal 4.35:1. Two rules keep them honest: a colour field never
-     carries text in its own hue (canvas text on coral is 5.38:1, cream on coral is 2.95:1 and
-     fails), and neither field may ever be the pair that encodes a difference between two things,
-     because at this lightness two warm fields collapse under deuteranopia. */
-  --color-field: #e4573f;
-  --color-field-alt: #3e7ca6;
+     gradients, used as whole rectangles the way a 1970s paperback cover is printed. The fields
+     do not change with the mode, so their text does not either: --on-field is a printed black in
+     both printings. Measured, on coral 5.38:1, on teal 4.35:1, and cream on coral is 2.95:1 and
+     fails, which is why a field never carries text in its own hue. Neither field may ever be the
+     pair that encodes a difference between two things: at this lightness two warm fields collapse
+     under deuteranopia. */
+  --field: #e4573f;
+  --field-alt: #3e7ca6;
+  --on-field: #12100e;
 
+  /* A chart series picks from four inks. The fourth is the one that had to change with the mode:
+     on paper two warm greys sit 1.4:1 apart and read as one line, so the tail of the ladder is
+     the poster teal there. */
+  --chart-4: #7f7a6c;
+
+  /* Scrims. Measured over a card, a paper-coloured scrim is 1.05:1 and dims nothing, so the
+     light printing dims with ink instead of with the ground. */
+  --scrim: rgb(11 11 10 / 0.7);
+  --scrim-soft: rgb(11 11 10 / 0.55);
+
+  /* The four-layer button shadow, as ingredients: a light on the top edge, a bevel underneath,
+     and a contact shadow. Faces that are dark in both printings (a black button) take their own
+     recipe below, because a white top inset on a black control is the same in either mode. */
+  --sh-top: rgb(255 255 255 / 0.32);
+  --sh-bevel: rgb(0 0 0 / 0.22);
+  --sh-contact: rgb(0 0 0 / 0.45);
+  --sh-top-press: rgb(255 255 255 / 0.24);
+  --sh-bevel-press: rgb(0 0 0 / 0.22);
+  --sh-contact-press: rgb(0 0 0 / 0.4);
+
+  /* The disabled recipe, and the one for a face that is dark in both printings. On black these
+     are today's values, so the dark terminal is unchanged by any of this. */
+  --sh-top-disabled: rgb(255 255 255 / 0.12);
+  --sh-contact-disabled: rgb(0 0 0 / 0.3);
+  --sh-face-top: rgb(255 255 255 / 0.32);
+  --sh-face-bevel: rgb(0 0 0 / 0.22);
+  --sh-face-contact: rgb(0 0 0 / 0.45);
+
+  /* The lift under the dock's raised tile. A 40% black drop shadow is right on black and heavy on
+     paper, where the tile needs a hint of detachment and nothing more. */
+  --sh-lift: rgb(0 0 0 / 0.4);
+
+  /* Paper grain. Black noise over cream reads as dirt, so on paper it is lighter and multiplies. */
+  --grain-opacity: 0.045;
+  --grain-blend: normal;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --canvas: #f3ede1;
+    --surface: #faf6ec;
+    --raised: #fffdf6;
+    --line: #d0c5ad;
+    --ink: #1a1712;
+    --muted: #5c5548;
+    --dim: #736b5b;
+
+    /* Ink 15.33 / 16.56 / 17.56 on canvas / surface / raised, muted 6.32 / 6.83 / 7.24, dim
+       4.52 / 4.89 / 5.18. The ladder holds within 0.3 of the dark printing, and dim gains: on
+       raised it was 4.06 there, under the floor. */
+    --signal: #b63806;
+    --signal-fill: #a5340d;
+
+    /* 5.06 on canvas, 5.47 on surface, 5.8 on raised, and paper text on the fill is 5.82. */
+    --no: #b02a36;
+    --yes: #106343;
+    --cta: #ec8c68;
+    --on-cta: #12100e;
+
+    /* 5.58 and 6.24 on canvas, 7.25 for text on the CTA. */
+    --field: #e4573f;
+    --field-alt: #3e7ca6;
+    --on-field: #12100e;
+
+    --chart-4: #3e7ca6;
+
+    --scrim: rgb(26 23 18 / 0.34);
+    --scrim-soft: rgb(26 23 18 / 0.26);
+
+    --sh-top: rgb(255 255 255 / 0.9);
+    --sh-bevel: rgb(0 0 0 / 0.08);
+    --sh-contact: rgb(0 0 0 / 0.1);
+    --sh-top-press: rgb(255 255 255 / 0.9);
+    --sh-bevel-press: rgb(0 0 0 / 0.06);
+    --sh-contact-press: rgb(0 0 0 / 0.08);
+
+    --sh-top-disabled: rgb(255 255 255 / 0.9);
+    --sh-contact-disabled: rgb(0 0 0 / 0.08);
+    --sh-face-top: rgb(255 255 255 / 0.22);
+    --sh-face-bevel: rgb(0 0 0 / 0.35);
+    --sh-face-contact: rgb(0 0 0 / 0.2);
+
+    --sh-lift: rgb(0 0 0 / 0.14);
+
+    --grain-opacity: 0.03;
+    --grain-blend: multiply;
+  }
+}
+
+/* The mapping. `inline` is what makes the utilities read the variable instead of a copied value,
+   which is the whole reason a media query can repaint the app. */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-dim: var(--dim);
+  --color-signal: var(--signal);
+  --color-signal-fill: var(--signal-fill);
+  --color-no: var(--no);
+  --color-yes: var(--yes);
+  --color-cta: var(--cta);
+  --color-on-cta: var(--on-cta);
+  --color-field: var(--field);
+  --color-field-alt: var(--field-alt);
+  --color-on-field: var(--on-field);
+  --color-chart-4: var(--chart-4);
+  --color-scrim: var(--scrim);
+  --color-scrim-soft: var(--scrim-soft);
+}
+
+@theme {
   --font-sans: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-plex), ui-monospace, monospace;
   --font-label: var(--font-label-plex), "Helvetica Neue", sans-serif;
@@ -59,7 +195,15 @@
 
 html {
   background: var(--color-canvas);
+  /* The controls the browser draws (form fields, scrollbars, the overscroll glow) follow the
+     palette, so the printing decides what the OS thinks this page is. */
   color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  html {
+    color-scheme: light;
+  }
 }
 
 body {
@@ -70,15 +214,18 @@ body {
   position: relative;
 }
 
-/* Paper grain. The reference is a letterpress poster on dark stock, and the grain is most of why
-   it reads as printed rather than rendered. Fixed so it does not travel with scroll. */
+/* Paper grain. The reference is a letterpress poster, and the grain is most of why it reads as
+   printed rather than rendered. Fixed so it does not travel with scroll.
+   Over black the noise sits at 4.5% and is left alone; over cream that same black reads as dirt,
+   so the light printing lowers it and multiplies. */
 body::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: 70;
   pointer-events: none;
-  opacity: 0.045;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -167,10 +314,14 @@ body::after {
     font-size: 11.5px;
     line-height: 1;
     white-space: nowrap;
+    /* The four layers, as ingredients so a printing can retune them: a light edge, a bevel, a
+       contact shadow, and a glow in the control's own colour. The default recipe is the one for a
+       face that is lighter than the page, which on paper is every outlined control and, on black,
+       every control. A face that stays dark in both printings overrides the ingredients, below. */
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.32),
-      inset 0 -2px 0 rgb(0 0 0 / 0.22),
-      0 1px 2px rgb(0 0 0 / 0.45),
+      inset 0 1px 0 var(--sh-top),
+      inset 0 -2px 0 var(--sh-bevel),
+      0 1px 2px var(--sh-contact),
       0 8px 24px -6px var(--btn-glow);
     transition:
       background-color 120ms ease-out,
@@ -182,14 +333,19 @@ body::after {
   .btn[aria-disabled="true"] {
     opacity: 0.45;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.12),
-      0 1px 2px rgb(0 0 0 / 0.3);
+      inset 0 1px 0 var(--sh-top-disabled),
+      0 1px 2px var(--sh-contact-disabled);
   }
 
   /* Filled: the one action in a group. Its glow is its own face colour, so the light reads
-     as coming off the button rather than being painted around it. */
+     as coming off the button rather than being painted around it. The face is ink, which is
+     near-black in both printings, so the shadow ingredients are fixed rather than themed: a dark
+     control is lit from above whatever the page is doing. */
   .btn-primary {
     --btn-glow: rgb(237 230 216 / 0.26);
+    --sh-top: var(--sh-face-top);
+    --sh-bevel: var(--sh-face-bevel);
+    --sh-contact: var(--sh-face-contact);
     background: var(--color-ink);
     color: var(--color-canvas);
   }
@@ -201,10 +357,15 @@ body::after {
     color: var(--color-ink);
   }
 
-  /* The act button carries the spot ink, so the glow is the only place colour escapes. */
+  /* The act button carries the spot ink, so the glow is the only place colour escapes. Its face
+     is the fill, not the ink: a solid block that text sits on, which on paper is a darker orange
+     than the ink that paints text and rules. */
   .btn-signal {
     --btn-glow: rgb(255 77 0 / 0.5);
-    background: var(--color-signal);
+    --sh-top: var(--sh-face-top);
+    --sh-bevel: var(--sh-face-bevel);
+    --sh-contact: var(--sh-face-contact);
+    background: var(--color-signal-fill);
     color: var(--color-canvas);
   }
 
@@ -214,11 +375,13 @@ body::after {
     box-shadow: none;
   }
 
-  /* The sign-in card's CTA. Same geometry, a fill of its own: the glow is the coral. */
+  /* The sign-in card's CTA. Same geometry, a fill of its own: the glow is the coral. Coral is a
+     light face in both printings, so it keeps the default ingredients and takes the printed ink
+     for text rather than the ground. */
   .btn-cta {
     --btn-glow: rgb(236 140 104 / 0.42);
     background: var(--color-cta);
-    color: var(--color-canvas);
+    color: var(--color-on-cta);
   }
 
   .btn-sm {
@@ -260,10 +423,12 @@ body::after {
 @media (prefers-reduced-motion: no-preference) {
   .btn:active:not(:disabled) {
     transform: translateY(1px);
+    /* Pressed: the bevel shrinks to a hairline and the light dims, which is what a pressed
+       letterpress block looks like. Ingredients come from the variant, like the resting shadow. */
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.24),
-      inset 0 -1px 0 rgb(0 0 0 / 0.22),
-      0 1px 1px rgb(0 0 0 / 0.4),
+      inset 0 1px 0 var(--sh-top-press),
+      inset 0 -1px 0 var(--sh-bevel-press),
+      0 1px 1px var(--sh-contact-press),
       0 3px 10px -4px var(--btn-glow);
     transition: transform 60ms ease-out;
   }

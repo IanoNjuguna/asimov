@@ -35,7 +35,7 @@ export function Sheet({
         onClick={() => {
           if (dismissible) onClose();
         }}
-        className="backdrop-in absolute inset-0 bg-canvas/70"
+        className="backdrop-in absolute inset-0 bg-scrim"
       />
       <div
         role="dialog"

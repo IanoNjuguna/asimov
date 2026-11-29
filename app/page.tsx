@@ -57,10 +57,12 @@ export default function Landing() {
           become columns and sit on one optical line. */}
       <section className="mx-auto grid w-full max-w-[960px] flex-1 content-start items-center gap-10 px-5 pt-8 pb-8 lg:content-center lg:grid-cols-[1fr_420px] lg:gap-16 lg:pt-10">
         <div>
-          {/* The headline sits on the field, in canvas ink. Cream on coral is 2.95:1 and would
-              fail, so the inversion runs the other way. No kicker, no subtitle: the authors cut
-              both by hand and the field states the product on its own. */}
-          <h1 className="rounded-md bg-field p-5 text-balance text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-canvas">
+          {/* The headline sits on the field, in the field's own printed ink, in both modes. Cream on
+              coral is 2.95:1 and would fail, so the inversion runs the other way: the field takes
+              the black, and the black is pinned rather than borrowed from the ground, which turns
+              to paper in the light printing. No kicker, no subtitle: the authors cut both by hand
+              and the field states the product on its own. */}
+          <h1 className="rounded-md bg-field p-5 text-balance text-[clamp(34px,7vw,58px)] font-semibold leading-[0.97] tracking-[-0.035em] text-on-field">
             Trade headlines.
           </h1>
 
