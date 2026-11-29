@@ -61,11 +61,14 @@ export function TradePanel({
    * transient per market (the phase, the built order, the message) and must not cross the line
    * between two outcomes, while the stake and the chosen side are the reader's and stay.
    *
-   * So each is stamped with the market it belongs to, and a stamp that does not match the
-   * market on screen reads as the resting value. A keyed remount would say the same thing in
-   * one line, but a key on a component imported across a client boundary appends instead of
-   * replacing under vinext: the tap left the old quote and the old ticket on screen beside the
-   * new ones. Stamping is the reset without the remount.
+   * Stamping each value with the market it belongs to keeps both halves: a stamp that does not
+   * match the market on screen reads as the resting value, and the stake survives the swap. A
+   * keyed remount would reset all five and put the stake back to the default.
+   *
+   * Two of these blocks keyed to the same market id is also what duplicated them: React logged
+   * "Encountered two children with the same key" and appended the new quote and ticket beside
+   * the old ones. Keys are per sibling list, not per component, so any key added here has to be
+   * distinct from its neighbours' rather than equal to the market id they share.
    */
   const [phaseState, setPhaseState] = useState<{ for: string; value: Phase }>({
     for: marketId,

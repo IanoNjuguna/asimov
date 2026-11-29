@@ -74,9 +74,8 @@ export function MarketView({
         </div>
       </header>
 
-      {/* Not remounted: a keyed swap here appended the new block and left the old one on
-          screen. The children scope their own state to the market id instead, which is the
-          same reset without depending on a remount. */}
+      {/* Not remounted, so a swap keeps the ticket's stake and the side the reader picked: the
+          children scope their own per-market state to the market id instead. */}
       <LiveQuote
         marketId={selected.marketId}
         initial={{
