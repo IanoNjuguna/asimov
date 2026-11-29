@@ -20,6 +20,9 @@
     "deploy": "bun run deploy:vinext"
   },
   "dependencies": {
+    "@coinbase/cdp-core": "0.0.133",
+    "@coinbase/cdp-hooks": "0.0.133",
+    "@coinbase/cdp-solana-standard-wallet": "0.0.133",
     "@vinext/cloudflare": "^1.5.0",
     "@wallet-standard/app": "^1.1.1",
     "@wallet-standard/base": "^1.1.1",
