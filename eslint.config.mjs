@@ -16,6 +16,11 @@ const eslintConfig = defineConfig([
     ".open-next/**",
     // Vendored project skills: markdown plus throwaway reference code, not app source.
     ".agents/**",
+    // Build output. Generated bundles fail rules that only make sense in source:
+    // minified code trips rules-of-hooks on anything shaped like a hook call.
+    ".cloudflare/**",
+    "dist/**",
+    ".vinext/**",
   ]),
 ]);
 
