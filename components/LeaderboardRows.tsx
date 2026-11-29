@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Avatar } from "@/components/Avatar";
 import { WalletFills } from "@/components/WalletFills";
 import { usd } from "@/lib/format";
 import type { RankingRow } from "@/lib/leaderboard";
@@ -34,7 +35,16 @@ const money = (micro: string): string => {
   return n < 0 ? `-${size}` : size;
 };
 
-export function LeaderboardRows({ rows, mode = "volume" }: { rows: Row[]; mode?: "volume" | "profit" }) {
+export function LeaderboardRows({
+  rows,
+  mode = "volume",
+  avatars = {},
+}: {
+  rows: Row[];
+  mode?: "volume" | "profit";
+  /** Wallet to picture URL, read once on the server for the whole board. */
+  avatars?: Record<string, string>;
+}) {
   const [open, setOpen] = useState<string | null>(null);
 
   return (
@@ -58,6 +68,7 @@ export function LeaderboardRows({ rows, mode = "volume" }: { rows: Row[]; mode?:
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span className="tnum w-5 shrink-0 font-mono text-[11px] text-dim">{index + 1}</span>
+                  <Avatar imageUrl={avatars[row.wallet]} label={row.wallet} size={24} />
                   <span className="truncate font-mono text-[12px] text-ink">{short(row.wallet)}</span>
                 </span>
                 <span className="shrink-0 text-right">

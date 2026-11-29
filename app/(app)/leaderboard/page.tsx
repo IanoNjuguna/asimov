@@ -6,6 +6,7 @@ import { AsimovMark } from "@/components/AsimovMark";
 import { LeaderboardRows } from "@/components/LeaderboardRows";
 import { Masthead } from "@/components/Masthead";
 import { TourButton } from "@/components/TourButton";
+import { getAvatars } from "@/lib/avatar";
 import { getLeaderboard, type RankingRow } from "@/lib/leaderboard";
 import { profitFor, type WalletProfit } from "@/lib/profit";
 import { ensureTradesFresh } from "@/lib/trades";
@@ -36,7 +37,7 @@ type Ranked = RankingRow & { profit: WalletProfit };
  * position left (bought, banked, walked away) is invisible to it, so this is a ranking of what is
  * still open. The line under the tabs says so rather than letting the reader assume otherwise.
  */
-async function ProfitRows({ rows }: { rows: RankingRow[] }) {
+async function ProfitRows({ rows, avatars }: { rows: RankingRow[]; avatars: Record<string, string> }) {
   const asked = rows.slice(0, ENRICH);
   const enriched = await Promise.all(
     asked.map(async (row) => ({ row, profit: await profitFor(row.wallet) })),
@@ -57,7 +58,7 @@ async function ProfitRows({ rows }: { rows: RankingRow[] }) {
     );
   }
 
-  return <LeaderboardRows rows={ranked} mode="profit" />;
+  return <LeaderboardRows rows={ranked} mode="profit" avatars={avatars} />;
 }
 
 /** Rows standing in while the venue is asked: the shape of the answer, not a spinner. */
@@ -92,6 +93,15 @@ export default async function Leaderboard({
   const board = await getLeaderboard();
   const rows = board.kind === "ready" ? board.rows : [];
   const hasRows = rows.length > 0;
+
+  // One query for every picture on the board, so a row costs no chain call and a wallet without
+  // one draws its first letter, which is what the board did before pictures existed.
+  const avatars = Object.fromEntries(
+    [...(await getAvatars(rows.map((row) => row.wallet)))].map(([wallet, avatar]) => [
+      wallet,
+      avatar.imageUrl,
+    ]),
+  );
 
   return (
     <div>
@@ -133,10 +143,10 @@ export default async function Leaderboard({
       {hasRows ? (
         mode === "profit" ? (
           <Suspense fallback={<PendingRows />}>
-            <ProfitRows rows={rows} />
+            <ProfitRows rows={rows} avatars={avatars} />
           </Suspense>
         ) : (
-          <LeaderboardRows rows={rows} />
+          <LeaderboardRows rows={rows} avatars={avatars} />
         )
       ) : (
         <div className="mt-4 border border-line rounded-md bg-surface p-5">
