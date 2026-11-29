@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
 import { useCdpReady } from "@/lib/cdp-status";
 import { useWallet } from "@/lib/wallet";
+import { ProfilePicture } from "./ProfilePicture";
 
 const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`;
 
@@ -67,7 +68,9 @@ export function AccountView() {
     <div className="px-4 pt-[calc(env(safe-area-inset-top)+28px)]">
       <h1 className="text-[19px] font-semibold tracking-tight">Account</h1>
 
-      <section className="mt-4 rounded-md border border-line bg-surface p-3">
+      <ProfilePicture />
+
+      <section className="mt-3 rounded-md border border-line bg-surface p-3">
         {cdpReady && Cdp ? <Cdp.email /> : null}
         <p className="mt-0.5 font-mono text-[12px] text-muted">{short(account.address)}</p>
         <div className="mt-2 flex items-center gap-3 text-[11px]">
