@@ -83,15 +83,11 @@ const ON_FILLS: { label: string; fg: string; bg: string; min: number }[] = [
 ];
 
 /**
- * Two deliberate exceptions, both measured, both pre-existing.
- *
- * `dim` is the quietest tier and it is the workhorse for 9 to 11px labels, so it is the first
- * token to sit near the floor. In the dark printing it lands at 4.40 on surface and 4.06 on
- * raised, which is under AA; the light printing was set to clear 4.5 on raised (5.18) rather than
- * inherit that. Fixing dark means lightening the quiet tier a few percent, which is a change to
- * the terminal this work was not asked to make.
+ * Every pair cleared, in both printings, with no exceptions. The quiet tier used to be the one
+ * hole: `dim` read 4.40 on surface and 4.06 on raised in the dark printing, which is where most of
+ * the 9 to 11px labels in the app sit. Raising it to #898474 bought 5.04 and 4.65 without lifting
+ * it past `muted`, so the hierarchy is intact.
  */
-const KNOWN_UNDER_FLOOR = new Set(["dark:dim:surface", "dark:dim:raised"]);
 
 describe("the palette, both printings", () => {
   test("light and dark define the same token names", () => {
@@ -116,7 +112,6 @@ describe("the palette, both printings", () => {
       const failures: string[] = [];
       for (const ink of INKS) {
         for (const surface of SURFACES) {
-          if (KNOWN_UNDER_FLOOR.has(`${printing}:${ink}:${surface}`)) continue;
           const ratio = contrast(palette[`--${ink}`], palette[`--${surface}`]);
           if (ratio < 4.5) failures.push(`${ink} on ${surface}: ${ratio.toFixed(2)}`);
         }
