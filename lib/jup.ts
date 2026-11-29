@@ -111,14 +111,19 @@ async function request<T>(
   );
 
   if (!res.ok) {
-    throw new Error(`jupiter ${method} ${path} -> ${res.status} ${await res.text().catch(() => "")}`.slice(0, 300));
+    const detail = await res.text().catch(() => "");
+    // Logged, because the page that catches this says only "the feed did not answer", and the log
+    // is the one place the status can be read. An intermittent 403 and a hung socket look the same
+    // to the reader.
+    console.error(`jupiter ${method} ${path} -> ${res.status} ${detail.slice(0, 120)}`);
+    throw new Error(`jupiter ${method} ${path} -> ${res.status} ${detail}`.slice(0, 300));
   }
   return (await res.json()) as T;
 }
 
 async function jup<T>(path: string, ttlMs: number): Promise<T> {
   return memo.load(`jup:${path}`, ttlMs, () =>
-    scheduler.run("read", () => request<T>("GET", path, READ_TIMEOUT_MS)),
+    scheduler.run(() => request<T>("GET", path, READ_TIMEOUT_MS)),
   );
 }
 
@@ -358,12 +363,12 @@ export type JupOrderStatus = {
 
 /** POST with no cache: order builds and submissions must never be served stale. */
 async function jupPost<T>(path: string, body: unknown): Promise<T> {
-  return scheduler.run("write", () => request<T>("POST", path, WRITE_TIMEOUT_MS, body));
+  return scheduler.run(() => request<T>("POST", path, WRITE_TIMEOUT_MS, body));
 }
 
 /** DELETE with a JSON body, which is how the venue builds sells and close-all. */
 async function jupDelete<T>(path: string, body: unknown): Promise<T> {
-  return scheduler.run("write", () => request<T>("DELETE", path, WRITE_TIMEOUT_MS, body));
+  return scheduler.run(() => request<T>("DELETE", path, WRITE_TIMEOUT_MS, body));
 }
 
 

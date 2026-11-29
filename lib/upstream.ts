@@ -7,72 +7,38 @@
  * `lib/jup.ts` is the only caller, and it owns the constants.
  */
 
-/** Reads may wait; a trade may not. The queue reorders on this, and never on the gap itself. */
-export type Priority = "read" | "write";
-
-type Pending = {
-  priority: Priority;
-  run: () => Promise<unknown>;
-  resolve: (value: unknown) => void;
-  reject: (error: unknown) => void;
-};
-
 export type Scheduler = {
-  /** Queue one call. Resolves or rejects with the call itself, never with the queue's state. */
-  run: <T>(priority: Priority, task: () => Promise<T>) => Promise<T>;
+  /** Claim the next start slot, wait for it, then run one call. */
+  run: <T>(task: () => Promise<T>) => Promise<T>;
 };
 
 /**
- * One call at a time, with a minimum gap between call starts, and a write jumps the reads.
+ * A minimum gap between call starts, kept as a reservation rather than a queue.
  *
- * One lane rather than two: the gap is what the venue charges for, so it has to be global, but
- * the ORDER is free. A trade therefore waits behind the read that is already in flight and
- * behind its own predecessors, and never behind a backlog of feed pages.
+ * Nothing here hands a promise from one request to another, and that is the point. On workerd a
+ * promise belongs to the request that created it: when that request ends its I/O is gone, and a
+ * later request that awaits the same promise fails instead of being served. A number can be shared
+ * across requests; a promise cannot. So the shared state is the last claimed start, the reservation
+ * is taken synchronously before any await, and the wait is each caller's own sleep.
+ *
+ * What was given up against the queue: a trade no longer jumps ahead of a read that claimed first.
+ * What was bought: no call can hang on, or fail because of, another request's promise, which is
+ * what took the feed down when two loads overlapped.
  */
 export function createScheduler({ gapMs, now = Date.now }: { gapMs: number; now?: () => number }): Scheduler {
-  const pending: Pending[] = [];
-  let running = false;
   let lastAt = 0;
 
-  async function drain(): Promise<void> {
-    if (running) return;
-    running = true;
-    try {
-      while (pending.length > 0) {
-        const task = pending.shift() as Pending;
-        // Measured from the previous call's start, which is how 0.5 req/s is spent.
-        const wait = Math.max(0, lastAt + gapMs - now());
-        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-        lastAt = now();
-        try {
-          task.resolve(await task.run());
-        } catch (error) {
-          // A failed call fails its own caller only: anything queued still gets to run.
-          task.reject(error);
-        }
-      }
-    } finally {
-      running = false;
-    }
-  }
+  return {
+    async run<T>(task: () => Promise<T>): Promise<T> {
+      // Reserved before the first await: that is what makes two concurrent callers take two slots.
+      const claimed = Math.max(now(), lastAt + gapMs);
+      lastAt = claimed;
 
-  function run<T>(priority: Priority, task: () => Promise<T>): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-      const entry: Pending = {
-        priority,
-        run: task as () => Promise<unknown>,
-        resolve: resolve as (value: unknown) => void,
-        reject,
-      };
-      // Writes queue ahead of every read that has not started, and behind each other.
-      const firstRead = pending.findIndex((item) => item.priority === "read");
-      if (priority === "write" && firstRead !== -1) pending.splice(firstRead, 0, entry);
-      else pending.push(entry);
-      void drain();
-    });
-  }
-
-  return { run };
+      const wait = claimed - now();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      return task();
+    },
+  };
 }
 
 type Entry = { at: number; value: unknown };
@@ -83,18 +49,18 @@ export type Memo = {
   /** Store one value. A ttl of zero stores nothing, because the caller wants every read fresh. */
   write: (key: string, ttlMs: number, value: unknown) => void;
   /**
-   * The stored answer, or the one already on its way, or a fresh call.
+   * The stored answer if it is fresh, otherwise a call.
    *
-   * This is the entry point every read wants. Asking the memo only after a call resolves is what
-   * makes two callers pay for one answer: the key is empty while the first request is in flight,
-   * so the second queues a duplicate and waits the full gap for it.
+   * Deliberately NOT "or the one already on its way": handing a caller another request's in-flight
+   * promise is what broke overlapping loads on the Worker, because that promise dies with the
+   * request that made it. Two readers on one cold key now make two calls, spaced by the scheduler.
    */
   load: <T>(key: string, ttlMs: number, run: () => Promise<T>) => Promise<T>;
   readonly size: number;
 };
 
 /**
- * A TTL cache with a ceiling, and one request per key at a time.
+ * A TTL cache with a ceiling.
  *
  * Keys carry ids that come from the venue and from wallets, so the set of keys never stops
  * growing; without the ceiling this map is a slow leak that only shows up in long uptime.
@@ -111,9 +77,6 @@ export function createMemo({
   now?: () => number;
 }): Memo {
   const entries = new Map<string, Entry>();
-  // Answers that have been asked for and not yet arrived. Bounded by concurrency, not by keys:
-  // an entry leaves as soon as its call settles, either way.
-  const inflight = new Map<string, Promise<unknown>>();
 
   function prune(at: number): void {
     if (entries.size < limit) return;
@@ -151,26 +114,15 @@ export function createMemo({
       store(key, ttlMs, value);
     },
     async load<T>(key: string, ttlMs: number, run: () => Promise<T>): Promise<T> {
-      // A caller that wants every read fresh is not asking to be joined to someone else's read.
+      // A caller that wants every read fresh is not asking to share a stored answer.
       if (ttlMs <= 0) return run();
 
       const hit = lookup(key, ttlMs);
       if (hit) return hit.value as T;
 
-      const pending = inflight.get(key);
-      if (pending) return pending as Promise<T>;
-
-      const call = run();
-      inflight.set(key, call);
-      try {
-        const value = await call;
-        store(key, ttlMs, value);
-        return value;
-      } finally {
-        // Deleted on failure too, so the next ask is a new attempt rather than the same
-        // rejection for as long as the process lives.
-        inflight.delete(key);
-      }
+      const value = await run();
+      store(key, ttlMs, value);
+      return value;
     },
     get size(): number {
       return entries.size;
