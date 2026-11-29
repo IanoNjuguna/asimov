@@ -42,6 +42,9 @@ async function ProfitRows({ rows }: { rows: RankingRow[] }) {
 
   const ranked: Ranked[] = enriched
     .flatMap(({ row, profit }) => (profit === null ? [] : [{ ...row, profit }]))
+    // A wallet holding nothing has no profit to rank, and a "$0 / 0 open" row on a profit board is
+    // noise: it is the absence of a position standing in as a result.
+    .filter((row) => row.profit.open > 0 || row.profit.usdMicro !== "0")
     .sort((a, b) => Number(b.profit.usdMicro) - Number(a.profit.usdMicro));
 
   if (ranked.length === 0) {
