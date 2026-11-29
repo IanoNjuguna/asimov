@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useState, type ComponentType } from "react";
 import { useWallet } from "@/lib/wallet";
 
-// Only reaches the browser when the reader opens it, and only exists at all when the
-// flag is on. The CDP hooks would otherwise be dead weight in a bundle for a feature
-// the app is not running.
-const CdpSignIn = dynamic(() => import("./CdpSignIn").then((m) => m.CdpSignIn), { ssr: false });
+// Same reasoning as CdpGate: the sign-in hooks are a real payload, so they are fetched
+// in an effect when the row is opened, never in the initial bundle, and never during a
+// render Next is validating.
+type SignInProps = { onDone?: () => void };
 
 const emailLoginOn =
   process.env.NEXT_PUBLIC_CDP_EMBEDDED_WALLET === "true" && Boolean(process.env.NEXT_PUBLIC_CDP_PROJECT_ID);
@@ -26,12 +25,24 @@ export function ConnectButton() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [SignIn, setSignIn] = useState<ComponentType<SignInProps> | null>(null);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
     window.addEventListener(WALLET_PICKER_EVENT, onOpen);
     return () => window.removeEventListener(WALLET_PICKER_EVENT, onOpen);
   }, []);
+
+  useEffect(() => {
+    if (!emailLoginOn || !emailOpen || SignIn) return;
+    let alive = true;
+    void import("./CdpSignIn").then((mod) => {
+      if (alive) setSignIn(() => mod.CdpSignIn);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [emailOpen, SignIn]);
 
   if (account) {
     return (
@@ -69,7 +80,13 @@ export function ConnectButton() {
                 Continue with email
                 <span aria-hidden className="text-dim">{emailOpen ? "–" : "+"}</span>
               </button>
-              {emailOpen ? <CdpSignIn onDone={() => setOpen(false)} /> : null}
+              {emailOpen ? (
+                SignIn ? (
+                  <SignIn onDone={() => setOpen(false)} />
+                ) : (
+                  <p className="px-2.5 py-2 text-[11px] text-dim">Loading.</p>
+                )
+              ) : null}
               <div className="my-1 h-px bg-line" />
             </>
           ) : null}
