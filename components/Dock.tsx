@@ -5,19 +5,16 @@ import { usePathname } from "next/navigation";
 import type { ReactElement } from "react";
 import { BarChart } from "@/components/icons/BarChart";
 import { Crown } from "@/components/icons/Crown";
-import { HammerAndWrench } from "@/components/icons/HammerAndWrench";
 import { Rocket } from "@/components/icons/Rocket";
 import { Wallet } from "@/components/icons/Wallet";
 import { useOpenPositionCount } from "@/lib/positions";
 
-// Five slots, and the middle one is Explore: the other catalogue is a destination, so it takes the
-// raised tile, and Create keeps a slot because the create form has no other way in until it moves
-// inside Explore (that move belongs with the form, not with this screen).
+// Four slots, and the middle one is Explore: the other catalogue is a destination, so it takes the
+// raised tile. Create has no slot of its own any more, because the tile's screen owns that action
+// in its own masthead and two doors to one form is a decision the reader has to make for nothing.
 //
-// Measured at 320 wide, which is the narrowest phone this ships to: cells are 58px, Portfolio's 9px
-// label is 59px so that one cell takes a pixel more, and five cells plus that pixel still fit the
-// bar's 296px without wrapping. The anchor tile is 44px plus a 3px ring, so it clears its
-// neighbours by 4px a side.
+// With the fifth cell gone the bar breathes: four cells across 320px at the narrowest phone, and
+// the anchor tile clears its neighbours by a wide margin instead of four pixels a side.
 type Slot = {
   href: string;
   label: string;
@@ -30,7 +27,6 @@ const SLOTS: Slot[] = [
   { href: "/leaderboard", label: "Board", Icon: Crown },
   { href: "/explore", label: "Explore", Icon: Rocket, anchor: true },
   { href: "/portfolio", label: "Portfolio", Icon: Wallet },
-  { href: "/create", label: "Create", Icon: HammerAndWrench },
 ];
 
 /**
@@ -48,11 +44,14 @@ export function Dock() {
         <div className="pointer-events-auto flex items-stretch border border-line rounded-md bg-surface/95 backdrop-blur">
           {SLOTS.map(({ href, label, Icon, anchor }) => {
             // A market screen is still the Markets tab: the dock marks the section
-            // it belongs to, not the exact path.
+            // it belongs to, not the exact path. Create belongs to Explore, since that is
+            // where its door is now.
             const on =
               href === "/markets"
                 ? path === "/markets" || path.startsWith("/m/")
-                : path.startsWith(href);
+                : href === "/explore"
+                  ? path.startsWith("/explore") || path.startsWith("/create")
+                  : path.startsWith(href);
             const badge =
               href === "/portfolio" && open > 0 ? (open > 99 ? "99+" : String(open)) : null;
 

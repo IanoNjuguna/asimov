@@ -46,3 +46,6 @@ next-env.d.ts
 /dist/
 .vinext/
 .cloudflare/
+
+# Panta title lookups, kept between restarts. A cache, never committed.
+.cache/
