@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test, afterEach } from "bun:test";
 import { JUPUSD_MINT, USDC_MINT } from "@/lib/jup";
 import type { FullTransaction } from "@/lib/receipts";
-import { isStale, matchFill } from "@/lib/trades";
+import { enrichPending, isStale, matchFill } from "@/lib/trades";
 
 const WALLET = "4RUnKDDTF5zYVb6KgpR8Batmmffsd71BrfjnFn77D51P";
 const AT = 1795926205;
@@ -135,5 +135,77 @@ describe("matchFill", () => {
 
   test("nothing to match is null, not a throw", () => {
     expect(matchFill(fill, [], WALLET)).toBeNull();
+  });
+});
+
+/* ------------------------------------------------------------------ the write */
+
+const realFetch = globalThis.fetch;
+let requests: { url: string; method: string }[] = [];
+
+const AT_ISO = "2026-11-29T04:54:39+00:00";
+const AT_SECONDS = Math.floor(Date.parse(AT_ISO) / 1000);
+
+function json(body: unknown, status = 200): Promise<Response> {
+  return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+}
+
+const pending = (trade_id: string, block_time: string) => ({
+  trade_id,
+  wallet: WALLET,
+  usd_delta: "-10000000",
+  block_time,
+});
+
+/**
+ * The board's three reads in one stub: the pending rows, the wallet's transactions, and the write.
+ * Anything else (the venue's tape is not reached here) answers with nothing to do.
+ */
+function board(rows: unknown[], transactions: FullTransaction[]) {
+  process.env.SUPABASE_URL = "https://example.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
+
+  globalThis.fetch = ((input: string, init?: RequestInit) => {
+    const url = String(input);
+    const method = init?.method ?? "GET";
+    requests.push({ url, method });
+    if (url.includes("/rest/v1/trades") && method === "PATCH") {
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    if (url.includes("/rest/v1/trades")) return json(rows);
+    return json({ result: { data: transactions } });
+  }) as unknown as typeof fetch;
+}
+
+afterEach(() => {
+  globalThis.fetch = realFetch;
+  requests = [];
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+});
+
+describe("enrichPending", () => {
+  test("the write names the row by its whole key, and only if it is still unnamed", async () => {
+    board([pending("order-1", AT_ISO)], [buy("sig-a", { blockTime: AT_SECONDS, slot: 7 })]);
+    await enrichPending();
+
+    const patches = requests.filter((r) => r.method === "PATCH");
+    expect(patches).toHaveLength(1);
+    expect(patches[0].url).toContain(`trade_id=eq.order-1`);
+    // (trade_id, block_time) is the key: one order filled in parts is several rows, and trade_id
+    // alone would write the same signature onto all of them.
+    expect(patches[0].url).toContain(`block_time=eq.${encodeURIComponent(AT_ISO)}`);
+    expect(patches[0].url).toContain(`wallet=eq.${WALLET}`);
+    expect(patches[0].url).toContain("signature=is.null");
+  });
+
+  test("one transaction is one fill's: the second row of the same size stays unnamed", async () => {
+    board(
+      [pending("order-1", AT_ISO), pending("order-2", "2026-11-29T04:53:39+00:00")],
+      [buy("sig-a", { blockTime: AT_SECONDS })],
+    );
+    await enrichPending();
+
+    expect(requests.filter((r) => r.method === "PATCH")).toHaveLength(1);
   });
 });
