@@ -12,8 +12,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // The Worker bundle: compiled output, thousands of generated files, not app source.
-    ".open-next/**",
     // Vendored project skills: markdown plus throwaway reference code, not app source.
     ".agents/**",
     // Build output. Generated bundles fail rules that only make sense in source:
