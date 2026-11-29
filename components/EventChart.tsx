@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RANGES, type Range, type Series } from "@/lib/history";
+import { chartLabel, layoutLabels } from "@/lib/chart";
 import { micro, usd } from "@/lib/format";
 
 const W = 320;
@@ -11,6 +12,8 @@ const GUTTER = 92;
 const PLOT = W - GUTTER;
 const PANE_GAP = 12;
 const LABEL_STEP = 12;
+/** Half a line of 9px type, so a label parked at either end of a pane stays inside the plot. */
+const LABEL_INSET = 8;
 
 /**
  * Printed inks, one per series, chosen so the yellow press ink of this palette never has to
@@ -42,7 +45,7 @@ function shortTitle(title: string, max = 16) {
  *
  * When the spread between the loudest and quietest outcome is wide, one scale turns the
  * quiet lines into a floor, so they get their own pane with their own scale rather than
- * being drawn as if they were flat.
+ * being series as if they were flat.
  */
 export function EventChart({
   eventId,
@@ -87,6 +90,8 @@ export function EventChart({
 
     return () => controller.abort();
   }, [eventId, range, initialRange]);
+
+
 
   const panes = useMemo<Pane[]>(() => {
     if (series.length === 0) return [];
@@ -204,40 +209,34 @@ export function EventChart({
                     );
                   })}
 
-                  {/* End labels, pushed apart only as much as they collide. */}
+                  {/* End labels: the outcome's own name, laid out so no label leaves the plot. */}
                   {(() => {
-                    const placed = pane.lines
-                      .map((line, li) => {
-                        const ink = INKS[(pane.offset + li) % INKS.length];
-                        const last = line.points[line.points.length - 1];
-                        return { ink, y: y(last.p), pct: Math.round(last.p * 100), title: shortTitle(line.title, 9) };
-                      })
-                      .sort((a, b) => a.y - b.y);
-                    for (let i = 1; i < placed.length; i += 1) {
-                      if (placed[i].y - placed[i - 1].y < LABEL_STEP) {
-                        placed[i].y = placed[i - 1].y + LABEL_STEP;
-                      }
-                    }
-                    const floor = pane.top + pane.height;
-                    for (let i = placed.length - 1; i >= 0; i -= 1) {
-                      if (placed[i].y > floor) placed[i].y = floor - (placed.length - 1 - i) * LABEL_STEP;
-                    }
-                    return placed.map((l, i) => (
-                      <text
-                        key={i}
-                        x={PLOT + 8}
-                        y={l.y + 3.5}
-                        fill={l.ink}
-                        fontSize="9"
-                        style={{
-                          fontFamily: "var(--font-label)",
-                          textTransform: "uppercase",
-                          letterSpacing: "0.08em",
-                        }}
-                      >
-                        {l.title} {l.pct}%
-                      </text>
-                    ));
+                    const tops = pane.lines.map((line) => y(line.points[line.points.length - 1].p));
+                    const placed = layoutLabels(
+                      tops,
+                      pane.top + LABEL_INSET,
+                      pane.top + pane.height - LABEL_INSET,
+                      LABEL_STEP,
+                    );
+                    return pane.lines.map((line, li) => {
+                      const last = line.points[line.points.length - 1];
+                      return (
+                        <text
+                          key={line.marketId}
+                          x={PLOT + 8}
+                          y={placed[li] + 3.5}
+                          fill={INKS[(pane.offset + li) % INKS.length]}
+                          fontSize="9"
+                          style={{
+                            fontFamily: "var(--font-label)",
+                            textTransform: "uppercase",
+                            letterSpacing: "0.08em",
+                          }}
+                        >
+                          {chartLabel(line.title)} {Math.round(last.p * 100)}%
+                        </text>
+                      );
+                    });
                   })()}
                 </g>
               );
