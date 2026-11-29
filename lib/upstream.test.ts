@@ -130,6 +130,80 @@ describe("createMemo", () => {
   });
 });
 
+describe("createMemo load", () => {
+  test("a cold key makes one call, however many ask at once", async () => {
+    const memo = createMemo({ limit: 10, maxAgeMs: 60_000 });
+    let calls = 0;
+    const read = () =>
+      memo.load("jup:/markets/m1", 1_000, async () => {
+        calls += 1;
+        await sleep(10);
+        return { price: 0.42 };
+      });
+
+    const answers = await Promise.all([read(), read(), read()]);
+
+    expect(calls).toBe(1);
+    expect(answers).toEqual([{ price: 0.42 }, { price: 0.42 }, { price: 0.42 }]);
+    expect(memo.read("jup:/markets/m1", 1_000)).toEqual({ price: 0.42 });
+  });
+
+  test("a key inside its ttl is not called for again", async () => {
+    const memo = createMemo({ limit: 10, maxAgeMs: 60_000 });
+    let calls = 0;
+    const read = () =>
+      memo.load("jup:/events", 1_000, async () => {
+        calls += 1;
+        return "page";
+      });
+
+    await read();
+    await read();
+
+    expect(calls).toBe(1);
+  });
+
+  test("waiters share the failure, and the next ask is a new attempt", async () => {
+    const memo = createMemo({ limit: 10, maxAgeMs: 60_000 });
+    let calls = 0;
+    const read = () =>
+      memo.load("jup:/orderbook/m1", 1_000, async () => {
+        calls += 1;
+        await sleep(5);
+        if (calls === 1) throw new Error("jupiter GET /orderbook/m1 -> 500 boom");
+        return "levels";
+      });
+
+    const outcome = await Promise.allSettled([read(), read()]);
+    expect(calls).toBe(1);
+    expect(outcome[0]).toMatchObject({ status: "rejected" });
+    expect(outcome[1]).toMatchObject({ status: "rejected" });
+
+    // The rejection is not remembered, which is the difference between a retry and a cache.
+    expect(await read()).toBe("levels");
+    expect(calls).toBe(2);
+  });
+
+  test("a zero ttl never joins a call in flight, and never stores one", async () => {
+    const memo = createMemo({ limit: 10, maxAgeMs: 60_000 });
+    let calls = 0;
+    const poll = () =>
+      memo.load("jup:/orders/status/o1", 0, async () => {
+        calls += 1;
+        const mine = calls;
+        await sleep(10);
+        return mine;
+      });
+
+    const [first, second] = await Promise.all([poll(), poll()]);
+
+    expect(calls).toBe(2);
+    expect(first).toBe(1);
+    expect(second).toBe(2);
+    expect(memo.size).toBe(0);
+  });
+});
+
 describe("withDeadline", () => {
   test("a call that answers in time keeps its value", async () => {
     expect(await withDeadline(50, async () => "value", "jupiter GET /x")).toBe("value");

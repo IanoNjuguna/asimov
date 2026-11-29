@@ -82,11 +82,19 @@ export type Memo = {
   read: <T>(key: string, ttlMs: number) => T | undefined;
   /** Store one value. A ttl of zero stores nothing, because the caller wants every read fresh. */
   write: (key: string, ttlMs: number, value: unknown) => void;
+  /**
+   * The stored answer, or the one already on its way, or a fresh call.
+   *
+   * This is the entry point every read wants. Asking the memo only after a call resolves is what
+   * makes two callers pay for one answer: the key is empty while the first request is in flight,
+   * so the second queues a duplicate and waits the full gap for it.
+   */
+  load: <T>(key: string, ttlMs: number, run: () => Promise<T>) => Promise<T>;
   readonly size: number;
 };
 
 /**
- * A TTL cache with a ceiling.
+ * A TTL cache with a ceiling, and one request per key at a time.
  *
  * Keys carry ids that come from the venue and from wallets, so the set of keys never stops
  * growing; without the ceiling this map is a slow leak that only shows up in long uptime.
@@ -103,6 +111,9 @@ export function createMemo({
   now?: () => number;
 }): Memo {
   const entries = new Map<string, Entry>();
+  // Answers that have been asked for and not yet arrived. Bounded by concurrency, not by keys:
+  // an entry leaves as soon as its call settles, either way.
+  const inflight = new Map<string, Promise<unknown>>();
 
   function prune(at: number): void {
     if (entries.size < limit) return;
@@ -116,19 +127,50 @@ export function createMemo({
     }
   }
 
+  /** The entry this key can still be served from, if there is one. Expired ones leave on sight. */
+  function lookup(key: string, ttlMs: number): Entry | undefined {
+    if (ttlMs <= 0) return undefined;
+    const hit = entries.get(key);
+    if (!hit) return undefined;
+    if (now() - hit.at < ttlMs) return hit;
+    entries.delete(key);
+    return undefined;
+  }
+
+  function store(key: string, ttlMs: number, value: unknown): void {
+    if (ttlMs <= 0) return;
+    prune(now());
+    entries.set(key, { at: now(), value });
+  }
+
   return {
     read<T>(key: string, ttlMs: number): T | undefined {
-      if (ttlMs <= 0) return undefined;
-      const hit = entries.get(key);
-      if (!hit) return undefined;
-      if (now() - hit.at < ttlMs) return hit.value as T;
-      entries.delete(key);
-      return undefined;
+      return lookup(key, ttlMs)?.value as T | undefined;
     },
     write(key: string, ttlMs: number, value: unknown): void {
-      if (ttlMs <= 0) return;
-      prune(now());
-      entries.set(key, { at: now(), value });
+      store(key, ttlMs, value);
+    },
+    async load<T>(key: string, ttlMs: number, run: () => Promise<T>): Promise<T> {
+      // A caller that wants every read fresh is not asking to be joined to someone else's read.
+      if (ttlMs <= 0) return run();
+
+      const hit = lookup(key, ttlMs);
+      if (hit) return hit.value as T;
+
+      const pending = inflight.get(key);
+      if (pending) return pending as Promise<T>;
+
+      const call = run();
+      inflight.set(key, call);
+      try {
+        const value = await call;
+        store(key, ttlMs, value);
+        return value;
+      } finally {
+        // Deleted on failure too, so the next ask is a new attempt rather than the same
+        // rejection for as long as the process lives.
+        inflight.delete(key);
+      }
     },
     get size(): number {
       return entries.size;

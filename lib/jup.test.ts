@@ -54,6 +54,23 @@ describe("the venue client", () => {
     expect(sent).toHaveLength(1);
   });
 
+  test("two readers on one cold key make one request", async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return new Response(JSON.stringify({ marketId: "m7" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+
+    const [first, second] = await Promise.all([jup.getMarket("m7"), jup.getMarket("m7")]);
+
+    expect(calls).toBe(1);
+    expect(second).toEqual(first);
+  });
+
   test("the status a refusal carries is the one the router reads", async () => {
     answer({ error: "nope" }, 403);
 
