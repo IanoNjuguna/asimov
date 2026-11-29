@@ -102,6 +102,20 @@ body::after {
     line-height: 1;
   }
 
+  /* The dock's labels, one step down from `.label`: five cells share 296px at the narrowest phone,
+     and at the token's 10px "PORTFOLIO" is 64px wide, which leaves its neighbours 4px. A utility
+     class cannot win here, because this block is emitted after the generated ones; so the sizes
+     live beside the token rather than in the component. */
+  .label-dock {
+    font-size: 9px;
+  }
+
+  @media (max-width: 359px) {
+    .label-dock {
+      font-size: 8px;
+    }
+  }
+
   .tnum {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
