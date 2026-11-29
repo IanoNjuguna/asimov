@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { getReceipts, toReceipt, usdcMoved, type FullTransaction } from "@/lib/receipts";
 
 const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const JUPUSD = "JuprjznTrTSp2UFa3ZBUFgwdAmtZCq4MQCwysN55USD";
 const OTHER = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
 
 const realFetch = globalThis.fetch;
@@ -125,7 +126,26 @@ describe("toReceipt", () => {
       blockTime: 1_800_000_000,
       failed: false,
       usdcDelta: "2500000",
+      // The token table is present and JUPUSD is not in it, so the movement is a known zero.
+      jupusdDelta: "0",
     });
+  });
+
+  test("a sale that settles in JUPUSD still reads as money moved", () => {
+    // The shape of a real close: no USDC on either side of the transaction, 4.14 JUPUSD in.
+    const receipt = toReceipt(
+      tx({
+        meta: {
+          err: null,
+          preTokenBalances: [{ mint: JUPUSD, owner: OTHER, uiTokenAmount: { amount: "0" } }],
+          postTokenBalances: [{ mint: JUPUSD, owner: OTHER, uiTokenAmount: { amount: "4142530" } }],
+        },
+      }),
+      OTHER,
+    );
+
+    expect(receipt?.usdcDelta).toBe("0");
+    expect(receipt?.jupusdDelta).toBe("4142530");
   });
 
   test("a failed transaction keeps the node's own words", () => {

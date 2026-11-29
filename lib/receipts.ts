@@ -5,7 +5,7 @@
 // getTransactionsForAddress with transactionDetails "full", up to 100 transactions, newest first.
 //
 // Server only: the endpoint carries the key.
-import { USDC_MINT } from "@/lib/jup";
+import { JUPUSD_MINT, USDC_MINT } from "@/lib/jup";
 import { RpcError, rpcCall } from "@/lib/rpc";
 
 /** One line of history. Trimmed to the fields the portfolio reads, because the raw objects are huge. */
@@ -18,6 +18,13 @@ export type Receipt = {
   error?: string;
   /** USDC moved by this wallet, in micro units. null when the transaction carries no token table. */
   usdcDelta: string | null;
+  /**
+   * JUPUSD moved by this wallet, in micro units.
+   *
+   * The venue settles in this mint, not in the one the stake left as, so a sale or a claim shows
+   * nothing at all in `usdcDelta` and the history line reads as if no money moved.
+   */
+  jupusdDelta: string | null;
 };
 
 type TokenBalance = {
@@ -80,6 +87,7 @@ export function toReceipt(tx: FullTransaction, owner: string): Receipt | null {
   if (!signature) return null;
 
   const moved = usdcMoved(tx, owner);
+  const movedJupusd = tokenMoved(tx, owner, JUPUSD_MINT);
   const failed = Boolean(tx.meta?.err);
 
   return {
@@ -88,6 +96,7 @@ export function toReceipt(tx: FullTransaction, owner: string): Receipt | null {
     failed,
     ...(failed ? { error: describe(tx.meta?.err) } : {}),
     usdcDelta: moved === null ? null : moved.toString(),
+    jupusdDelta: movedJupusd === null ? null : movedJupusd.toString(),
   };
 }
 
@@ -156,6 +165,7 @@ async function fromPlainNode(owner: string): Promise<Receipt[]> {
         blockTime: batch[index].blockTime ?? null,
         failed: Boolean(batch[index].err),
         usdcDelta: null,
+        jupusdDelta: null,
       };
       receipts.push(receipt);
     });
