@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Row = {
   marketId: string;
@@ -37,6 +37,16 @@ const when = (seconds: number) => {
   const date = new Date(seconds * 1000);
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" }).toUpperCase();
 };
+
+/**
+ * Panta's thumbnails are full-size Cloudinary originals: one of them is 1.3 MB, which is a phone's
+ * data budget spent on a 40px tile. Cloudinary takes transform segments in the path, so the URL is
+ * rewritten to ask for a square at twice the tile's size, in whatever format the browser accepts.
+ */
+const thumb = (url: string) =>
+  url.includes("/upload/")
+    ? url.replace("/upload/", "/upload/w_160,h_160,c_fill,q_auto,f_auto/")
+    : url;
 
 /**
  * The other catalogue. Jupiter lists Polymarket and will never list a market made here, so
@@ -99,6 +109,25 @@ export function ExploreView() {
     };
   }, [load, tab]);
 
+  // Panta names markets on the detail endpoint, not the list one, so the first answer arrives with
+  // some rows unnamed. The proxy keeps filling those in and merges them on every read, so this asks
+  // again on a short interval until the page is fully named. Six tries, then it leaves the row with
+  // its category fallback rather than polling a catalogue forever.
+  const unnamed = rows.length > 0 && rows.some((row) => !row.title);
+  const attempts = useRef(0);
+  useEffect(() => {
+    if (!unnamed) return;
+    const timer = setInterval(() => {
+      if (attempts.current >= 6) {
+        clearInterval(timer);
+        return;
+      }
+      attempts.current += 1;
+      void load(null, tab);
+    }, 2_500);
+    return () => clearInterval(timer);
+  }, [unnamed, load, tab]);
+
   return (
     <div className="px-4 pt-4">
       <div className="flex items-center gap-1">
@@ -124,7 +153,7 @@ export function ExploreView() {
             {row.images?.[0] ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={row.images[0]}
+                src={thumb(row.images[0])}
                 alt=""
                 loading="lazy"
                 className="h-10 w-10 shrink-0 rounded-[4px] border border-line object-cover"
@@ -134,8 +163,8 @@ export function ExploreView() {
             )}
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] leading-snug text-ink">
-                {row.title || row.description || `${row.marketId.slice(0, 8)}…`}
+              <p className="line-clamp-2 text-[13px] leading-snug text-ink">
+                {row.title || row.description || `Untitled ${row.category} market`}
               </p>
               <p className="label mt-1 text-[9px] text-dim">
                 {row.category} · {row.resolved ? "resolved" : row.phase} ·{" "}
