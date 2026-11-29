@@ -110,50 +110,59 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
             </p>
           ) : (
             <ul className="mt-3 max-h-[52vh] overflow-y-auto overscroll-contain border-t border-line">
-              {current.fills.map((fill, i) => (
-                <li key={`${fill.marketId}-${fill.at}-${i}`}>
-                  <Link
-                    href={`/m/${fill.marketId}?side=${fill.side}&size=${fill.copyUsd}`}
-                    onClick={onClose}
-                    className="row-press flex items-center gap-3 border-b border-line py-2.5"
-                  >
-                    <span
-                      className={[
-                        "label flex h-7 w-11 shrink-0 items-center justify-center",
-                        fill.side === "yes"
-                          ? "rounded-md bg-ink text-canvas"
-                          : "rounded-md border border-line text-muted",
-                      ].join(" ")}
+              {current.fills.map((fill, i) => {
+                const capped = fill.fullUsd > fill.copyUsd + 0.5;
+                return (
+                  <li key={`${fill.marketId}-${fill.at}-${i}`}>
+                    {/* The whole row is still the target, because a thumb aims at a row. The Copy
+                        control is the visible half: a reader should not have to guess that a line
+                        of text opens a ticket. It is a span, not a nested link, so one tap has one
+                        destination. */}
+                    <Link
+                      href={`/m/${fill.marketId}?side=${fill.side}&size=${fill.copyUsd}`}
+                      onClick={onClose}
+                      aria-label={`Copy ${fill.title ?? fill.marketId} on the ${fill.side} side for ${dollars(fill.copyUsd)}`}
+                      className="row-press block border-b border-line py-2.5"
                     >
-                      {fill.side === "yes" ? "Yes" : "No"}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span
-                        className={[
-                          "block truncate text-[12px]",
-                          fill.title ? "text-ink" : "font-mono text-muted",
-                        ].join(" ")}
-                      >
-                        {fill.title ?? fill.marketId}
+                      <span className="flex items-center gap-3">
+                        <span
+                          className={[
+                            "label flex h-7 w-11 shrink-0 items-center justify-center",
+                            fill.side === "yes"
+                              ? "rounded-md bg-ink text-canvas"
+                              : "rounded-md border border-line text-muted",
+                          ].join(" ")}
+                        >
+                          {fill.side === "yes" ? "Yes" : "No"}
+                        </span>
+                        <span
+                          className={[
+                            "min-w-0 flex-1 truncate text-[12px]",
+                            fill.title ? "text-ink" : "font-mono text-muted",
+                          ].join(" ")}
+                        >
+                          {fill.title ?? fill.marketId}
+                        </span>
+                        <span className="btn btn-xs btn-secondary shrink-0 text-ink">Copy</span>
                       </span>
-                      <span className="mt-0.5 block truncate text-[10px] uppercase tracking-[0.08em] text-dim">
-                        {bought(fill.usdMicro) ? "bought" : "sold"} · {ago(Date.parse(fill.at) / 1000)}
-                        {fill.subtitle ? ` · ${fill.subtitle}` : ""}
+                      <span className="mt-1 flex items-baseline justify-between gap-3 pl-[3.5rem]">
+                        <span className="truncate text-[10px] uppercase tracking-[0.08em] text-dim">
+                          {bought(fill.usdMicro) ? "bought" : "sold"} · {ago(Date.parse(fill.at) / 1000)}
+                          {fill.subtitle ? ` · ${fill.subtitle}` : ""}
+                        </span>
+                        <span className="tnum shrink-0 font-mono text-[11px] text-ink">
+                          {dollars(fill.copyUsd)}
+                          {/* The ticket caps an order, so a larger position says what it is being cut
+                              from rather than calling the cap their size. */}
+                          {capped ? (
+                            <span className="text-dim"> of {dollars(fill.fullUsd)}</span>
+                          ) : null}
+                        </span>
                       </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="tnum block font-mono text-[13px] text-ink">
-                        {dollars(fill.copyUsd)}
-                      </span>
-                      {/* The ticket caps an order, so a position larger than the cap says what it
-                          is being cut from rather than calling the cap their size. */}
-                      <span className="label block text-[9px] text-dim">
-                        {fill.fullUsd > fill.copyUsd + 0.5 ? `of ${dollars(fill.fullUsd)}` : "to copy"}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </>
