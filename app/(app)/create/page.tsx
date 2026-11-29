@@ -1,14 +1,10 @@
+import { CreateMarket } from "@/components/CreateMarket";
+
 const STEPS: Array<[string, string, string]> = [
   ["01", "Quote", "Panta validates the question, reserves a session and returns the fee in USDC."],
-  ["02", "Build", "It returns an unsigned versioned transaction plus a blockhash. Sessions last five minutes."],
-  ["03", "Sign", "Your wallet signs and your RPC broadcasts. Panta never sends the transaction."],
+  ["02", "Build", "It returns an unsigned versioned transaction plus a blockhash. Sessions last five minutes, the blockhash about sixty seconds."],
+  ["03", "Sign", "Your wallet signs and our RPC broadcasts. Panta never sends the transaction."],
   ["04", "Register", "Panta verifies the on-chain create and writes the catalogue and oracle metadata."],
-];
-
-const FIELDS = [
-  { label: "Question", hint: "What resolves this market" },
-  { label: "Source", hint: "One URL or publication" },
-  { label: "Closes", hint: "Date and time" },
 ];
 
 export default function Create() {
@@ -21,36 +17,12 @@ export default function Create() {
       <div className="ticks mt-4 h-px w-full opacity-70" />
 
       <p className="mt-5 text-[13.5px] leading-relaxed text-muted">
-        Creation does not run through Jupiter. It runs through Panta, which quotes a fee in USDC,
-        builds an unsigned transaction and registers the market once your wallet has broadcast it.
-        Until a Panta key is in this deployment the controls below stay inert, on purpose.
+        Creation does not run through Jupiter. It runs through Panta, which quotes a fee in
+        USDC, builds an unsigned transaction and registers the market once your wallet has
+        broadcast it.
       </p>
 
-      <section className="mt-5 border border-line rounded-md">
-        <div className="plate flex items-center justify-between px-2 py-1.5">
-          <span className="label">Not wired</span>
-          <span className="label">panta ✳ usdc</span>
-        </div>
-
-        <div className="divide-y divide-line">
-          {FIELDS.map((f) => (
-            <label key={f.label} className="flex items-baseline gap-3 px-3 py-3">
-              <span className="label w-[64px] shrink-0 text-dim">{f.label}</span>
-              <input
-                disabled
-                placeholder={f.hint}
-                className="min-w-0 flex-1 bg-transparent text-[13px] text-dim placeholder:text-dim"
-              />
-            </label>
-          ))}
-        </div>
-
-        <div className="p-3">
-          <button type="button" disabled className="btn btn-secondary w-full text-dim">
-            Connect wallet to create
-          </button>
-        </div>
-      </section>
+      <CreateMarket />
 
       <section className="mt-6">
         <div className="plate flex items-center justify-between px-2 py-1.5">
@@ -70,14 +42,10 @@ export default function Create() {
         </dl>
       </section>
 
-      <p className="label mt-5 leading-[1.7] text-dim">
-        Fee 50 usdc ✳ 10 liquidity ✳ 40 platform
-        <br />
-        Read from on-chain config at quote time
-      </p>
-
       <p className="mt-4 text-[12px] leading-relaxed text-dim">
-        Trading stays blocked by the venue for United States and South Korea IP addresses.
+        Markets created here live in Panta&apos;s catalogue, not Jupiter&apos;s. Trading on
+        Jupiter markets stays blocked by the venue for United States and South Korea IP
+        addresses.
       </p>
     </div>
   );

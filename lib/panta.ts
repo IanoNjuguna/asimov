@@ -1,8 +1,7 @@
 // Panta: permissionless prediction markets on Solana. Jupiter aggregates Polymarket and will never
-// list a market we create here, so this is a different catalogue with a different shape.
-//
-// This file is the READ path only. Creating a market (quote, build, register) belongs with the form
-// that calls it, which is not on main yet; carrying those functions here would be code nothing runs.
+// list a market we create here, so this is a different catalogue with a different shape: read the
+// catalogue, and to create a market quote the USDC fee, build an unsigned transaction, sign it in
+// the wallet, broadcast on our RPC, then register the signature so Panta can verify on chain.
 //
 // The key is server-side and never reaches the browser. Every function here is called from a route
 // handler, never from a component.
@@ -31,7 +30,7 @@ export class PantaFailure extends Error {
   }
 }
 
-/** A build with no key cannot read the catalogue, and that is a state the screen has to name. */
+/** A build with no key cannot read or create anything, and that is a state a screen has to name. */
 export const isConfigured = (): boolean => Boolean(process.env.PANTA_API_KEY);
 
 function key(): string {
@@ -40,13 +39,23 @@ function key(): string {
   return value;
 }
 
-async function call<T>(path: string): Promise<T> {
-  const send = () => fetch(`${BASE}${path}`, { headers: { "X-Api-Key": key() }, cache: "no-store" });
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  const send = () =>
+    fetch(`${BASE}${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        "X-Api-Key": key(),
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
 
   let response = await send();
 
-  // Their limiter is per key and tight enough that a burst of page loads trips it. One pause and
-  // one retry turns that into a slow read instead of an empty screen.
+  // Their limiter is per key and tight enough that a burst of page loads trips it. One pause and one
+  // retry turns that into a slow read instead of an empty screen. Both the catalogue and a quote are
+  // safe to repeat: a quote simply opens a new session, and a register is idempotent per signature.
   if (response.status === 429) {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     response = await send();
@@ -65,6 +74,62 @@ async function call<T>(path: string): Promise<T> {
   }
   return parsed as T;
 }
+
+/* ----------------------------------------------------------------- creating a market */
+/* Quote, build, register. The transaction itself is signed by the wallet and broadcast on our    */
+/* own RPC, so nothing here ever holds a key that could move a user's money.                     */
+
+export type QuoteInput = {
+  wallet: string;
+  question: string;
+  resolutionRule: string;
+  sourcesOfTruth: string[];
+  category: string;
+  startTime: number;
+  endTime: number;
+  resolutionTime: number;
+  title: string;
+  description: string;
+  imageUrl: string;
+  region?: string;
+  marketType?: "standard";
+};
+
+export type QuoteResult = {
+  createId: string;
+  expectedEventPda: string;
+  paymentUsdc: string;
+  liquidityInjectionUsdc: string;
+  platformRevenueUsdc: string;
+  marketType: string;
+  expiresAt: string;
+  blockhashExpiryHintSec: number;
+};
+
+export type BuildResult = {
+  transaction: string;
+  blockhash: string;
+  lastValidBlockHeight: number;
+  fingerprint: string;
+  accounts?: Record<string, string>;
+};
+
+export type RegisterResult = {
+  event: string;
+  status: string;
+  imageUrls?: string[];
+};
+
+export const quoteMarket = (input: QuoteInput) =>
+  call<QuoteResult>("/markets/create/quote/", { ...input, marketType: input.marketType ?? "standard" });
+
+export const buildMarket = (createId: string) =>
+  call<BuildResult>("/markets/create/build/", { createId });
+
+export const registerMarket = (createId: string, signature: string) =>
+  call<RegisterResult>("/markets/register/", { createId, signature });
+
+/* -------------------------------------------------------------------- the catalogue */
 
 export type CatalogRow = {
   marketId: string;
@@ -113,3 +178,5 @@ export const listMarkets = async (options: {
   cache.set(key, { at: Date.now(), page });
   return page;
 };
+
+export { CATEGORIES, type Category } from "./markets";
