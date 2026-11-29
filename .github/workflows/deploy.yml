@@ -14,7 +14,10 @@ on:
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: true
+  # A merge must not cancel another merge's upload: a run killed mid-publish can leave the Worker
+  # half-updated, and the newer commit deploys anyway a minute later. Pull request runs are
+  # throwaway, so those cancel freely.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   deploy:
