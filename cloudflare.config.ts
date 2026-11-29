@@ -13,8 +13,9 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       // Backs the KV data adapter declared on vinext() in vite.config.ts.
-      // Namespace asimov-vinext-cache, id cc9298de29d445d9b4d87407139b1aea.
-      VINEXT_KV_CACHE: bindings.kv(),
+      // Pinned: cf provisions a namespace on first deploy, then tries to create
+      // it again on the next one and fails with "title already exists" (10014).
+      VINEXT_KV_CACHE: bindings.kv({ id: "afe58ff2a169476fbc98f7aa6b417c03" }),
     },
   }),
 });
