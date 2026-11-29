@@ -37,15 +37,25 @@ function key(): string {
 }
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
-    method: body === undefined ? "GET" : "POST",
-    headers: {
-      "X-Api-Key": key(),
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
+  const send = () =>
+    fetch(`${BASE}${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        "X-Api-Key": key(),
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+
+  let response = await send();
+
+  // Their limiter is per key and tight enough that a burst of page loads trips it. One
+  // pause and one retry turns that into a slow read instead of an empty screen.
+  if (response.status === 429) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    response = await send();
+  }
 
   const text = await response.text();
   const parsed = text ? (JSON.parse(text) as unknown) : {};
@@ -110,5 +120,52 @@ export const buildMarket = (createId: string) =>
 
 export const registerMarket = (createId: string, signature: string) =>
   call<RegisterResult>("/markets/register/", { createId, signature });
+
+export type CatalogRow = {
+  marketId: string;
+  category: string;
+  title: string;
+  description: string;
+  images: string[];
+  phase: "primary" | "secondary" | "resolved" | "cancelled";
+  marketType: string;
+  startTime: number;
+  endTime: number;
+  resolutionTime: number;
+  region: string;
+  resolved: boolean;
+  status: string;
+  volumeUsdc: string;
+  createdByPartner: boolean;
+};
+
+export type CatalogPage = { items: CatalogRow[]; nextCursor: string | null };
+
+// Panta rate-limits, and this screen is the first thing anyone opens. A minute of memory is
+// enough to keep double renders, tab switches and the odd refresh from spending the quota
+// they hand out.
+const CACHE_TTL_MS = 60_000;
+const cache = new Map<string, { at: number; page: CatalogPage }>();
+
+export const listMarkets = async (options: {
+  cursor?: string;
+  category?: string;
+  createdBy?: "me";
+  limit?: number;
+}): Promise<CatalogPage> => {
+  const query = new URLSearchParams();
+  if (options.cursor) query.set("cursor", options.cursor);
+  if (options.category) query.set("category", options.category);
+  if (options.createdBy) query.set("createdBy", options.createdBy);
+  query.set("limit", String(options.limit ?? 20));
+
+  const key = query.toString();
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.page;
+
+  const page = await call<CatalogPage>(`/markets/?${key}`);
+  cache.set(key, { at: Date.now(), page });
+  return page;
+};
 
 export { CATEGORIES, type Category } from "./markets";

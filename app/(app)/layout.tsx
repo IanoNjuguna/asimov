@@ -22,7 +22,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <WalletProvider>
         <CdpAutoConnect />
         <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col">
-          <main className="flex-1 pb-[calc(86px+env(safe-area-inset-bottom))]">{children}</main>
+          {/* The dock's middle tile is raised 20px above the bar, so the reserve is the bar
+              plus that tile, or the last row of every list hides under it. */}
+          <main className="flex-1 pb-[calc(106px+env(safe-area-inset-bottom))]">{children}</main>
           <Dock />
         </div>
       </WalletProvider>
