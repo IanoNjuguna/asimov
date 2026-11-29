@@ -1,7 +1,15 @@
 import { describe, expect, test, afterEach } from "bun:test";
 import { JUPUSD_MINT, USDC_MINT } from "@/lib/jup";
 import type { FullTransaction } from "@/lib/receipts";
-import { enrichPending, isStale, matchFill } from "@/lib/trades";
+import {
+  STALE_MS,
+  claimWindow,
+  ensureTradesFresh,
+  enrichPending,
+  isStale,
+  matchFill,
+  resetTradesGuard,
+} from "@/lib/trades";
 
 const WALLET = "4RUnKDDTF5zYVb6KgpR8Batmmffsd71BrfjnFn77D51P";
 const AT = 1795926205;
@@ -161,7 +169,7 @@ const pending = (trade_id: string, block_time: string) => ({
  * The board's three reads in one stub: the pending rows, the wallet's transactions, and the write.
  * Anything else (the venue's tape is not reached here) answers with nothing to do.
  */
-function board(rows: unknown[], transactions: FullTransaction[]) {
+function board(rows: unknown[], transactions: FullTransaction[], window: unknown[] = [{}]) {
   process.env.SUPABASE_URL = "https://example.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
 
@@ -169,6 +177,7 @@ function board(rows: unknown[], transactions: FullTransaction[]) {
     const url = String(input);
     const method = init?.method ?? "GET";
     requests.push({ url, method });
+    if (url.includes("/rest/v1/refresh_window")) return json(window);
     if (url.includes("/rest/v1/trades") && method === "PATCH") {
       return Promise.resolve(new Response(null, { status: 204 }));
     }
@@ -180,6 +189,7 @@ function board(rows: unknown[], transactions: FullTransaction[]) {
 afterEach(() => {
   globalThis.fetch = realFetch;
   requests = [];
+  resetTradesGuard();
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 });
@@ -207,5 +217,71 @@ describe("enrichPending", () => {
     await enrichPending();
 
     expect(requests.filter((r) => r.method === "PATCH")).toHaveLength(1);
+  });
+});
+
+/* ------------------------------------------------------------------ the shared window */
+
+const NOW = 1_796_000_000_000;
+const VENUE = "https://example.supabase.co";
+
+const venueCalls = () => requests.filter((r) => !r.url.startsWith(VENUE));
+
+describe("claimWindow", () => {
+  test("the claim is one update whose condition is the window itself", async () => {
+    board([], []);
+    expect(await claimWindow(NOW)).toBe(true);
+
+    const [claim] = requests;
+    expect(claim.method).toBe("PATCH");
+    expect(claim.url).toContain("/rest/v1/refresh_window?id=eq.trades");
+    expect(claim.url).toContain(`last_attempt=lt.${encodeURIComponent(new Date(NOW - STALE_MS).toISOString())}`);
+  });
+
+  test("an empty answer is another instance holding the window", async () => {
+    board([], [], []);
+    expect(await claimWindow(NOW)).toBe(false);
+  });
+
+  test("a build with no database has only the memory window, so it goes", async () => {
+    expect(await claimWindow(NOW)).toBe(true);
+    expect(requests).toHaveLength(0);
+  });
+
+  test("a database that answers something else means cannot tell, which also goes", async () => {
+    board([], [], []);
+    globalThis.fetch = (() => Promise.resolve(new Response("nope", { status: 500 }))) as unknown as typeof fetch;
+    expect(await claimWindow(NOW)).toBe(true);
+  });
+});
+
+describe("ensureTradesFresh", () => {
+  // A refresh always reads the pending rows, and that read is never memoised, so it is the honest
+  // signal that the venue was polled. The tape call is not: `getTape` caches, and a second test in
+  // one file would otherwise read as "did not poll" while a refresh ran.
+  const refreshed = () => requests.some((r) => r.url.includes("/rest/v1/trades"));
+
+  test("the instance that wins the window polls, and one that loses it does not", async () => {
+    board([], [], [{}]);
+    await ensureTradesFresh(NOW);
+    expect(refreshed()).toBe(true);
+
+    requests = [];
+    // A cold isolate: its own memory window is empty, and the database is the only thing that knows
+    // another instance polled a second ago. That is the case the claim exists for.
+    resetTradesGuard();
+    board([], [], []);
+    await ensureTradesFresh(NOW);
+    expect(refreshed()).toBe(false);
+    expect(venueCalls()).toHaveLength(0);
+  });
+
+  test("a second reader inside the window does not even ask the database", async () => {
+    board([], [], [{}]);
+    await ensureTradesFresh(NOW);
+    const asked = requests.length;
+
+    await ensureTradesFresh(NOW + 1_000);
+    expect(requests).toHaveLength(asked);
   });
 });
