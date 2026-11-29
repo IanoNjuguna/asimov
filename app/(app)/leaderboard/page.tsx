@@ -58,13 +58,15 @@ export default async function Leaderboard() {
                 ? "The board is not connected"
                 : "The board could not be read"}
           </p>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-            {board.kind === "ready"
-              ? "Every ranked trade is read from Solana. No market this build can see has been traded yet."
-              : board.kind === "unconfigured"
+          {/* An empty board says only that. The line that used to sit here explained the ranking
+              and then said no market had been traded, which is the absence explaining itself. */}
+          {board.kind === "ready" ? null : (
+            <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+              {board.kind === "unconfigured"
                 ? "This build has no project configured, so there is nothing to rank. The numbers come back the moment it does."
                 : board.note}
-          </p>
+            </p>
+          )}
         </div>
       )}
     </div>
