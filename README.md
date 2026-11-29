@@ -43,6 +43,29 @@ Sign-in is one card with two doors: a wallet that already exists on your device,
 creates an embedded Solana wallet for you. Both end in the same place, because the embedded one
 registers on the Wallet Standard like Phantom does.
 
+## Screens
+
+<a href="https://asimov.company"><img src="docs/screenshots/landing.webp" alt="The landing: Trade headlines, with Install app and Browse" width="100%"></a>
+
+**Trade headlines.** Two doors, one card: a wallet you already have, or an email that makes one.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/feed.webp" alt="The feed, filtered by category" width="100%"><br><sub>Feed, in the venue's trending order</sub></td>
+    <td width="33%"><img src="docs/screenshots/market.webp" alt="A market: price, spread, chart, and the two sides" width="100%"><br><sub>Market: spread, depth, payout before you sign</sub></td>
+    <td width="33%"><img src="docs/screenshots/portfolio.webp" alt="The portfolio: cost, value, P&L and eleven open positions" width="100%"><br><sub>Portfolio: cost, value, P&L, and the way out</sub></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/board.webp" alt="The board: wallets ranked by volume or profit" width="100%"><br><sub>Board, ranked by volume or by profit</sub></td>
+    <td width="33%"><img src="docs/screenshots/copy-sheet.webp" alt="A wallet's fills, each with a Copy control" width="100%"><br><sub>A wallet's fills, and Copy at today's price</sub></td>
+    <td width="33%"></td>
+  </tr>
+</table>
+
+<img src="docs/screenshots/explore.webp" alt="Explore: the other catalogue, with New market" width="100%">
+
+**Explore** is the second catalogue: markets created here on Panta, with `New market` in reach.
+
 ## Run it
 
 ```bash
