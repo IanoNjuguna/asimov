@@ -184,7 +184,7 @@ export function CdpSignIn({
                   key={i}
                   className={`grid h-12 select-none place-items-center border font-mono text-[17px] text-ink ${
                     otp[i] ? "bg-raised" : ""
-                  } ${active ? "border-signal" : "border-line"}`}
+                  } ${active ? "border-cta" : "border-line"}`}
                 >
                   {otp[i] ?? ""}
                 </div>
@@ -244,10 +244,10 @@ export function CdpSignIn({
         autoComplete="email"
         inputMode="email"
         placeholder="name@example.com"
-        className="mt-2 h-11 w-full rounded-[4px] border border-line bg-canvas px-3 text-[14px] text-ink outline-none placeholder:text-dim focus:border-signal"
+        className="mt-2 h-11 w-full rounded-[4px] border border-line bg-canvas px-3 text-[14px] text-ink outline-none placeholder:text-dim focus:border-cta"
       />
 
-      <button type="submit" disabled={busy} className="btn btn-primary mt-4 w-full">
+      <button type="submit" disabled={busy} className="btn btn-cta mt-4 w-full">
         {busy ? "Sending" : "Continue"}
       </button>
 
