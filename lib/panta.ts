@@ -6,6 +6,9 @@
 // The key is server-side and never reaches the browser. Every function here is called from a route
 // handler, never from a component.
 
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+
 const BASE = "https://live-api.panta.market/api/v1";
 
 /** Panta answers in base units. USDC has six decimals. */
@@ -156,6 +159,100 @@ export type CatalogPage = { items: CatalogRow[]; nextCursor: string | null };
 const CACHE_TTL_MS = 60_000;
 const cache = new Map<string, { at: number; page: CatalogPage }>();
 
+// Panta's list endpoint answers every row with `title: ""`. The wording only exists on the detail
+// endpoint, one market at a time, and each of those answers in about two and a half seconds. Twenty
+// rows would otherwise render as twenty base58 addresses, and making a reader wait six seconds for
+// a catalogue is not a trade worth making.
+//
+// So names are never awaited. A list response goes out the moment Panta answers, carrying whatever
+// titles are already known, and every unnamed row kicks a lookup that fills the cache behind the
+// reader's back. The screen asks once more a couple of seconds later and the names are simply there.
+const TITLE_TTL_MS = 10 * 60_000;
+const titles = new Map<string, { at: number; title: string }>();
+
+// A dev server restarts constantly and a deployment restarts on every push, so paying for the same
+// twenty lookups each time is waste the reader feels. The file is a cache, never a source of truth,
+// and a miss or a corrupt read is silent.
+const TITLE_FILE = path.join(process.cwd(), ".cache", "panta-titles.json");
+let loadedFromDisk = false;
+
+const loadTitles = async () => {
+  if (loadedFromDisk) return;
+  loadedFromDisk = true;
+  try {
+    const stored = JSON.parse(await readFile(TITLE_FILE, "utf8")) as Record<
+      string,
+      { at: number; title: string }
+    >;
+    for (const [id, entry] of Object.entries(stored)) {
+      if (Date.now() - entry.at < TITLE_TTL_MS) titles.set(id, entry);
+    }
+  } catch {
+    // No file yet, or it is not JSON any more. Either way there is nothing to recover.
+  }
+};
+
+const saveTitles = async () => {
+  try {
+    const flat: Record<string, { at: number; title: string }> = {};
+    for (const [id, entry] of titles) flat[id] = entry;
+    await writeFile(TITLE_FILE, JSON.stringify(flat), "utf8");
+  } catch {
+    // A cache that cannot be written is still a cache in memory.
+  }
+};
+
+const titleFor = async (marketId: string): Promise<string> => {
+  const hit = titles.get(marketId);
+  if (hit && Date.now() - hit.at < TITLE_TTL_MS) return hit.title;
+  try {
+    const detail = await call<{ title?: string }>(`/markets/${marketId}/`);
+    const title = detail.title?.trim() ?? "";
+    titles.set(marketId, { at: Date.now(), title });
+    void saveTitles();
+    return title;
+  } catch {
+    // A missing title is not a reason to hide the row: the screen falls back to the category.
+    return hit?.title ?? "";
+  }
+};
+
+// Fills the cache behind the reader's back. Eight at a time: enough that twenty rows resolve in
+// about three rounds, few enough not to look like a scrape to an API that already rate-limits.
+const warming = new Set<string>();
+
+const warm = (ids: string[]) => {
+  const queue = ids.filter((id) => !warming.has(id));
+  if (!queue.length) return;
+  for (const id of queue) warming.add(id);
+
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < queue.length) {
+      const id = queue[cursor++]!;
+      await titleFor(id);
+      warming.delete(id);
+    }
+  };
+  void Promise.all(Array.from({ length: Math.min(8, queue.length) }, worker)).catch(() => undefined);
+};
+
+const withKnownTitles = async (items: CatalogRow[]): Promise<CatalogRow[]> => {
+  await loadTitles();
+  const unnamed: string[] = [];
+
+  const named = items.map((row) => {
+    if (row.title) return row;
+    const hit = titles.get(row.marketId);
+    if (hit && Date.now() - hit.at < TITLE_TTL_MS) return { ...row, title: hit.title };
+    unnamed.push(row.marketId);
+    return row;
+  });
+
+  if (unnamed.length) warm(unnamed);
+  return named;
+};
+
 export const listMarkets = async (options: {
   cursor?: string;
   category?: string;
@@ -172,11 +269,17 @@ export const listMarkets = async (options: {
 
   const key = query.toString();
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.page;
+
+  // A cached page still goes through the title merge on the way out: the raw page is what is stored,
+  // the names are merged on every read, so a lookup that landed a second ago shows up on the next
+  // poll without spending another list request.
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
+    return { ...hit.page, items: await withKnownTitles(hit.page.items) };
+  }
 
   const page = await call<CatalogPage>(`/markets/?${key}`);
   cache.set(key, { at: Date.now(), page });
-  return page;
+  return { ...page, items: await withKnownTitles(page.items) };
 };
 
 export { CATEGORIES, type Category } from "./markets";
