@@ -25,7 +25,13 @@ const RESEND_SECONDS = 60;
  * goes in the moment the sixth digit lands: an OTP screen with a button under it asks
  * the reader to confirm a code the app already has.
  */
-export function CdpSignIn({ onDone }: { onDone?: () => void }) {
+export function CdpSignIn({
+  onDone,
+  onStep,
+}: {
+  onDone?: () => void;
+  onStep?: (step: "email" | "code" | "in") => void;
+}) {
   const { currentUser } = useCurrentUser();
   const { solanaAccounts } = useSolanaAccounts();
   const { signInWithEmail } = useSignInWithEmail();
@@ -43,6 +49,13 @@ export function CdpSignIn({ onDone }: { onDone?: () => void }) {
 
   const address = solanaAccounts?.[0]?.address ?? null;
   const inTheRoom = arrived || Boolean(currentUser && address);
+
+  // The card says which question it is asking, so the panel below can take the wallet
+  // list away while a code is being typed. Two doors at the first step, one door after.
+  const stage = inTheRoom ? "in" : flowId ? "code" : "email";
+  useEffect(() => {
+    onStep?.(stage);
+  }, [onStep, stage]);
 
   // One second at a time; the last tick turns the countdown into a button.
   useEffect(() => {
