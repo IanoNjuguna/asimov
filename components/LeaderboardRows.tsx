@@ -68,7 +68,8 @@ export function LeaderboardRows({ rows, mode = "volume" }: { rows: Row[]; mode?:
                       mode === "profit" && up < 0 ? "text-muted" : "text-ink",
                     ].join(" ")}
                   >
-                    {mode === "profit" && up > 0 ? "+" : ""}
+                    {/* "<$1" already reads as a bound, so it takes no plus sign in front of it. */}
+                    {mode === "profit" && up > 0 && main.startsWith("$") ? "+" : ""}
                     {main}
                   </span>
                   <span className="tnum block text-[10px] text-dim">{sub}</span>

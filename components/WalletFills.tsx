@@ -125,12 +125,12 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
                       className="row-press block border-b border-line py-2.5"
                     >
                       <span className="flex items-center gap-3">
+                        {/* The side is a label, not a control: it stopped wearing the solid plate the
+                            moment the Copy control on the right became the thing to press. */}
                         <span
                           className={[
-                            "label flex h-7 w-11 shrink-0 items-center justify-center",
-                            fill.side === "yes"
-                              ? "rounded-md bg-ink text-canvas"
-                              : "rounded-md border border-line text-muted",
+                            "label flex h-7 w-11 shrink-0 items-center justify-center rounded-md border border-line",
+                            fill.side === "yes" ? "text-ink" : "text-muted",
                           ].join(" ")}
                         >
                           {fill.side === "yes" ? "Yes" : "No"}
@@ -143,7 +143,7 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
                         >
                           {fill.title ?? fill.marketId}
                         </span>
-                        <span className="btn btn-xs btn-secondary shrink-0 text-ink">Copy</span>
+                        <span className="btn btn-xs btn-signal shrink-0">Copy</span>
                       </span>
                       <span className="mt-1 flex items-baseline justify-between gap-3 pl-[3.5rem]">
                         <span className="truncate text-[10px] uppercase tracking-[0.08em] text-dim">
