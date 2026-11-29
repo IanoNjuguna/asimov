@@ -1,0 +1,25 @@
+// Cloudflare Worker config for the Next app, via the OpenNext adapter.
+//
+// The Worker is the app itself: `.open-next/worker.js` is what the adapter builds, and the static
+// assets beside it are served from the same Worker.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "asimov",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-05-01",
+  // Next needs Node built-ins in the Worker runtime. Without this the build succeeds and the
+  // first request dies on a module that was never polyfilled.
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true
+  },
+  // The app reads these at request time, server side. They are set with `wrangler secret put`,
+  // never committed, and never prefixed NEXT_PUBLIC_.
+  "vars": {
+    "NEXT_PUBLIC_ALLOW_TRADING": "false"
+  }
+}

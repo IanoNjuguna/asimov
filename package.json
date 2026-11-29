@@ -12,7 +12,10 @@
     "verify": "bun test && bun run typecheck && bun run lint && bun run build",
     "icons": "bun run scripts/icons.ts",
     "icons:check": "bun run scripts/icons.ts --check",
-    "alchemy:check": "bun run scripts/alchemy.ts"
+    "alchemy:check": "bun run scripts/alchemy.ts",
+    "build:worker": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@wallet-standard/app": "^1.1.1",
@@ -22,6 +25,7 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.19",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/bun": "^1.4.5",
     "@types/node": "^20",
@@ -32,7 +36,8 @@
     "sharp": "^0.34.0",
     "supabase": "^3.4.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "4.169.0"
   },
   "packageManager": "bun@1.3.14"
 }
