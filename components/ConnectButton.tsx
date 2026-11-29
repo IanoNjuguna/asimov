@@ -3,6 +3,7 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { useWallet } from "@/lib/wallet";
 import { useCdpReady } from "@/lib/cdp-status";
+import { SignInModal } from "./SignInModal";
 
 // Same reasoning as CdpGate: the sign-in hooks are a real payload, so they are fetched
 // in an effect when the row is opened, never in the initial bundle, and never during a
@@ -85,22 +86,18 @@ export function ConnectButton({ label = "Sign in" }: { label?: string }) {
         <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-line bg-raised p-1 shadow-xl">
           {emailLoginOn ? (
             <>
+              {/* The email flow leaves the list rather than unfolding inside it: it is a
+                  card with two questions in it, not a fifth row of a menu. */}
               <button
                 type="button"
-                onClick={() => setEmailOpen((v) => !v)}
-                aria-expanded={emailOpen}
-                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13px] text-ink hover:bg-surface"
+                onClick={() => {
+                  setOpen(false);
+                  setEmailOpen(true);
+                }}
+                className="flex w-full items-center justify-between px-2.5 py-2 text-left text-[13px] text-ink hover:bg-surface"
               >
                 Continue with email
-                <span aria-hidden className="text-dim">{emailOpen ? "–" : "+"}</span>
               </button>
-              {emailOpen ? (
-                SignIn ? (
-                  <SignIn onDone={() => setOpen(false)} />
-                ) : (
-                  <p className="px-2.5 py-2 text-[11px] text-dim">Loading.</p>
-                )
-              ) : null}
               <div className="my-1 h-px bg-line" />
             </>
           ) : null}
@@ -131,6 +128,14 @@ export function ConnectButton({ label = "Sign in" }: { label?: string }) {
           {error ? <p className="px-2.5 py-2 text-[11px] text-no">{error}</p> : null}
         </div>
       ) : null}
+
+      <SignInModal open={emailOpen} onClose={() => setEmailOpen(false)} labelledBy="signin-title">
+        {SignIn ? (
+          <SignIn onDone={() => setEmailOpen(false)} />
+        ) : (
+          <p className="py-6 text-center text-[11px] text-dim">Loading.</p>
+        )}
+      </SignInModal>
     </div>
   );
 }
