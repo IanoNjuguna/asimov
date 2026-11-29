@@ -196,7 +196,7 @@ export function matchFill(
 }
 
 /** Second stage: name the transaction on rows the tape already wrote. */
-async function enrichPending(): Promise<void> {
+export async function enrichPending(): Promise<void> {
   const config = env();
   if (!config) return;
 
@@ -228,7 +228,19 @@ async function enrichPending(): Promise<void> {
       const match = matchFill({ usdMicro: row.usd_delta, at }, transactions, wallet);
       if (!match || claimed.has(match.signature)) continue;
 
-      const query = `/rest/v1/trades?trade_id=eq.${encodeURIComponent(row.trade_id)}&wallet=eq.${encodeURIComponent(wallet)}`;
+      // The row is keyed on (trade_id, block_time), because a keeper can fill one order in parts and
+      // each part is its own row. So the filter has to name the whole key: trade_id alone would
+      // sweep up the other parts, set one signature on all of them, and answer a conflict every
+      // time, which would leave every split order permanently unnamed.
+      //
+      // signature=is.null is the second half of the same thought: another pass may have named this
+      // row between the read above and this write, and a claim is not worth overwriting.
+      const query =
+        `/rest/v1/trades?trade_id=eq.${encodeURIComponent(row.trade_id)}` +
+        `&block_time=eq.${encodeURIComponent(row.block_time)}` +
+        `&wallet=eq.${encodeURIComponent(wallet)}` +
+        `&signature=is.null`;
+
       const res = await fetch(`${config.url}${query}`, {
         method: "PATCH",
         headers: {
