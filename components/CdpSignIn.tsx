@@ -6,16 +6,24 @@ import {
   useSolanaAccounts,
   useVerifyEmailOTP,
 } from "@coinbase/cdp-hooks";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft } from "./icons/ArrowLeft";
+import { Check } from "./icons/Check";
+import { Envelope } from "./icons/Envelope";
 
 const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`;
 
+const RESEND_SECONDS = 60;
+
 /**
- * Email login, in our own chrome. Three states: ask for the address, ask for the six
- * digits, then show the wallet that now exists. No vendor footer, no modal of theirs.
+ * Email login, in our own chrome: one card, two questions, then the wallet that now
+ * exists. No vendor modal, no footer, and no third step asking the reader to pick the
+ * wallet they just made. `CdpAutoConnect` connects it as soon as it registers.
  *
- * The wallet this creates is not connected here. It registers on the Wallet Standard,
- * so `lib/wallet.tsx` lists it and the reader picks it like any other wallet.
+ * The six boxes are drawn from one real input sitting over them, so paste, the
+ * keyboard's one-time-code suggestion and the numeric keypad all work, and the code
+ * goes in the moment the sixth digit lands: an OTP screen with a button under it asks
+ * the reader to confirm a code the app already has.
  */
 export function CdpSignIn({ onDone }: { onDone?: () => void }) {
   const { currentUser } = useCurrentUser();
@@ -28,94 +36,213 @@ export function CdpSignIn({ onDone }: { onDone?: () => void }) {
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [arrived, setArrived] = useState(false);
+  const [left, setLeft] = useState(0);
+  const emailField = useRef<HTMLInputElement>(null);
+  const codeField = useRef<HTMLInputElement>(null);
 
   const address = solanaAccounts?.[0]?.address ?? null;
+  const inTheRoom = arrived || Boolean(currentUser && address);
 
-  async function send(e: React.FormEvent) {
-    e.preventDefault();
+  // One second at a time; the last tick turns the countdown into a button.
+  useEffect(() => {
+    if (left === 0) return;
+    const id = setTimeout(() => setLeft((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [left]);
+
+  useEffect(() => {
+    if (flowId) codeField.current?.focus();
+    else emailField.current?.focus();
+  }, [flowId]);
+
+  // A verified card is a receipt, not a destination: it holds long enough to be read,
+  // then gets out of the way of the thing the reader signed in to do.
+  useEffect(() => {
+    if (!arrived || !onDone) return;
+    const id = setTimeout(onDone, 1400);
+    return () => clearTimeout(id);
+  }, [arrived, onDone]);
+
+  async function send() {
+    if (busy) return;
+    if (!email.includes("@")) {
+      setError("Enter an email address.");
+      emailField.current?.focus();
+      return;
+    }
     setError(null);
     setBusy(true);
     try {
       const result = await signInWithEmail({ email: email.trim() });
       setFlowId(result.flowId);
+      setOtp("");
+      setLeft(RESEND_SECONDS);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send the code.");
+      // The vendor's own copy for a blocked request is "Network Error", which names the
+      // transport rather than the fix. Anything it says about the address itself is
+      // worth passing through, because only it knows what it refused.
+      const said = err instanceof Error ? err.message : "";
+      setError(
+        /network|failed to fetch/i.test(said)
+          ? "Could not reach the sign-in service. Check the connection and try again."
+          : said || "Could not send the code. Try again.",
+      );
     } finally {
       setBusy(false);
     }
   }
 
-  async function verify(e: React.FormEvent) {
-    e.preventDefault();
+  async function verify(code: string) {
     setError(null);
     setBusy(true);
     try {
-      await verifyEmailOTP({ flowId, otp: otp.trim() });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "That code was not accepted.");
+      await verifyEmailOTP({ flowId, otp: code });
+      setArrived(true);
+    } catch {
+      // The vendor's message is about its own flow. What the reader needs is the fix.
+      setOtp("");
+      codeField.current?.focus();
+      setError("That code was not accepted. Check the digits, or send a new one.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (currentUser && address) {
+  function typeCode(raw: string) {
+    const next = raw.replace(/\D/g, "").slice(0, 6);
+    setOtp(next);
+    if (next.length === 6 && !busy) void verify(next);
+  }
+
+  if (inTheRoom) {
     return (
-      <div className="space-y-2 px-2.5 py-2">
-        <p className="label text-dim">Email wallet</p>
-        <p className="font-mono text-[13px] text-ink">{short(address)}</p>
-        <p className="text-[11px] leading-relaxed text-muted">
-          Now in your wallet list. Pick it above to trade from it.
-        </p>
-        {onDone ? (
-          <button type="button" onClick={onDone} className="btn btn-xs btn-secondary w-full">
-            Done
-          </button>
-        ) : null}
+      <div className="py-3 text-center">
+        <div className="mx-auto grid h-12 w-12 place-items-center bg-raised text-yes">
+          <Check className="h-6 w-6" />
+        </div>
+        <p className="mt-3.5 text-[15px] font-medium text-ink">You are in</p>
+        {address ? <p className="mt-1 font-mono text-[11px] text-muted">{short(address)}</p> : null}
+        {arrived ? null : (
+          <div className="mt-4 flex justify-center">
+            <button type="button" onClick={onDone} className="btn btn-sm btn-secondary">
+              Done
+            </button>
+          </div>
+        )}
       </div>
     );
   }
 
   if (flowId) {
     return (
-      <form onSubmit={verify} className="space-y-2 px-2.5 py-2">
-        <p className="text-[12px] leading-relaxed text-muted">
-          Six digits sent to {email}. They expire in ten minutes.
-        </p>
-        <input
-          value={otp}
-          onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          aria-label="Six digit code"
-          placeholder="000000"
-          className="w-full rounded-md border border-line bg-canvas px-2.5 py-2 font-mono text-[16px] tracking-[0.3em] text-ink outline-none focus:border-signal"
-        />
-        <button type="submit" disabled={busy || otp.length !== 6} className="btn btn-sm btn-primary w-full">
-          {busy ? "Checking" : "Verify"}
+      <form
+        className="relative"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (otp.length === 6) void verify(otp);
+        }}
+      >
+        <button
+          type="button"
+          aria-label="Back to the email step"
+          onClick={() => {
+            setFlowId("");
+            setOtp("");
+            setError(null);
+          }}
+          className="btn btn-quiet btn-icon btn-xs absolute -left-2 -top-4 text-muted"
+        >
+          <ArrowLeft className="h-4 w-4" />
         </button>
-        {error ? <p className="text-[11px] leading-relaxed text-no">{error}</p> : null}
+
+        <div className="mx-auto grid h-11 w-11 place-items-center bg-raised text-muted">
+          <Envelope className="h-5 w-5" />
+        </div>
+        <p className="mt-3 text-center text-[13px] leading-relaxed text-muted">Six digits, sent to</p>
+        <p className="mt-0.5 truncate text-center text-[13px] font-medium text-ink">{email}</p>
+
+        <div className="relative mt-5">
+          <div className="grid grid-cols-6 gap-1.5" aria-hidden>
+            {Array.from({ length: 6 }, (_, i) => {
+              const active = i === Math.min(otp.length, 5);
+              return (
+                <div
+                  key={i}
+                  className={`grid h-12 select-none place-items-center border font-mono text-[17px] text-ink ${
+                    otp[i] ? "bg-raised" : ""
+                  } ${active ? "border-signal" : "border-line"}`}
+                >
+                  {otp[i] ?? ""}
+                </div>
+              );
+            })}
+          </div>
+          <input
+            ref={codeField}
+            value={otp}
+            onChange={(event) => typeCode(event.target.value)}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            aria-label="Six digit code"
+            className="absolute inset-0 h-full w-full bg-transparent text-transparent caret-transparent outline-none"
+          />
+        </div>
+
+        {error ? (
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-no">{error}</p>
+        ) : busy ? (
+          <p className="mt-3 text-center text-[11px] text-dim">Checking</p>
+        ) : null}
+
+        <div className="mt-4 flex h-8 items-center justify-center">
+          {left > 0 ? (
+            <p className="text-[11px] text-dim">Resend code in {left}s</p>
+          ) : (
+            <button type="button" onClick={() => void send()} className="btn btn-quiet btn-xs text-muted">
+              Resend code
+            </button>
+          )}
+        </div>
       </form>
     );
   }
 
   return (
-    <form onSubmit={send} className="space-y-2 px-2.5 py-2">
-      <p className="text-[12px] leading-relaxed text-muted">
-        No wallet? One is created for your email, and you can export it later.
-      </p>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send();
+      }}
+    >
+      <h2 id="signin-title" className="text-center text-[17px] font-semibold tracking-tight text-ink">
+        Sign in
+      </h2>
+
+      <label htmlFor="signin-email" className="label mt-6 block text-dim">
+        Email address
+      </label>
       <input
+        id="signin-email"
+        ref={emailField}
         type="email"
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        aria-label="Email address"
-        placeholder="you@example.com"
+        onChange={(event) => setEmail(event.target.value)}
         autoComplete="email"
-        className="w-full rounded-md border border-line bg-canvas px-2.5 py-2 text-[13px] text-ink outline-none focus:border-signal"
+        inputMode="email"
+        placeholder="name@example.com"
+        className="mt-2 h-11 w-full rounded-[4px] border border-line bg-canvas px-3 text-[14px] text-ink outline-none placeholder:text-dim focus:border-signal"
       />
-      <button type="submit" disabled={busy || !email.includes("@")} className="btn btn-sm btn-primary w-full">
-        {busy ? "Sending" : "Send code"}
+
+      <button type="submit" disabled={busy} className="btn btn-primary mt-4 w-full">
+        {busy ? "Sending" : "Continue"}
       </button>
-      {error ? <p className="text-[11px] leading-relaxed text-no">{error}</p> : null}
+
+      {error ? <p className="mt-3 text-center text-[11px] leading-relaxed text-no">{error}</p> : null}
+
+      <p className="mt-4 text-center text-[11px] leading-relaxed text-dim">
+        A wallet is created for this email.
+      </p>
     </form>
   );
 }
