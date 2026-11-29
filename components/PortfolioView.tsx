@@ -482,14 +482,15 @@ export function PortfolioView() {
               {history.items.map((receipt) => {
                 const usdc = receipt.usdcDelta === null ? null : Number(receipt.usdcDelta);
                 const jupusd = receipt.jupusdDelta === null ? null : Number(receipt.jupusdDelta);
-                // A stake leaves as USDC and a sale comes back as JUPUSD, so the row names the
-                // mint that moved rather than the one the reader is expecting.
-                const moved =
-                  jupusd !== null && jupusd !== 0
-                    ? { micro: jupusd, mint: "JUPUSD" }
-                    : usdc !== null && usdc !== 0
-                      ? { micro: usdc, mint: "USDC" }
-                      : null;
+                // Both mints can move in one transaction: creating an order sends 5.00 USDC and
+                // returns 0.005 JUPUSD of change. The row names the movement that is worth reading,
+                // which is the larger of the two, and the mint it happened in.
+                const moved = [
+                  usdc === null ? null : { micro: usdc, mint: "USDC" },
+                  jupusd === null ? null : { micro: jupusd, mint: "JUPUSD" },
+                ]
+                  .filter((entry): entry is { micro: number; mint: string } => entry !== null && entry.micro !== 0)
+                  .sort((a, b) => Math.abs(b.micro) - Math.abs(a.micro))[0] ?? null;
                 return (
                   <li key={receipt.signature} className="px-3 py-2">
                     <div className="flex items-baseline justify-between gap-3">
