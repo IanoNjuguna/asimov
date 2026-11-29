@@ -48,7 +48,16 @@ export function Dock() {
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40">
       <div className="mx-auto w-full max-w-[520px] px-3 pb-[calc(10px+env(safe-area-inset-bottom))]">
-        <div className="pointer-events-auto flex items-stretch border border-line rounded-md bg-surface/95 backdrop-blur">
+        {/* Translucent, and no border. The fill plus a hairline plus a blur was three devices doing
+            one job: separation. At 84% of the raised surface the feed reads through and the blur
+            does the rest, which is what makes a bar at the bottom of the page look like it is
+            floating over it rather than sitting on it. The border went with it: two edges saying
+            the same thing made the light printing a cream plate with a drawn outline around a
+            cream page.
+            Raised, not surface: surface/84 on the dark page is a 1.5% step, which measured as a
+            bar with no edge at all, and 12px of blur rather than 8 because the row text under the
+            bar was still legible through the fill. */}
+        <div className="pointer-events-auto flex items-stretch rounded-md bg-raised/84 backdrop-blur-md">
           {SLOTS.map(({ href, label, Icon, anchor }) => {
             // A market screen is still the Markets tab: the dock marks the section it belongs to,
             // not the exact path.
