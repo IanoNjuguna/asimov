@@ -1,5 +1,7 @@
 # Asimov
 
+**Live: https://asimov.seti-live.workers.dev**, installable from that URL on a phone.
+
 Prediction markets on Solana, built for one-handed reading. A price is a probability.
 
 Live events come from Jupiter's Prediction Market API, which aggregates Polymarket markets onto
@@ -94,6 +96,16 @@ The app is installable, and `public/sw.js` is the smallest worker that allows it
 
 Type is Poppins and JetBrains Mono, both vendored in `app/fonts`; see that directory's README.
 
+## Deployed
+
+The app runs as a Cloudflare Worker, so there is no server to keep awake and nothing to cold start.
+`main` deploys itself: a merge starts a Workers build that runs `bun run build:vinext` and
+`bun run deploy`, and the same two commands run from a laptop.
+
+A Worker can go cold between requests, so rendered pages are cached in Workers KV (`kvDataAdapter()`
+in `vite.config.ts`). vinext refuses to publish revalidating routes without a persistent cache, which
+is the check that stops a quiet deploy from halving the app's speed.
+
 ## Gates
 
 ```bash
@@ -114,3 +126,7 @@ the glyph.
 - No market creation, no custody, no own liquidity. The app never touches user funds.
 - Sell one position or all of them; there is no partial sell and no per-order cancel.
 - Minimum order is $5, and this app caps a single order at $250.
+
+## License
+
+MIT, copyright 2026 Ian Njuguna. See `LICENSE`.
