@@ -99,7 +99,8 @@
 }
 
 @media (prefers-color-scheme: light) {
-  :root {
+  /* Auto: the OS decides, which is the default and the one a phone expects. */
+  :root:not([data-theme]) {
     --canvas: #f3ede1;
     --surface: #faf6ec;
     --raised: #fffdf6;
@@ -147,7 +148,61 @@
 
     --grain-opacity: 0.03;
     --grain-blend: multiply;
+  
   }
+}
+
+/* The same printing, spelled out, for a reader who picked it. Two copies of one block is a
+   drift risk, so lib/contrast.test.ts holds both against each other: they must be identical. */
+:root[data-theme="light"] {
+  --canvas: #f3ede1;
+  --surface: #faf6ec;
+  --raised: #fffdf6;
+  --line: #d0c5ad;
+  --ink: #1a1712;
+  --muted: #5c5548;
+
+  /* Ink 15.33 / 16.56 / 17.56 on canvas / surface / raised, muted 6.32 / 6.83 / 7.24, dim
+     4.52 / 4.89 / 5.18. The quiet tier clears the floor on all three surfaces here, which the
+     dark printing only does now that its own dim was raised. */
+  --dim: #736b5b;
+  --signal: #b63806;
+  --signal-fill: #a5340d;
+
+  /* 5.06 on canvas, 5.47 on surface, 5.8 on raised, and paper text on the fill is 5.82. */
+  --no: #b02a36;
+  --yes: #106343;
+  --cta: #ec8c68;
+  --on-cta: #12100e;
+
+  /* 5.58 and 6.24 on canvas, 7.25 for text on the CTA. */
+  --field: #e4573f;
+  --field-alt: #3e7ca6;
+  --on-field: #12100e;
+
+  --chart-4: #3e7ca6;
+
+  --scrim: rgb(26 23 18 / 0.34);
+  --scrim-soft: rgb(26 23 18 / 0.26);
+
+  --sh-top: rgb(255 255 255 / 0.9);
+  --sh-bevel: rgb(0 0 0 / 0.08);
+  --sh-contact: rgb(0 0 0 / 0.1);
+  --sh-top-press: rgb(255 255 255 / 0.9);
+  --sh-bevel-press: rgb(0 0 0 / 0.06);
+  --sh-contact-press: rgb(0 0 0 / 0.08);
+
+  --sh-top-disabled: rgb(255 255 255 / 0.9);
+  --sh-contact-disabled: rgb(0 0 0 / 0.08);
+  --sh-face-top: rgb(255 255 255 / 0.22);
+  --sh-face-bevel: rgb(0 0 0 / 0.35);
+  --sh-face-contact: rgb(0 0 0 / 0.2);
+
+  --sh-lift: rgb(0 0 0 / 0.14);
+
+  --grain-opacity: 0.03;
+  --grain-blend: multiply;
+
 }
 
 /* The mapping. `inline` is what makes the utilities read the variable instead of a copied value,
@@ -198,15 +253,26 @@
 
 html {
   background: var(--color-canvas);
-  /* The controls the browser draws (form fields, scrollbars, the overscroll glow) follow the
-     palette, so the printing decides what the OS thinks this page is. */
+}
+
+/* color-scheme is what makes the browser draw its own controls (form fields, scrollbars, the
+   overscroll glow) in the same printing as the page. It follows the palette, not the OS. */
+:root {
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: light) {
-  html {
+  :root:not([data-theme]) {
     color-scheme: light;
   }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {

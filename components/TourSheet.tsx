@@ -1,5 +1,6 @@
 "use client";
 
+import { Appearance } from "./Appearance";
 import { Sheet } from "./Sheet";
 
 /**
@@ -71,6 +72,18 @@ export function TourSheet({
         >
           {last ? "Start trading" : "Next"}
         </button>
+      </div>
+
+      {/* Appearance lives here as well as on the account page, because the account page needs a
+          wallet and a reader deciding whether this app is for them has not got one yet. */}
+      <div className="mt-4 border-t border-line pt-3">
+        <div className="flex items-baseline justify-between">
+          <p className="label text-dim">Appearance</p>
+          <p className="text-[10px] text-dim">auto follows your phone</p>
+        </div>
+        <div className="mt-2">
+          <Appearance />
+        </div>
       </div>
     </Sheet>
   );

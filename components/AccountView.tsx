@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
+import { Appearance } from "./Appearance";
 import { useCdpReady } from "@/lib/cdp-status";
 import { useWallet } from "@/lib/wallet";
 import { ProfilePicture } from "./ProfilePicture";
@@ -85,6 +86,16 @@ export function AccountView() {
           >
             Solscan
           </a>
+        </div>
+      </section>
+
+      <section className="mt-3 rounded-md border border-line bg-surface p-3">
+        <p className="label text-dim">Appearance</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted">
+          Auto follows your phone. Light and dark are kept on this device.
+        </p>
+        <div className="mt-2">
+          <Appearance />
         </div>
       </section>
 
