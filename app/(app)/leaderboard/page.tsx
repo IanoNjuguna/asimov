@@ -1,0 +1,72 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { AsimovMark } from "@/components/AsimovMark";
+import { getLeaderboard } from "@/lib/leaderboard";
+import { usd } from "@/lib/format";
+
+// Live: the board is read from the chain's own record of what happened, so it renders with data.
+export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Leaderboard · Asimov",
+  description: "The wallets that moved the most on Solana's prediction markets, read from the chain.",
+};
+
+/** A base58 address is 44 characters and none of them mean anything to a reader. */
+const short = (wallet: string) => `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
+
+export default async function Leaderboard() {
+  await connection();
+  const board = await getLeaderboard();
+
+  return (
+    <div className="px-4 pt-[calc(env(safe-area-inset-top)+14px)]">
+      <h1 className="text-[19px] font-semibold tracking-tight">Leaderboard</h1>
+      <p className="mt-1 text-[12px] leading-relaxed text-dim">
+        USDC moved by each wallet, summed from what happened on Solana.
+      </p>
+
+      {board.kind === "ready" && board.rows.length > 0 ? (
+        <ol className="mt-4 space-y-2">
+          {board.rows.map((row, index) => (
+            <li
+              key={row.wallet}
+              className="flex items-center justify-between gap-3 border border-line rounded-md bg-surface px-3 py-2.5"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="tnum w-5 shrink-0 font-mono text-[11px] text-dim">{index + 1}</span>
+                <span className="truncate font-mono text-[12px] text-ink">{short(row.wallet)}</span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="tnum block font-mono text-[13px] text-ink">
+                  {usd(Number(row.usdcMicro) / 1e6)}
+                </span>
+                <span className="tnum block text-[10px] text-dim">
+                  {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="mt-4 border border-line rounded-md bg-surface p-5">
+          <AsimovMark className="h-14 w-14 text-dim/70" />
+          <p className="mt-4 text-[14px] font-medium text-ink">
+            {board.kind === "ready"
+              ? "Nobody on the board yet"
+              : board.kind === "unconfigured"
+                ? "The board is not connected"
+                : "The board could not be read"}
+          </p>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+            {board.kind === "ready"
+              ? "Every ranked trade is read from Solana. No market this build can see has been traded yet."
+              : board.kind === "unconfigured"
+                ? "This build has no project configured, so there is nothing to rank. The numbers come back the moment it does."
+                : board.note}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
