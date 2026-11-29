@@ -23,4 +23,9 @@ comment on table public.refresh_window is
 -- Deny by default, as with trades: the server writes with the secret key, which bypasses RLS.
 alter table public.refresh_window enable row level security;
 
+-- Supabase's default privileges grant every new object in public to anon and authenticated, so the
+-- table was reachable with the publishable key: RLS with no policy answers zero rows rather than a
+-- refusal, which is the worse of the two. Take the grant away and a client read is a loud 401.
+revoke all on public.refresh_window from anon, authenticated;
+
 insert into public.refresh_window (id) values ('trades');
