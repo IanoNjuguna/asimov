@@ -49,6 +49,11 @@ export function PortfolioView() {
         }).then((r) => r.json());
         if (built.error) throw new Error(built.error);
 
+        // The node simulated these exact bytes. A refusal means the wallet never opens.
+        if (built.simulation?.verdict === "refused") {
+          throw new Error(built.simulation.reason || "The node simulated this claim and it fails.");
+        }
+
         const signed = await signTransaction(built.transaction);
         const landed = await fetch("/api/submit", {
           method: "POST",
