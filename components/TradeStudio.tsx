@@ -22,12 +22,15 @@ export function TradeStudio({
   yesPrice,
   noPrice,
   initialSide = "yes",
+  initialAmount,
 }: {
   marketId: string;
   status: "open" | "closed" | "cancelled";
   yesPrice: number;
   noPrice: number;
   initialSide?: "yes" | "no";
+  /** A copied fill's size, so the ticket opens on their position rather than the $5 default. */
+  initialAmount?: number;
 }) {
   const [side, setSide] = useState<"yes" | "no">(initialSide);
   const [ticketInView, setTicketInView] = useState(true);
@@ -59,6 +62,8 @@ export function TradeStudio({
           status={status}
           yesPrice={yesPrice}
           noPrice={noPrice}
+          initialSide={initialSide}
+          initialAmount={initialAmount}
           side={side}
           onSideChange={setSide}
         />

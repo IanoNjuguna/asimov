@@ -285,3 +285,75 @@ export function resetTradesGuard(): void {
   lastAttempt = 0;
   running = null;
 }
+
+/* ------------------------------------------------------------------ one wallet */
+
+/** One fill as a reader reads it: what was bought, how big, when. */
+export type WalletFill = {
+  marketId: string;
+  side: "yes" | "no";
+  /** Signed micro USD: negative when the wallet paid, which is every buy. */
+  usdMicro: string;
+  /** ISO timestamp, as PostgREST returns it. */
+  at: string;
+  /** The transaction behind the fill, once the chain pass has named one. */
+  signature: string | null;
+};
+
+const FILL_LIMIT = 20;
+
+/**
+ * A wallet's fills as rows, dropping anything a screen cannot print.
+ *
+ * The tape's writer already refuses a fill with no wallet or no size, so this is the second gate:
+ * a row read back from the table is still untrusted input, and a null side or a missing timestamp
+ * would render as "undefined" beside a real amount. Junk is dropped rather than defaulted.
+ */
+export function parseWalletFills(raw: unknown): WalletFill[] {
+  if (!Array.isArray(raw)) return [];
+  const out: WalletFill[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const row = entry as Record<string, unknown>;
+    const marketId = row.market_id;
+    const side = row.side;
+    const usd = row.usd_delta;
+    const at = row.block_time;
+    const signature = row.signature;
+
+    if (typeof marketId !== "string" || !marketId) continue;
+    if (side !== "yes" && side !== "no") continue;
+    if (typeof usd !== "string" && typeof usd !== "number") continue;
+    if (typeof at !== "string" || !at) continue;
+
+    out.push({
+      marketId,
+      side,
+      usdMicro: String(usd),
+      at,
+      signature: typeof signature === "string" && signature ? signature : null,
+    });
+  }
+  return out;
+}
+
+/**
+ * The fills behind one board row, newest first.
+ *
+ * An unconfigured build answers an empty list rather than throwing: the sheet has to render
+ * something, and "no fills" is the truth when there is no table to read.
+ */
+export async function getWalletFills(wallet: string, limit: number = FILL_LIMIT): Promise<WalletFill[]> {
+  const config = env();
+  if (!config) return [];
+
+  const query =
+    `/rest/v1/trades?select=market_id,side,usd_delta,block_time,signature` +
+    `&wallet=eq.${encodeURIComponent(wallet)}&order=block_time.desc&limit=${Math.max(1, Math.min(limit, 50))}`;
+  const res = await fetch(`${config.url}${query}`, {
+    headers: { apikey: config.key, Authorization: `Bearer ${config.key}` },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`The fills read answered ${res.status}.`);
+  return parseWalletFills(await res.json());
+}

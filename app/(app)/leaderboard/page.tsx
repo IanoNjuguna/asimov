@@ -1,73 +1,140 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
 import { connection } from "next/server";
 import { AsimovMark } from "@/components/AsimovMark";
-import { getLeaderboard } from "@/lib/leaderboard";
+import { LeaderboardRows } from "@/components/LeaderboardRows";
+import { getLeaderboard, type RankingRow } from "@/lib/leaderboard";
+import { profitFor, type WalletProfit } from "@/lib/profit";
 import { ensureTradesFresh } from "@/lib/trades";
-import { usd } from "@/lib/format";
 
 // Live: the board is read from the chain's own record of what happened, so it renders with data.
 export const instant = false;
 
 export const metadata: Metadata = {
   title: "Leaderboard · Asimov",
-  description: "The wallets that moved the most on Solana's prediction markets, ranked from the venue's own fills.",
+  description: "The wallets that made the most on Solana's prediction markets, ranked from the venue's own fills and position book.",
 };
-
-/** A base58 address is 44 characters and none of them mean anything to a reader. */
-const short = (wallet: string) => `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
 
 /**
- * Volume, in the app's own currency format, with one exception: `usd()` rounds to whole dollars, so
- * a wallet that moved 17 cents would rank as "$0". A rank printed as zero next to "1 trade" reads
- * as a broken row, so anything under a dollar says so.
+ * How many wallets the profit tab asks the venue about.
+ *
+ * Each one is a `/positions` call and `lib/jup` serialises calls, so this is the difference between a
+ * board that fills in and a board that stalls: ten is about three seconds on a cold minute and free
+ * after that. It is also why the tab says what it ranks.
  */
-const volume = (micro: string): string => {
-  const n = Number(micro) / 1e6;
-  return n > 0 && n < 1 ? "<$1" : usd(n);
-};
+const ENRICH = 10;
 
-export default async function Leaderboard() {
+type Ranked = RankingRow & { profit: WalletProfit };
+
+/**
+ * The same board, ranked by what each wallet is actually up.
+ *
+ * Volume is the tape's own number and costs nothing. Profit is a second read, and a wallet with no
+ * position left (bought, banked, walked away) is invisible to it, so this is a ranking of what is
+ * still open. The line under the tabs says so rather than letting the reader assume otherwise.
+ */
+async function ProfitRows({ rows }: { rows: RankingRow[] }) {
+  const asked = rows.slice(0, ENRICH);
+  const enriched = await Promise.all(
+    asked.map(async (row) => ({ row, profit: await profitFor(row.wallet) })),
+  );
+
+  const ranked: Ranked[] = enriched
+    .flatMap(({ row, profit }) => (profit === null ? [] : [{ ...row, profit }]))
+    // A wallet holding nothing has no profit to rank, and a "$0 / 0 open" row on a profit board is
+    // noise: it is the absence of a position standing in as a result.
+    .filter((row) => row.profit.open > 0 || row.profit.usdMicro !== "0")
+    .sort((a, b) => Number(b.profit.usdMicro) - Number(a.profit.usdMicro));
+
+  if (ranked.length === 0) {
+    return (
+      <p className="mt-4 rounded-md border border-line bg-surface p-4 text-[12px] leading-relaxed text-muted">
+        The venue did not price any of these wallets, so there is no profit to rank.
+      </p>
+    );
+  }
+
+  return <LeaderboardRows rows={ranked} mode="profit" />;
+}
+
+/** Rows standing in while the venue is asked: the shape of the answer, not a spinner. */
+function PendingRows() {
+  return (
+    <div className="mt-4 space-y-2" aria-hidden>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className="breathe h-[54px] rounded-md border border-line bg-surface" />
+      ))}
+    </div>
+  );
+}
+
+const TABS = [
+  { key: "volume", label: "Volume", href: "/leaderboard" },
+  { key: "profit", label: "Profit", href: "/leaderboard?by=profit" },
+] as const;
+
+export default async function Leaderboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ by?: string }>;
+}) {
   await connection();
+  const { by } = await searchParams;
+  const mode = by === "profit" ? "profit" : "volume";
 
   // The only writer for public.trades. It is windowed and capped, and it never throws: a venue that
   // cannot be reached leaves the stored board to render untouched.
   await ensureTradesFresh();
 
   const board = await getLeaderboard();
+  const rows = board.kind === "ready" ? board.rows : [];
+  const hasRows = rows.length > 0;
 
   return (
     <div className="px-4 pt-[calc(env(safe-area-inset-top)+14px)]">
       <h1 className="text-[19px] font-semibold tracking-tight">Leaderboard</h1>
       <p className="mt-1 text-[12px] leading-relaxed text-dim">
-        Volume moved by each wallet, ranked from the fills on Solana.
+        {mode === "profit"
+          ? "Profit on the positions each wallet still holds, after fees."
+          : "Volume moved by each wallet, ranked from the fills on Solana."}
       </p>
 
-      {board.kind === "ready" && board.rows.length > 0 ? (
-        <ol className="mt-4 space-y-2">
-          {board.rows.map((row, index) => (
-            <li key={row.wallet}>
-              {/* The whole row is the target, not a four-character stub of an address: a reader
-                  taps the trader, so the trader is the link. */}
-              <a
-                href={`https://solscan.io/account/${row.wallet}`}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="row-press flex items-center justify-between gap-3 border border-line rounded-md bg-surface px-3 py-2.5"
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="tnum w-5 shrink-0 font-mono text-[11px] text-dim">{index + 1}</span>
-                  <span className="truncate font-mono text-[12px] text-ink">{short(row.wallet)}</span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="tnum block font-mono text-[13px] text-ink">{volume(row.usdMicro)}</span>
-                  <span className="tnum block text-[10px] text-dim">
-                    {row.trades} {row.trades === 1 ? "trade" : "trades"}
-                  </span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
+      <div className="mt-3 flex items-center gap-2">
+        {TABS.map((tab) => {
+          const on = tab.key === mode;
+          return (
+            <Link
+              key={tab.key}
+              href={tab.href}
+              aria-current={on}
+              scroll={false}
+              className={[
+                "label flex h-8 items-center rounded-md border px-3",
+                on ? "plate border-ink" : "border-line text-muted active:bg-surface",
+              ].join(" ")}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </div>
+
+      {mode === "profit" && hasRows ? (
+        <p className="mt-2 text-[10px] leading-relaxed text-dim">
+          The {ENRICH} loudest wallets, on open positions. A wallet that already sold out is not on
+          this list.
+        </p>
+      ) : null}
+
+      {hasRows ? (
+        mode === "profit" ? (
+          <Suspense fallback={<PendingRows />}>
+            <ProfitRows rows={rows} />
+          </Suspense>
+        ) : (
+          <LeaderboardRows rows={rows} />
+        )
       ) : (
         <div className="mt-4 border border-line rounded-md bg-surface p-5">
           <AsimovMark className="h-14 w-14 text-dim/70" />

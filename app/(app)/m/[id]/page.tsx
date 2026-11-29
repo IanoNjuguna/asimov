@@ -9,6 +9,7 @@ import { requestClock } from "@/lib/clock";
 import { getEvent, getMarket, type JupEvent, type JupMarket } from "@/lib/jup";
 import { getEventSeries } from "@/lib/history";
 import { marketOptions } from "@/lib/options";
+import { MAX_STAKE_USD, MIN_STAKE_USD } from "@/lib/api";
 import { connection } from "next/server";
 
 // Live prices: render with data instead of a shell, which is what this surface is for.
@@ -37,10 +38,21 @@ export default async function MarketPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ side?: string; e?: string }>;
+  searchParams: Promise<{ side?: string; e?: string; size?: string }>;
 }) {
   const { id } = await params;
-  const { side, e } = await searchParams;
+  const { side, e, size } = await searchParams;
+
+  /**
+   * A copied fill arrives with a size, because the point of the copy is their position, not the
+   * ticket's $5 default. The number is clamped to the same floor and cap the ticket enforces, so a
+   * hand-typed query cannot open a ticket it would refuse.
+   */
+  const wanted = Number.parseFloat(size ?? "");
+  const initialAmount =
+    Number.isFinite(wanted) && wanted > 0
+      ? Math.min(MAX_STAKE_USD, Math.max(MIN_STAKE_USD, Math.round(wanted * 100) / 100))
+      : undefined;
   // Same reason as the feed: the clock is request-time, never prerendered.
   await connection();
   const now = requestClock();
@@ -92,6 +104,7 @@ export default async function MarketPage({
         options={options}
         initialId={market.marketId}
         initialSide={side === "no" ? "no" : "yes"}
+        initialAmount={initialAmount}
         chart={
           <Suspense fallback={<div className="breathe mx-4 mt-5 h-[176px] rounded-md border border-line bg-surface" />}>
             <ChartBlock event={event ?? null} id={id} initialRange="1W" />
