@@ -34,6 +34,11 @@ jobs:
       # once lost it and silently served a wallet-only card. See lib/cdp-config.ts.
       NEXT_PUBLIC_CDP_EMBEDDED_WALLET: ${{ vars.NEXT_PUBLIC_CDP_EMBEDDED_WALLET }}
       NEXT_PUBLIC_CDP_PROJECT_ID: ${{ vars.NEXT_PUBLIC_CDP_PROJECT_ID }}
+
+      # Sells and Close all are gated on this one, so a build without it ships a book you
+      # cannot close: the portfolio prints "Selling is off in this build" where the button
+      # would be. Buying is never gated. Turn it on by variable, like the two above.
+      NEXT_PUBLIC_ALLOW_TRADING: ${{ vars.NEXT_PUBLIC_ALLOW_TRADING }}
     steps:
       - uses: actions/checkout@v4
 
