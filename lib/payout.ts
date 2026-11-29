@@ -56,7 +56,8 @@ export async function checkPayout(
   try {
     tx = await rpcCall<Transaction>("getTransaction", [
       signature,
-      { commitment: "confirmed", maxSupportedTransactionVersion: 0 },
+      // 1, not 0: a claim is a version 1 transaction on any wallet the fee payer did not pin to 0.
+      { commitment: "confirmed", maxSupportedTransactionVersion: 1 },
     ]);
   } catch (e) {
     return unreadable(e);
