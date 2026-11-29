@@ -250,19 +250,16 @@ export async function getOrderbook(marketId: string): Promise<Orderbook> {
   return jup<Orderbook>(`/orderbook/${marketId}`, 5_000);
 }
 
-export type Trade = {
-  id: string;
-  side: "yes" | "no";
-  action: string;
-  priceUsd: string;
-  amountUsd: string;
-  timestamp: number;
-};
-
-/** The tape. Jupiter returns the last twenty fills; there is no history endpoint. */
-export async function getTrades(marketId: string): Promise<Trade[]> {
-  const data = await jup<{ data: Trade[] }>(`/trades?marketId=${marketId}`, 10_000);
-  return (data.data ?? []).slice(0, 20);
+/**
+ * The tape: the venue's last twenty fills, global, and there is no history endpoint.
+ *
+ * It takes no filter because none works: `limit` and `marketId` both return the same twenty rows,
+ * whatever is sent, so a parameter here would only suggest a query the venue does not answer.
+ * Returns the raw payload; `lib/tape.ts` is what decides whether a fill can be trusted.
+ */
+export async function getTape(): Promise<unknown> {
+  const data = await jup<{ data?: unknown }>(`/trades`, 10_000);
+  return data?.data ?? [];
 }
 
 export async function getTradingStatus(): Promise<{ trading_active: boolean }> {

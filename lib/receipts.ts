@@ -45,25 +45,33 @@ const micro = (entry: TokenBalance): bigint => {
 };
 
 /**
- * USDC in minus USDC out for one wallet in one transaction.
+ * Net movement of one token for one owner in one transaction.
  *
- * Owners are matched when the node names them. Some transactions arrive with no owner on any
- * USDC entry, and there the mint alone is the only handle we have; that is still the wallet's
- * own movement in every case this app produces.
+ * Owners are matched when the node names them. Some transactions arrive with no owner on any entry,
+ * and there the mint alone is the only handle we have; that is still the wallet's own movement in
+ * every case this app produces.
+ *
+ * The mint is a parameter because this app reads two instruments: USDC in a receipt, and JupUSD in
+ * a prediction-market fill, which is the token the venue actually moves.
  */
-export function usdcMoved(tx: FullTransaction, owner: string): bigint | null {
+export function tokenMoved(tx: FullTransaction, owner: string, mint: string = USDC_MINT): bigint | null {
   const pre = tx.meta?.preTokenBalances;
   const post = tx.meta?.postTokenBalances;
   if (!pre && !post) return null;
 
-  const usdc = [...(pre ?? []), ...(post ?? [])].filter((entry) => entry.mint === USDC_MINT);
-  const named = usdc.some((entry) => Boolean(entry.owner));
+  const entries = [...(pre ?? []), ...(post ?? [])].filter((entry) => entry.mint === mint);
+  const named = entries.some((entry) => Boolean(entry.owner));
   const mine = (entry: TokenBalance) => !named || entry.owner === owner;
 
-  const sum = (entries: TokenBalance[]) =>
-    entries.filter((entry) => entry.mint === USDC_MINT && mine(entry)).reduce((total, entry) => total + micro(entry), BigInt(0));
+  const sum = (list: TokenBalance[]) =>
+    list.filter((entry) => entry.mint === mint && mine(entry)).reduce((total, entry) => total + micro(entry), BigInt(0));
 
   return sum(post ?? []) - sum(pre ?? []);
+}
+
+/** USDC in minus USDC out for one wallet in one transaction. */
+export function usdcMoved(tx: FullTransaction, owner: string): bigint | null {
+  return tokenMoved(tx, owner, USDC_MINT);
 }
 
 /** A full transaction as one receipt. */

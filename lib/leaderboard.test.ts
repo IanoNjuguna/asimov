@@ -14,17 +14,17 @@ afterEach(() => {
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 });
 
-const row = { wallet: "walletA", usdc_micro: "12000000", trades: 2, last_trade: "2026-11-29T05:00:00+00:00" };
+const row = { wallet: "walletA", usd_micro: "12000000", trades: 2, last_trade: "2026-11-29T05:00:00+00:00" };
 
 describe("parseRows", () => {
   test("a bigint that arrives as a string survives as one", () => {
     expect(parseRows([row])).toEqual([
-      { wallet: "walletA", usdcMicro: "12000000", trades: 2, lastTrade: "2026-11-29T05:00:00+00:00" },
+      { wallet: "walletA", usdMicro: "12000000", trades: 2, lastTrade: "2026-11-29T05:00:00+00:00" },
     ]);
   });
 
   test("a bigint that arrives as a number is accepted too", () => {
-    expect(parseRows([{ ...row, usdc_micro: 5000000 }])[0]?.usdcMicro).toBe("5000000");
+    expect(parseRows([{ ...row, usd_micro: 5000000 }])[0]?.usdMicro).toBe("5000000");
   });
 
   test("a row with no wallet is dropped, not ranked", () => {
@@ -32,12 +32,12 @@ describe("parseRows", () => {
   });
 
   test("an amount that is not a number is dropped rather than read as zero", () => {
-    expect(parseRows([{ ...row, usdc_micro: "twelve" }])).toEqual([]);
-    expect(parseRows([{ ...row, usdc_micro: -5 }])).toEqual([]);
+    expect(parseRows([{ ...row, usd_micro: "twelve" }])).toEqual([]);
+    expect(parseRows([{ ...row, usd_micro: -5 }])).toEqual([]);
   });
 
   test("a missing trade count reads as zero without losing the row", () => {
-    const parsed = parseRows([{ wallet: "walletB", usdc_micro: "1" }]);
+    const parsed = parseRows([{ wallet: "walletB", usd_micro: "1" }]);
     expect(parsed).toHaveLength(1);
     expect(parsed[0]?.trades).toBe(0);
     expect(parsed[0]?.lastTrade).toBeNull();
@@ -67,8 +67,8 @@ describe("getLeaderboard", () => {
     const board = await getLeaderboard();
     expect(board.kind).toBe("ready");
     expect(board.rows).toHaveLength(1);
-    expect(asked).toContain("/rest/v1/leaderboard?select=wallet,usdc_micro,trades,last_trade");
-    expect(asked).toContain("order=usdc_micro.desc");
+    expect(asked).toContain("/rest/v1/leaderboard?select=wallet,usd_micro,trades,last_trade");
+    expect(asked).toContain("order=usd_micro.desc");
   });
 
   test("a refusal is unreadable, never an empty board", async () => {

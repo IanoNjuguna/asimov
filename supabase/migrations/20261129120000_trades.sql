@@ -51,7 +51,7 @@ create index trades_block_time_idx
 alter table public.trades enable row level security;
 
 comment on table public.trades is
-  'One row per wallet per transaction, read from the chain. Filled by the per-market tape read; the leaderboard is a GROUP BY over it.';
+  'One row per fill, keyed on the venue''s own order id. Written from the venue tape, named with the transaction later; the leaderboard is a GROUP BY over it.';
 comment on column public.trades.usdc_delta is
   'Micro USDC moved by this wallet in this transaction. Negative when USDC left the wallet.';
 comment on column public.trades.side is
