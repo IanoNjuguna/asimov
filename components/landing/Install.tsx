@@ -12,6 +12,10 @@ import { Sheet } from "@/components/Sheet";
  * Android, and in Safari 17 on macOS 14. The device was never the variable, the browser
  * was, so the page stopped asking the reader to work it out.
  *
+ * The second door used to say "Sign in" too, until sign-in moved into the masthead where it
+ * belongs on every screen. Two identical words a thumb apart made the pair look like a
+ * mistake, so this one became the other thing a stranger can do without an account: browse.
+ *
  * The tap does one of three things, in this order:
  *
  *   1. Already installed (running standalone): no install control at all, Sign in takes
@@ -217,7 +221,7 @@ export function Install() {
         )}
 
         <Link href="/markets" className={installed ? SOLID : OUTLINE}>
-          <span className="label-lg">Sign in</span>
+          <span className="label-lg">Browse</span>
         </Link>
       </div>
 

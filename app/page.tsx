@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AsimovMark } from "@/components/AsimovMark";
 import { Install } from "@/components/landing/Install";
 
@@ -39,8 +40,17 @@ const YEAR = new Date().getFullYear();
 export default function Landing() {
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto w-full max-w-[960px] px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-4">
+      <header className="mx-auto flex w-full max-w-[960px] items-center justify-between px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-4">
         <span className="text-[15px] font-semibold tracking-[-0.01em] text-ink">asimov</span>
+        {/* The sign-in lives here as a link, not as the wallet button: this page must open
+            without loading the wallet stack or the CDP chunks. It lands on the app with the
+            picker already open, so the tap means what it says. */}
+        <Link
+          href="/portfolio?signin=1"
+          className="btn btn-sm btn-primary"
+        >
+          Sign in
+        </Link>
       </header>
 
       {/* Full bleed: the rule crosses the page, the content does not. */}
