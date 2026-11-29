@@ -3,8 +3,7 @@
 import { CDPHooksProvider } from "@coinbase/cdp-hooks";
 import { useCdpSolanaStandardWallet } from "@coinbase/cdp-solana-standard-wallet";
 import type { ReactNode } from "react";
-
-const projectId = process.env.NEXT_PUBLIC_CDP_PROJECT_ID ?? "";
+import { CDP_PROJECT_ID } from "@/lib/cdp-config";
 
 /**
  * Calling the hook is what registers a `CdpSolanaWallet` on the Wallet Standard app
@@ -19,7 +18,7 @@ function SolanaWalletRegistrar() {
 
 export default function CdpProvider({ children }: { children: ReactNode }) {
   return (
-    <CDPHooksProvider config={{ projectId, solana: { createOnLogin: true } }}>
+    <CDPHooksProvider config={{ projectId: CDP_PROJECT_ID, solana: { createOnLogin: true } }}>
       <SolanaWalletRegistrar />
       {children}
     </CDPHooksProvider>

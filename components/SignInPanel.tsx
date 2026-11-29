@@ -3,16 +3,11 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { useWallet } from "@/lib/wallet";
 import { useCdpReady } from "@/lib/cdp-status";
+import { CDP_ENABLED } from "@/lib/cdp-config";
 
 type SignInStage = "email" | "code" | "in";
 
 type SignInProps = { onDone?: () => void; onStep?: (step: SignInStage) => void };
-
-// Same reasoning as CdpGate: the sign-in hooks are a real payload, so they are fetched in
-// an effect when the card opens, never in the initial bundle, and never during a render
-// Next is validating.
-const emailLoginConfigured =
-  process.env.NEXT_PUBLIC_CDP_EMBEDDED_WALLET === "true" && Boolean(process.env.NEXT_PUBLIC_CDP_PROJECT_ID);
 
 /** The SDK's own wallet is what the email flow creates, so it is not a row to pick. */
 const isCdpWallet = (features: Record<string, unknown>) => features["cdp:"] === true;
@@ -28,7 +23,7 @@ const isCdpWallet = (features: Record<string, unknown>) => features["cdp:"] === 
  */
 export function SignInPanel({ onClose }: { onClose?: () => void }) {
   const cdpReady = useCdpReady();
-  const emailLoginOn = emailLoginConfigured && cdpReady;
+  const emailLoginOn = CDP_ENABLED && cdpReady;
   const { wallets, connect } = useWallet();
   const [SignIn, setSignIn] = useState<ComponentType<SignInProps> | null>(null);
   const [stage, setStage] = useState<SignInStage>("email");
