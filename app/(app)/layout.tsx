@@ -1,4 +1,5 @@
 import { Dock } from "@/components/Dock";
+import { CdpAutoConnect } from "@/components/CdpAutoConnect";
 import { CdpGate } from "@/components/CdpGate";
 import { WalletProvider } from "@/lib/wallet";
 
@@ -12,12 +13,14 @@ import { WalletProvider } from "@/lib/wallet";
  *
  * `CdpGate` sits above the wallet provider on purpose: the embedded wallet registers
  * itself on the Wallet Standard, and the provider is listening for registrations, so
- * order is the only thing that has to be right here.
+ * order is the only thing that has to be right here. `CdpAutoConnect` sits inside it,
+ * because it uses the wallet state, not the vendor's.
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <CdpGate>
       <WalletProvider>
+        <CdpAutoConnect />
         <div className="mx-auto flex min-h-dvh w-full max-w-[520px] flex-col">
           <main className="flex-1 pb-[calc(86px+env(safe-area-inset-bottom))]">{children}</main>
           <Dock />
