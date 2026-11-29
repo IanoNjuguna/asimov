@@ -15,16 +15,17 @@
 [![Jupiter](https://img.shields.io/badge/Jupiter-Prediction%20API-2DC08E?style=flat-square)](https://api.jup.ag)
 
 **Live: https://asimov.company**, installable from that URL on a phone. Every push to `main`
-publishes it; the deploy badge above is that workflow.
+publishes it; the deploy badge above is that workflow. **Demo:**
+[Asimov on YouTube](https://youtube.com/playlist?list=PLTUe8zkxywLg).
 
 ## What it is
 
-Prediction markets on Solana, read one-handed. **A price is a probability**: 62¢ on a headline is a
-62% chance that the thing happens, and the app is built to make that legible on a phone rather than
-in a spreadsheet.
+**A mobile-first prediction market built for university students getting a first taste of trading.**
 
-Trade headlines, not derivatives. Open a live event, take a side from 5 USDC, and the odds sit next
-to the payout before you sign anything.
+**Trade headlines.** A price is a probability: 62¢ on a headline is a 62% chance that the thing
+happens, and the app is built to make that legible on a phone rather than in a spreadsheet.
+
+What is live: feed, market with spread and depth, trade, portfolio with P&L and claim, leaderboard.
 
 Events come from Jupiter's Prediction Market API, which aggregates Polymarket markets onto Solana.
 **There are no contracts in this repo**: your wallet signs, Jupiter's keepers fill, the venue
@@ -34,8 +35,9 @@ When the headline you want does not exist yet, `/create` makes one on Panta, wit
 before anything is signed. Markets made there live in their own catalogue at `/explore`, because
 Jupiter only lists Polymarket.
 
-The board ranks wallets by what they moved. Tap one, then a fill, and the ticket opens on the same
-side with the same contracts at today's price: copying a trader is your own signature, not a mirror.
+The board ranks wallets by what they moved, or by what their open positions are worth after fees. Tap
+one, then a fill, and the ticket opens on the same side with the same contracts at today's price:
+copying a trader is your own signature, not a mirror.
 
 Sign-in is one card with two doors: a wallet that already exists on your device, or an email that
 creates an embedded Solana wallet for you. Both end in the same place, because the embedded one
