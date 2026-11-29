@@ -24,7 +24,7 @@ type Stage = "form" | "quoting" | "quoted" | "signing" | "registering" | "done";
  * screen is built to be finished in one pass: fill, read the fee, sign, done. Anything that
  * needs a re-quote says so instead of quietly signing a stale one.
  */
-export function CreateMarket() {
+export function CreateMarket({ configured }: { configured: boolean }) {
   const { account, signTransaction } = useWallet();
   const [question, setQuestion] = useState("");
   const [rule, setRule] = useState("");
@@ -36,7 +36,8 @@ export function CreateMarket() {
   const [marketId, setMarketId] = useState<string | null>(null);
 
   const busy = stage === "quoting" || stage === "signing" || stage === "registering";
-  const canQuote = question.trim().length >= 12 && rule.trim().length >= 12 && Boolean(account);
+  const canQuote =
+    configured && question.trim().length >= 12 && rule.trim().length >= 12 && Boolean(account);
 
   async function post(path: string, body: unknown) {
     const response = await fetch(path, {
@@ -201,17 +202,19 @@ export function CreateMarket() {
             disabled={busy || (quote ? false : !canQuote)}
             className="btn btn-primary w-full"
           >
-            {!account
-              ? "Connect wallet to create"
-              : stage === "quoting"
-                ? "Quoting"
-                : stage === "signing"
-                  ? "Sign in your wallet"
-                  : stage === "registering"
-                    ? "Registering"
-                    : quote
-                      ? `Create market · ${formatUsdc(quote.paymentUsdc)} USDC`
-                      : "Quote fee"}
+            {!configured
+              ? "Creation is off in this build"
+              : !account
+                ? "Connect wallet to create"
+                : stage === "quoting"
+                  ? "Quoting"
+                  : stage === "signing"
+                    ? "Sign in your wallet"
+                    : stage === "registering"
+                      ? "Registering"
+                      : quote
+                        ? `Create market · ${formatUsdc(quote.paymentUsdc)} USDC`
+                        : "Quote fee"}
           </button>
 
           {error ? <p className="mt-2 text-[11px] leading-relaxed text-no">{error}</p> : null}
