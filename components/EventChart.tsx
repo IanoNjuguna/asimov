@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RANGES, type Range, type Series } from "@/lib/history";
+import { RANGES, bucketSeconds, type Range, type Series } from "@/lib/history";
 import { chartLabel, layoutLabels } from "@/lib/chart";
 import { micro, usd } from "@/lib/format";
 
@@ -14,6 +14,8 @@ const PANE_GAP = 12;
 const LABEL_STEP = 12;
 /** Half a line of 9px type, so a label parked at either end of a pane stays inside the plot. */
 const LABEL_INSET = 8;
+/** The venue's own poll rhythm, in seconds. Prices move on trades, not every second. */
+const POLL_MS = 5000;
 
 /**
  * Printed inks, one per series, chosen so the yellow press ink of this palette never has to
@@ -45,7 +47,7 @@ function shortTitle(title: string, max = 16) {
  *
  * When the spread between the loudest and quietest outcome is wide, one scale turns the
  * quiet lines into a floor, so they get their own pane with their own scale rather than
- * being series as if they were flat.
+ * being drawn as if they were flat.
  */
 export function EventChart({
   eventId,
@@ -62,6 +64,8 @@ export function EventChart({
   const [series, setSeries] = useState<Series[]>(initial);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** The last successful poll: when it landed, and the mid it read for each outcome. */
+  const [live, setLive] = useState<{ at: number; prices: Record<string, number> } | null>(null);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -91,13 +95,65 @@ export function EventChart({
     return () => controller.abort();
   }, [eventId, range, initialRange]);
 
+  // The history is a read, so the line would freeze the moment the page painted while the
+  // price above it kept moving. One cached event read every five seconds keeps the tip honest;
+  // the venue quotes its last history point at the mid, so a fresh mid belongs on the same line.
+  useEffect(() => {
+    let alive = true;
 
+    const poll = async () => {
+      if (document.hidden) return;
+      try {
+        const res = await fetch(`/api/prices?event=${encodeURIComponent(eventId)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { at: number; prices: { marketId: string; p: number }[] };
+        if (!alive) return;
+        setLive((prev) => {
+          const prices = { ...(prev?.prices ?? {}) };
+          let changed = false;
+          for (const quote of data.prices) {
+            if (prices[quote.marketId] === quote.p) continue;
+            prices[quote.marketId] = quote.p;
+            changed = true;
+          }
+          // A poll that moved nothing is not an event: no render, and no scale jitter.
+          return changed ? { at: data.at, prices } : prev;
+        });
+      } catch {
+        // The next poll is five seconds away; a failed read is not worth a message.
+      }
+    };
+
+    const id = window.setInterval(() => void poll(), POLL_MS);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [eventId]);
+
+  // Where the tip sits. Inside the current bucket the new price replaces that bucket's value and
+  // the shape of the line holds; past it, the point is appended, so the line reaches the present.
+  const drawn = useMemo<Series[]>(() => {
+    if (!live) return series;
+    const bucket = bucketSeconds(range);
+    return series.map((line) => {
+      const p = live.prices[line.marketId];
+      const last = line.points[line.points.length - 1];
+      if (p === undefined || !last || !Number.isFinite(p)) return line;
+      if (Math.abs(p - last.p) < 1e-6) return line;
+
+      const points = [...line.points];
+      if (live.at - last.t < bucket) points[points.length - 1] = { t: last.t, p };
+      else points.push({ t: live.at, p });
+      return { ...line, value: p, points };
+    });
+  }, [series, live, range]);
 
   const panes = useMemo<Pane[]>(() => {
-    if (series.length === 0) return [];
-    const latest = series.map((s) => s.points[s.points.length - 1]?.p ?? 0);
+    if (drawn.length === 0) return [];
+    const latest = drawn.map((s) => s.points[s.points.length - 1]?.p ?? 0);
     const spread = (Math.max(...latest) - Math.min(...latest)) * 100;
-    const groups = spread > 25 && series.length > 1 ? [series.slice(0, 1), series.slice(1)] : [series];
+    const groups = spread > 25 && drawn.length > 1 ? [drawn.slice(0, 1), drawn.slice(1)] : [drawn];
     const big = groups.length === 1 ? H : Math.round(H * 0.6);
     const heights = groups.length === 1 ? [H] : [big, H - big - PANE_GAP];
 
@@ -120,21 +176,21 @@ export function EventChart({
       offset += lines.length;
       return pane;
     });
-  }, [series]);
+  }, [drawn]);
 
   const span = useMemo(() => {
-    const ts = series.flatMap((s) => s.points.map((p) => p.t));
+    const ts = drawn.flatMap((s) => s.points.map((p) => p.t));
     if (ts.length < 2) return null;
     return { t0: Math.min(...ts), t1: Math.max(...ts) };
-  }, [series]);
+  }, [drawn]);
 
-  const placeholder = !span || series.length === 0;
+  const placeholder = !span || drawn.length === 0;
 
   return (
     <section className="mx-4 mt-5">
       {/* Legend: the name under the dot, the current price in the line's own ink. */}
       <ul className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        {series.map((line, i) => (
+        {drawn.map((line, i) => (
           <li key={line.marketId} className="flex min-w-0 items-start gap-1.5">
             <span
               className="mt-[3px] inline-block h-[6px] w-[6px] shrink-0 rounded-[2px]"
@@ -162,7 +218,7 @@ export function EventChart({
             viewBox={`0 0 ${W} ${H}`}
             className="block w-full"
             role="img"
-            aria-label={`Yes price for ${series.map((s) => s.title).join(", ")} over ${range}`}
+            aria-label={`Yes price for ${drawn.map((s) => s.title).join(", ")} over ${range}`}
           >
             {panes.map((pane, pi) => {
               const y = (v: number) =>
