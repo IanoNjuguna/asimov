@@ -1,6 +1,8 @@
 // Server-only Jupiter Prediction API client.
 // Never import from a client component: the API key lives here.
 
+import { createMemo, createScheduler, withDeadline } from "@/lib/upstream";
+
 const BASE = "https://api.jup.ag/prediction/v1";
 const KEY = process.env.JUP_API_KEY;
 
@@ -54,46 +56,74 @@ export type Orderbook = {
   no: [number, number][];
 };
 
-let queue: Promise<unknown> = Promise.resolve();
-let lastAt = 0;
+/** A call that has not answered in this long is a hung socket, and the queue is waiting on it. */
+const READ_TIMEOUT_MS = 15_000;
+/** Builds and submits read chain state upstream, so they get longer than a plain read. */
+const WRITE_TIMEOUT_MS = 20_000;
 
-const memo = new Map<string, { at: number; value: unknown }>();
+/** How many answers the memo keeps, and how old an entry has to be to be worth nothing. */
+const MEMO_LIMIT = 500;
+const MEMO_MAX_AGE_MS = 60_000;
 
-/** Small in-process TTL cache: keeps prices fresh while sparing the upstream limit. */
+const scheduler = createScheduler({ gapMs: MIN_GAP_MS });
+const memo = createMemo({ limit: MEMO_LIMIT, maxAgeMs: MEMO_MAX_AGE_MS });
+
+/**
+ * Small in-process TTL cache: keeps prices fresh while sparing the upstream limit.
+ *
+ * A ttl of zero is not "cache forever" and not "cache for no time": it means the caller wants
+ * every read fresh, so nothing is stored for it either. `getOrderStatus` is the caller that
+ * needs that, and storing its answers is how the memo used to fill with dead keys.
+ */
 async function cached<T>(key: string, ttlMs: number, run: () => Promise<T>): Promise<T> {
-  const hit = memo.get(key);
-  if (hit && Date.now() - hit.at < ttlMs) return hit.value as T;
+  const hit = memo.read<T>(key, ttlMs);
+  if (hit !== undefined) return hit;
   const value = await run();
-  memo.set(key, { at: Date.now(), value });
+  memo.write(key, ttlMs, value);
   return value;
 }
 
-/** Serialises upstream calls so keyless deployments stay under the rate limit. */
-function throttle<T>(run: () => Promise<T>): Promise<T> {
-  const next = queue.then(async () => {
-    const wait = Math.max(0, lastAt + MIN_GAP_MS - Date.now());
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    lastAt = Date.now();
-    return run();
-  });
-  queue = next.catch(() => undefined);
-  return next;
+/** Ids are opaque and arrive from the venue and from wallets, so they are encoded, not trusted. */
+const seg = (id: string): string => encodeURIComponent(id);
+
+/**
+ * One HTTP call to the venue, with the two things every caller needs: the key, and a deadline.
+ *
+ * The deadline is not decoration. Every call shares one queue, so a socket that never answers
+ * holds every call behind it; the abort is what turns that into a failure with a name on it.
+ */
+async function request<T>(
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  timeoutMs: number,
+  body?: unknown,
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (KEY) headers["x-api-key"] = KEY;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  const res = await withDeadline(
+    timeoutMs,
+    (signal) =>
+      fetch(`${BASE}${path}`, {
+        method,
+        headers: Object.keys(headers).length > 0 ? headers : undefined,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        cache: "no-store",
+        signal,
+      }),
+    `jupiter ${method} ${path}`,
+  );
+
+  if (!res.ok) {
+    throw new Error(`jupiter ${method} ${path} -> ${res.status} ${await res.text().catch(() => "")}`.slice(0, 300));
+  }
+  return (await res.json()) as T;
 }
 
 async function jup<T>(path: string, ttlMs: number): Promise<T> {
   return cached(`jup:${path}`, ttlMs, () =>
-    throttle(async () => {
-      const res = await fetch(`${BASE}${path}`, {
-        headers: KEY ? { "x-api-key": KEY } : undefined,
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        throw new Error(
-          `jupiter ${path} -> ${res.status} ${await res.text().catch(() => "")}`.slice(0, 300),
-        );
-      }
-      return (await res.json()) as T;
-    }),
+    scheduler.run("read", () => request<T>("GET", path, READ_TIMEOUT_MS)),
   );
 }
 
@@ -239,15 +269,15 @@ export async function getFeed(category: CategoryKey = "all"): Promise<FeedEvent[
 }
 
 export async function getEvent(eventId: string): Promise<JupEvent> {
-  return jup<JupEvent>(`/events/${eventId}`, 15_000);
+  return jup<JupEvent>(`/events/${seg(eventId)}`, 15_000);
 }
 
 export async function getMarket(marketId: string): Promise<JupMarket> {
-  return jup<JupMarket>(`/markets/${marketId}`, 5_000);
+  return jup<JupMarket>(`/markets/${seg(marketId)}`, 5_000);
 }
 
 export async function getOrderbook(marketId: string): Promise<Orderbook> {
-  return jup<Orderbook>(`/orderbook/${marketId}`, 5_000);
+  return jup<Orderbook>(`/orderbook/${seg(marketId)}`, 5_000);
 }
 
 /**
@@ -333,34 +363,12 @@ export type JupOrderStatus = {
 
 /** POST with no cache: order builds and submissions must never be served stale. */
 async function jupPost<T>(path: string, body: unknown): Promise<T> {
-  return throttle(async () => {
-    const res = await fetch(`${BASE}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(KEY ? { "x-api-key": KEY } : {}) },
-      body: JSON.stringify(body),
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      throw new Error(`jupiter ${path} -> ${res.status} ${await res.text().catch(() => "")}`.slice(0, 300));
-    }
-    return (await res.json()) as T;
-  });
+  return scheduler.run("write", () => request<T>("POST", path, WRITE_TIMEOUT_MS, body));
 }
 
 /** DELETE with a JSON body, which is how the venue builds sells and close-all. */
 async function jupDelete<T>(path: string, body: unknown): Promise<T> {
-  return throttle(async () => {
-    const res = await fetch(`${BASE}${path}`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json", ...(KEY ? { "x-api-key": KEY } : {}) },
-      body: JSON.stringify(body),
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      throw new Error(`jupiter ${path} -> ${res.status} ${await res.text().catch(() => "")}`.slice(0, 300));
-    }
-    return (await res.json()) as T;
-  });
+  return scheduler.run("write", () => request<T>("DELETE", path, WRITE_TIMEOUT_MS, body));
 }
 
 
@@ -397,19 +405,19 @@ export async function getPositions(ownerPubkey: string): Promise<JupPosition[]> 
 }
 
 export async function getOrderStatus(orderPubkey: string): Promise<JupOrderStatus> {
-  return jup<JupOrderStatus>(`/orders/status/${orderPubkey}`, 0);
+  return jup<JupOrderStatus>(`/orders/status/${seg(orderPubkey)}`, 0);
 }
 
 export async function buildClaim(positionPubkey: string, ownerPubkey: string) {
   return jupPost<{ transaction: string; position?: { payoutAmountUsd?: string } }>(
-    `/positions/${positionPubkey}/claim`,
+    `/positions/${seg(positionPubkey)}/claim`,
     { ownerPubkey },
   );
 }
 
 /** Sells every contract of one position. Returns the same shape as an order build. */
 export async function buildSell(positionPubkey: string, ownerPubkey: string): Promise<BuiltOrder> {
-  return jupDelete<BuiltOrder>(`/positions/${positionPubkey}`, { ownerPubkey });
+  return jupDelete<BuiltOrder>(`/positions/${seg(positionPubkey)}`, { ownerPubkey });
 }
 
 /** Closes everything open at once: one unsigned sell per position. */
