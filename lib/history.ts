@@ -38,6 +38,15 @@ export function isRange(value: string | null | undefined): value is Range {
   return RANGES.includes(value as Range);
 }
 
+/**
+ * How wide one point of a range is, in seconds. The chart needs it for the other direction of
+ * the same fact: a fresh price belongs inside the current bucket while that bucket is still
+ * open, and past it the bucket is closed and the price is a new point.
+ */
+export function bucketSeconds(range: Range): number {
+  return WINDOW[range].fidelity * 60;
+}
+
 /** The yes token, whether the payload carries an array or a JSON string of one. */
 function yesToken(market: { clobTokenIds?: string[] | string }): string | null {
   const raw = market.clobTokenIds;
