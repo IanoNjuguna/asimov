@@ -208,6 +208,12 @@ describe("getReceipts", () => {
     expect(calls).toBe(1);
     expect(receipts).toHaveLength(1);
     expect(asked[0]).toBe(OTHER);
-    expect(asked[1]).toMatchObject({ transactionDetails: "full", sortOrder: "desc", limit: 20 });
+    expect(asked[1]).toMatchObject({
+      transactionDetails: "full",
+      sortOrder: "desc",
+      limit: 20,
+      // Pinned because version 0 refuses a whole page that contains a version 1 transaction (#123).
+      maxSupportedTransactionVersion: 1,
+    });
   });
 });
