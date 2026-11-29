@@ -9,6 +9,8 @@
 //
 // The venue is keyless at 0.5 req/s, so the refresh is lazy and windowed: a reader arriving at a
 // board older than ten seconds triggers one poll, and twenty readers inside that window share it.
+// The window itself lives in `public.refresh_window`, because a Workers deploy is many isolates and
+// an in-memory one would reset with each of them.
 import { getTape, JUPUSD_MINT } from "@/lib/jup";
 import { rpcCall, RpcError } from "@/lib/rpc";
 import { tokenMoved, type FullTransaction } from "@/lib/receipts";
@@ -270,19 +272,68 @@ export async function refreshTrades(): Promise<void> {
 let lastAttempt = 0;
 let running: Promise<void> | null = null;
 
+/** Which shared clock this file owns. "trades" is the venue poll, not a wallet's history. */
+const WINDOW_ID = "trades";
+
+/**
+ * Take the ten seconds, or learn that another instance already has them.
+ *
+ * The memory window above covers one process. A Workers deploy is many processes and none of them
+ * outlives the conversation, so the fleet needs one clock, and the database is the clock it already
+ * has. The claim is a single UPDATE: `last_attempt < now - ten seconds` is the condition, Postgres
+ * serialises the candidates on the row, and only the writer whose condition still holds returns a
+ * row. That returned row is the verdict, so two instances cannot both poll on one window.
+ *
+ * `true` means go. A build with no database is a demo and has only the memory window, and a database
+ * that refuses or answers something unreadable means "cannot tell": proceeding costs one poll, while
+ * failing closed would freeze the board the day the migration has not run.
+ */
+export async function claimWindow(now: number): Promise<boolean> {
+  const config = env();
+  if (!config) return true;
+
+  const since = encodeURIComponent(new Date(now - STALE_MS).toISOString());
+  const query = `/rest/v1/refresh_window?id=eq.${WINDOW_ID}&last_attempt=lt.${since}`;
+
+  const res = await fetch(`${config.url}${query}`, {
+    method: "PATCH",
+    headers: {
+      apikey: config.key,
+      Authorization: `Bearer ${config.key}`,
+      "Content-Type": "application/json",
+      // The affected rows come back so the winner can be told from the loser. An empty array is the
+      // loser: the row was there, and its clock had moved.
+      Prefer: "return=representation",
+    },
+    body: JSON.stringify({ last_attempt: new Date(now).toISOString() }),
+    cache: "no-store",
+  });
+
+  if (!res.ok) return true;
+  const body: unknown = await res.json().catch(() => null);
+  if (!Array.isArray(body)) return true;
+  return body.length > 0;
+}
+
 /**
  * Make the board as fresh as the venue allows, or do nothing.
  *
  * Never throws: a board that cannot be refreshed still renders what the database already holds, and
  * the number of rows is the board's own truth. A refresh in flight is shared rather than repeated,
- * which is what keeps a burst of readers down to one request each for the venue and the chain.
+ * which is what keeps a burst of readers down to one request each for the venue and the chain, and
+ * the database claim does the same for a burst of instances.
  */
 export async function ensureTradesFresh(now: number = Date.now()): Promise<void> {
   if (running) return running;
   if (!isStale(lastAttempt, now)) return;
 
+  // The memory window is stamped BEFORE the claim is awaited, so a second reader in this process
+  // waits on this one instead of racing it to the database for the same ten seconds.
   lastAttempt = now;
-  running = refreshTrades()
+  running = (async () => {
+    if (!(await claimWindow(now))) return;
+    await refreshTrades();
+  })()
     .catch(() => {
       // Nothing to say on the page: the read after this one still renders the stored board.
     })
