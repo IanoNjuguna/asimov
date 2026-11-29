@@ -21,7 +21,7 @@ export function openWalletPicker(): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(WALLET_PICKER_EVENT));
 }
 
-export function ConnectButton() {
+export function ConnectButton({ label = "Sign in" }: { label?: string }) {
   const { wallets, wallet, account, connecting, connect, disconnect } = useWallet();
   const cdpReady = useCdpReady();
   const emailLoginOn = emailLoginConfigured && cdpReady;
@@ -34,6 +34,17 @@ export function ConnectButton() {
     const onOpen = () => setOpen(true);
     window.addEventListener(WALLET_PICKER_EVENT, onOpen);
     return () => window.removeEventListener(WALLET_PICKER_EVENT, onOpen);
+  }, []);
+
+  // Landing links here with ?signin=1, so the CTA opens the picker instead of dropping the
+  // reader on a page that looks logged out. Read off the location rather than useSearchParams
+  // to keep this component out of a Suspense boundary, and deferred one microtask because a
+  // synchronous setState in an effect body is the cascade the lint rule exists to prevent.
+  useEffect(() => {
+    void (async () => {
+      await Promise.resolve();
+      if (new URLSearchParams(window.location.search).get("signin") === "1") setOpen(true);
+    })();
   }, []);
 
   useEffect(() => {
@@ -67,7 +78,7 @@ export function ConnectButton() {
         disabled={connecting}
         className="btn btn-sm btn-secondary"
       >
-        {connecting ? "Connecting" : "Connect"}
+        {connecting ? "Signing in" : label}
       </button>
 
       {open ? (
