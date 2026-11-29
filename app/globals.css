@@ -25,7 +25,10 @@
   --line: #2c2a25;
   --ink: #ede6d8;
   --muted: #9c9486;
-  --dim: #7f7a6c;
+  /* The quiet tier sits on the floor, so it is measured, not eyeballed: 5.27 on the ground, 5.04
+     on a card, 4.65 on a raised card. It used to be #7f7a6c, which read 4.06 on raised, under AA,
+     and that is where most of the 9 to 11px labels in the app actually sit. */
+  --dim: #898474;
 
   /* One spot ink, carried by two values because paper cannot serve both jobs with one. The ink
      paints text, rules and lines on the ground; the fill paints a solid block that paper text
@@ -103,11 +106,11 @@
     --line: #d0c5ad;
     --ink: #1a1712;
     --muted: #5c5548;
-    --dim: #736b5b;
 
     /* Ink 15.33 / 16.56 / 17.56 on canvas / surface / raised, muted 6.32 / 6.83 / 7.24, dim
-       4.52 / 4.89 / 5.18. The ladder holds within 0.3 of the dark printing, and dim gains: on
-       raised it was 4.06 there, under the floor. */
+       4.52 / 4.89 / 5.18. The quiet tier clears the floor on all three surfaces here, which the
+       dark printing only does now that its own dim was raised. */
+    --dim: #736b5b;
     --signal: #b63806;
     --signal-fill: #a5340d;
 
