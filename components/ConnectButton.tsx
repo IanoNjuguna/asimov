@@ -45,7 +45,7 @@ export function ConnectButton() {
     return () => {
       alive = false;
     };
-  }, [emailOpen, SignIn]);
+  }, [emailOpen, SignIn, emailLoginOn]);
 
   if (account) {
     return (
