@@ -8,6 +8,7 @@ import { ago } from "@/lib/format";
 import { fetchPositions, notifyPositionsChanged, type Position } from "@/lib/positions";
 import type { Receipt } from "@/lib/receipts";
 import { assertExecuted } from "@/lib/trade";
+import { useCdpReady } from "@/lib/cdp-status";
 import { useWallet } from "@/lib/wallet";
 
 const usd = (micro: string | null) => (micro === null ? "—" : `$${(Number(micro) / 1e6).toFixed(2)}`);
@@ -20,6 +21,9 @@ const TRADING_ENABLED = process.env.NEXT_PUBLIC_ALLOW_TRADING === "true";
 
 export function PortfolioView() {
   const { account, signTransaction } = useWallet();
+  // Whether the email door exists is the gate's answer, not a fact about this screen: with the flag
+  // off there is no row in the picker, so the hint must not send anyone looking for one.
+  const cdpReady = useCdpReady();
   const [book, setBook] = useState<{ owner: string; items: Position[] } | null>(null);
   const [history, setHistory] = useState<{
     owner: string;
@@ -248,7 +252,9 @@ export function PortfolioView() {
           </Link>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-dim">
-          A wallet on this device, or an email if you do not have one.
+          {cdpReady
+            ? "A wallet on this device, or an email if you do not have one."
+            : "A wallet on this device."}
         </p>
       </div>
     );
