@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { AsimovMark } from "@/components/AsimovMark";
 import { ConnectButton } from "@/components/ConnectButton";
 import { ago } from "@/lib/format";
@@ -231,16 +232,24 @@ export function PortfolioView() {
 
   if (!account) {
     return (
-      <div className="mt-6 border border-line rounded-md bg-surface p-5">
+      <div className="mt-6 rounded-md border border-line bg-surface p-5">
         <AsimovMark className="h-14 w-14 text-dim/70" />
-        <p className="mt-4 text-[14px] font-medium text-ink">No wallet connected</p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-          Connect a wallet holding USDC and your positions, cost basis and P&amp;L appear here.
-          Positions pay $1 per contract when the market settles.
+        <p className="mt-4 text-[15px] font-medium leading-snug text-ink">
+          Sign in to see your book
         </p>
-        <div className="mt-4">
+        <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+          Positions, cost basis and P&amp;L appear the moment you are in. Every contract pays
+          $1 when its market settles.
+        </p>
+        <div className="mt-4 flex items-center gap-2">
           <ConnectButton />
+          <Link href="/markets" className="btn btn-sm btn-quiet text-muted">
+            Browse markets
+          </Link>
         </div>
+        <p className="mt-3 text-[11px] leading-relaxed text-dim">
+          A wallet on this device, or an email if you do not have one.
+        </p>
       </div>
     );
   }

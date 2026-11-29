@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { useWallet } from "@/lib/wallet";
+import { useCdpReady } from "@/lib/cdp-status";
+
+// Same reasoning as CdpGate: the sign-in hooks are a real payload, so they are fetched
+// in an effect when the row is opened, never in the initial bundle, and never during a
+// render Next is validating.
+type SignInProps = { onDone?: () => void };
+
+const emailLoginConfigured =
+  process.env.NEXT_PUBLIC_CDP_EMBEDDED_WALLET === "true" && Boolean(process.env.NEXT_PUBLIC_CDP_PROJECT_ID);
 
 const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)}`;
 
@@ -12,16 +21,42 @@ export function openWalletPicker(): void {
   if (typeof window !== "undefined") window.dispatchEvent(new Event(WALLET_PICKER_EVENT));
 }
 
-export function ConnectButton() {
+export function ConnectButton({ label = "Sign in" }: { label?: string }) {
   const { wallets, wallet, account, connecting, connect, disconnect } = useWallet();
+  const cdpReady = useCdpReady();
+  const emailLoginOn = emailLoginConfigured && cdpReady;
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [SignIn, setSignIn] = useState<ComponentType<SignInProps> | null>(null);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
     window.addEventListener(WALLET_PICKER_EVENT, onOpen);
     return () => window.removeEventListener(WALLET_PICKER_EVENT, onOpen);
   }, []);
+
+  // Landing links here with ?signin=1, so the CTA opens the picker instead of dropping the
+  // reader on a page that looks logged out. Read off the location rather than useSearchParams
+  // to keep this component out of a Suspense boundary, and deferred one microtask because a
+  // synchronous setState in an effect body is the cascade the lint rule exists to prevent.
+  useEffect(() => {
+    void (async () => {
+      await Promise.resolve();
+      if (new URLSearchParams(window.location.search).get("signin") === "1") setOpen(true);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!emailLoginOn || !emailOpen || SignIn) return;
+    let alive = true;
+    void import("./CdpSignIn").then((mod) => {
+      if (alive) setSignIn(() => mod.CdpSignIn);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [emailOpen, SignIn, emailLoginOn]);
 
   if (account) {
     return (
@@ -43,11 +78,32 @@ export function ConnectButton() {
         disabled={connecting}
         className="btn btn-sm btn-secondary"
       >
-        {connecting ? "Connecting" : "Connect"}
+        {connecting ? "Signing in" : label}
       </button>
 
       {open ? (
-        <div className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-line bg-raised p-1 shadow-xl">
+        <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-line bg-raised p-1 shadow-xl">
+          {emailLoginOn ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setEmailOpen((v) => !v)}
+                aria-expanded={emailOpen}
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13px] text-ink hover:bg-surface"
+              >
+                Continue with email
+                <span aria-hidden className="text-dim">{emailOpen ? "–" : "+"}</span>
+              </button>
+              {emailOpen ? (
+                SignIn ? (
+                  <SignIn onDone={() => setOpen(false)} />
+                ) : (
+                  <p className="px-2.5 py-2 text-[11px] text-dim">Loading.</p>
+                )
+              ) : null}
+              <div className="my-1 h-px bg-line" />
+            </>
+          ) : null}
           {wallets.length ? (
             wallets.map((w) => (
               <button
