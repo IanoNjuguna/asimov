@@ -10,7 +10,7 @@ import { WalletProvider } from "@/lib/wallet";
  * laptop's width.
  *
  * `parentheses` make `(app)` a group rather than a segment, so these routes keep
- * their own paths: `/markets`, `/m/<id>`, `/portfolio`, `/create`.
+ * their own paths: `/markets`, `/m/<id>`, `/portfolio`, `/about`.
  *
  * `CdpGate` sits above the wallet provider on purpose: the embedded wallet registers
  * itself on the Wallet Standard, and the provider is listening for registrations, so
