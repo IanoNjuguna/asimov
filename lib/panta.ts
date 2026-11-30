@@ -249,7 +249,19 @@ const withKnownTitles = async (items: CatalogRow[]): Promise<CatalogRow[]> => {
     return row;
   });
 
-  if (unnamed.length) warm(unnamed);
+  // The lookups must not outlive the response on their own. On Cloudflare Workers the runtime
+  // cancels whatever is still running once the reply is sent, so a bare `void warm(...)` finished
+  // never, and every catalogue row stayed nameless however many times the screen asked again.
+  // `after` hands the same work to the platform's own post-response slot, which the runtime keeps
+  // alive. Outside a request (tests, scripts) it throws, and there the inline call is fine.
+  if (unnamed.length) {
+    try {
+      const { after } = await import("next/server");
+      after(() => warm(unnamed));
+    } catch {
+      warm(unnamed);
+    }
+  }
   return named;
 };
 
@@ -280,6 +292,47 @@ export const listMarkets = async (options: {
   const page = await call<CatalogPage>(`/markets/?${key}`);
   cache.set(key, { at: Date.now(), page });
   return { ...page, items: await withKnownTitles(page.items) };
+};
+
+/**
+ * One market from the other catalogue, for its own screen.
+ *
+ * The list answers every row with `title: ""`, so a row is only ever half a market: the detail read
+ * is where the wording, the description and the resolution rule live. Fields are read defensively
+ * because this is a partner's payload and only `title` has ever been relied on; anything absent is
+ * absent on the screen rather than rendered as `undefined`.
+ */
+export type MarketDetail = {
+  marketId: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  category: string;
+  endTime: number | null;
+  resolutionRule: string | null;
+  sourcesOfTruth: string[];
+};
+
+const str = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const num = (value: unknown): number | null =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+export const getMarketDetail = async (marketId: string): Promise<MarketDetail> => {
+  const raw = await call<Record<string, unknown>>(`/markets/${marketId}/`);
+  const sources = Array.isArray(raw.sourcesOfTruth)
+    ? raw.sourcesOfTruth.filter((s): s is string => typeof s === "string" && s.trim() !== "")
+    : [];
+
+  return {
+    marketId,
+    title: str(raw.title),
+    description: str(raw.description),
+    imageUrl: str(raw.imageUrl ?? raw.image ?? raw.images) || null,
+    category: str(raw.category),
+    endTime: num(raw.endTime),
+    resolutionRule: str(raw.resolutionRule) || null,
+    sourcesOfTruth: sources,
+  };
 };
 
 export { CATEGORIES, type Category } from "./markets";

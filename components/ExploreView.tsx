@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Row = {
@@ -149,7 +150,11 @@ export function ExploreView() {
 
       <div className="mt-4 divide-y divide-line border-t border-line">
         {rows.map((row) => (
-          <article key={row.marketId} className="flex items-center gap-3 py-3">
+          <Link
+            key={row.marketId}
+            href={`/explore/${row.marketId}`}
+            className="flex items-center gap-3 py-3 transition-colors hover:bg-raised/40"
+          >
             {row.images?.[0] ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -177,7 +182,7 @@ export function ExploreView() {
               <p className="tnum font-mono text-[14px] leading-none text-ink">{pct(row.yesPrice)}</p>
               <p className="label mt-1 text-[9px] text-dim">yes</p>
             </div>
-          </article>
+          </Link>
         ))}
 
         {!rows.length && !busy && !error ? (
