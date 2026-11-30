@@ -95,6 +95,26 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
 
   const stopped = paused || held;
 
+  /* The strip is one indicator drawn by one function: the split index only decides which side of
+     the pause control an event's pip lands on, so the two halves cannot drift apart. */
+  const dot = (i: number) => (
+    <button
+      key={events[i].eventId}
+      type="button"
+      aria-label={`Featured ${i + 1} of ${events.length}`}
+      aria-current={i === active}
+      onClick={() => {
+        setHeld(true);
+        goTo(i);
+      }}
+      className={[
+        "h-1.5 w-1.5 rounded-[2px] transition-colors",
+        i === active ? "bg-signal" : "bg-line",
+      ].join(" ")}
+    />
+  );
+  const split = Math.ceil(events.length / 2);
+
   return (
     <div className="mt-3">
       <ul
@@ -113,28 +133,13 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
         ))}
       </ul>
 
-      {/* The dots centre on the card, not on whatever the pause button leaves over. A flex row with
-          the button in flow hands the dots the leftover width, and leftover width is never
-          symmetric: nine dots sat hard left with a gap of dead space before the button. So the row
-          centres the dots and the button is lifted out of the flow to the right edge. */}
-      <div className="relative mt-2 flex items-center justify-center px-4">
+      {/* Dots either side, pause in the middle. The gaps are 6px everywhere so the row still reads
+          as one strip; only the control is wider, and it is a real button now rather than a quiet
+          label, so it earns the interruption. With reduced motion there is nothing in the middle
+          and the two halves close up into a single indicator. */}
+      <div className="mt-2 flex items-center justify-center gap-1.5 px-4">
         <div className="flex items-center gap-1.5">
-          {events.map((event, i) => (
-            <button
-              key={event.eventId}
-              type="button"
-              aria-label={`Featured ${i + 1} of ${events.length}`}
-              aria-current={i === active}
-              onClick={() => {
-                setHeld(true);
-                goTo(i);
-              }}
-              className={[
-                "h-1.5 w-1.5 rounded-[2px] transition-colors",
-                i === active ? "bg-signal" : "bg-line",
-              ].join(" ")}
-            />
-          ))}
+          {events.slice(0, split).map((_, i) => dot(i))}
         </div>
 
         {!reduce && (
@@ -149,11 +154,15 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
                 ? "Resume the featured slideshow"
                 : "Pause the featured slideshow"
             }
-            className="btn btn-xs btn-quiet absolute right-4 text-dim"
+            className="btn btn-xs btn-secondary mx-1"
           >
             {stopped ? "play" : "pause"}
           </button>
         )}
+
+        <div className="flex items-center gap-1.5">
+          {events.slice(split).map((_, i) => dot(split + i))}
+        </div>
       </div>
     </div>
   );
