@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Tween } from "@/components/Tween";
-import { cents, pct } from "@/lib/format";
+import { cents, multiple, pct } from "@/lib/format";
 
 type Quote = { yes: number; no: number; sellYes: number; sellNo: number };
 
@@ -78,6 +78,14 @@ export function LiveQuote({
       <p className="label mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
         {pulse ? <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" /> : null}
         <span>chance of yes</span>
+        <span aria-hidden className="text-dim">
+          ·
+        </span>
+        {/* What a dollar pays if this side is right. The price is above; this is the number a
+            reader who has never bought a contract can act on without being taught anything. */}
+        <span>
+          pays <span className="tnum font-mono text-muted">{multiple(quote.yes)}</span>
+        </span>
         <span aria-hidden className="text-dim">
           ·
         </span>

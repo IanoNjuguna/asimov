@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { solAmount, usdcAmount } from "./format";
+import { multiple, solAmount, usdcAmount } from "./format";
 
 describe("usdcAmount", () => {
   test("base units to the cent", () => {
@@ -35,5 +35,27 @@ describe("solAmount", () => {
   test("nothing, and almost nothing, each say so", () => {
     expect(solAmount(0)).toBe("0");
     expect(solAmount(0.00001)).toBe("<0.0001");
+  });
+});
+
+describe("multiple", () => {
+  test("a price is also what a dollar becomes", () => {
+    expect(multiple(360000)).toBe("2.8x");
+    expect(multiple(500000)).toBe("2.0x");
+    expect(multiple(100000)).toBe("10x");
+  });
+
+  test("a long shot keeps no decimals above ten, because 33.3x is noise", () => {
+    expect(multiple(30000)).toBe("33x");
+    expect(multiple(3000)).toBe("333x");
+  });
+
+  test("a near certain contract never prints less than 1x", () => {
+    expect(multiple(990000)).toBe("1.0x");
+    expect(multiple(1000000)).toBe("1.0x");
+  });
+
+  test("a price of zero is a dash, not infinity", () => {
+    expect(multiple(0)).toBe("—");
   });
 });

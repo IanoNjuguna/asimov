@@ -112,13 +112,12 @@ export function MarketRow({
                 </span>
               </Link>
 
-              <span className="tnum w-[38px] shrink-0 text-right font-mono text-[13px] leading-none text-ink">
-                {cents(yes)}
-              </span>
-
-              <div className="flex shrink-0 items-center gap-1">
-                <SidePill marketId={m.marketId} side="yes" price={yes} />
-                <SidePill marketId={m.marketId} side="no" price={m.pricing.buyNoPriceUsd} />
+              <div className="flex shrink-0 items-center">
+                <SplitPill
+                  marketId={m.marketId}
+                  yes={yes}
+                  no={m.pricing.buyNoPriceUsd}
+                />
               </div>
             </li>
           );
@@ -146,19 +145,35 @@ export function MarketRow({
   );
 }
 
-/** One tap to the ticket, on the side that was tapped. */
-function SidePill({ marketId, side, price }: { marketId: string; side: "yes" | "no"; price: number }) {
-  const primary = side === "yes";
+/**
+ * Both sides in one plate, one tap each: the price is inside the side it belongs to, so the row
+ * stops printing the same number twice and the title gets back the ~30px the second stamp cost.
+ *
+ * It used to be a filled Yes and an outlined No side by side, which read as two different kinds of
+ * control when they are the same control with two halves. The plate has one border and one
+ * hairline between the halves; Yes keeps the brighter ink because it is the side every ticket
+ * opens on, and No stays muted.
+ */
+function SplitPill({ marketId, yes, no }: { marketId: string; yes: number; no: number }) {
   return (
-    <Link
-      href={`/m/${marketId}?side=${side}`}
-      aria-label={`${primary ? "Yes" : "No"} at ${cents(price)}`}
-      className={[
-        "label flex h-7 items-center leading-none active:opacity-70",
-        primary ? "btn btn-xs btn-primary" : "btn btn-xs btn-secondary text-muted",
-      ].join(" ")}
-    >
-      {primary ? "Yes" : "No"}
-    </Link>
+    <div className="flex h-7 items-stretch overflow-hidden rounded-md border border-line bg-surface">
+      <Link
+        href={`/m/${marketId}?side=yes`}
+        aria-label={`Yes at ${cents(yes)}`}
+        className="label flex items-center gap-1 px-2 leading-none text-ink active:opacity-70"
+      >
+        Yes
+        <span className="tnum font-mono text-[11px] normal-case tracking-normal">{cents(yes)}</span>
+      </Link>
+      <span aria-hidden className="w-px shrink-0 bg-line" />
+      <Link
+        href={`/m/${marketId}?side=no`}
+        aria-label={`No at ${cents(no)}`}
+        className="label flex items-center gap-1 px-2 leading-none text-muted active:opacity-70"
+      >
+        No
+        <span className="tnum font-mono text-[11px] normal-case tracking-normal">{cents(no)}</span>
+      </Link>
+    </div>
   );
 }
