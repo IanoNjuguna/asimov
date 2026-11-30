@@ -5,25 +5,24 @@ import { usePathname } from "next/navigation";
 import type { ReactElement } from "react";
 import { BarChart } from "@/components/icons/BarChart";
 import { Crown } from "@/components/icons/Crown";
-import { Plus } from "@/components/icons/Plus";
-import { Rocket } from "@/components/icons/Rocket";
 import { Wallet } from "@/components/icons/Wallet";
 import { useOpenPositionCount } from "@/lib/positions";
 
-// A capsule, five equal slots, and one filled tablet that slides to the slot you are on.
+// A capsule, three equal slots, and one filled tablet that slides to the slot you are on.
 //
 // AllTrails is the reference: the destination you are in takes a dark stadium behind icon and word,
-// everything else stays dim, and no slot is raised above the others. The lift that sat on Create
-// went with it, because two devices were answering one question. With a tablet that moves between
-// slots, a raised tile competes for "where am I" and ends up answering "what can I do".
+// everything else stays dim, and no slot is raised above the others. The tablet is one element
+// positioned by index, not a background per slot, so moving between sections reads as travel
+// instead of a light turning on. CSS transform only: no animation library, and the transition is
+// dropped under prefers-reduced-motion.
 //
-// The tablet is one element positioned by index, not a background per slot, so moving between
-// sections reads as travel instead of a light turning on. CSS transform only: no animation library,
-// and the transition is dropped under prefers-reduced-motion.
+// It carried five. Create and Explore were both the other catalogue, and the catalogue is gone: two
+// doors were removed rather than left opening onto a screen that no longer exists. Three slots is
+// what this app has that it can actually show.
 //
 // Measured at 320 wide, the narrowest phone this ships to: the content box is 288px after the 12px
-// page inset and the 4px padding, so a slot is 57.6px and the widest word (PORTFOLIO) is 42px at
-// the size `.label-dock` gives it there.
+// page inset and the 6px padding, so a slot is 92px, which leaves every label inside its tablet with
+// room to spare.
 type Slot = {
   href: string;
   label: string;
@@ -33,8 +32,6 @@ type Slot = {
 const SLOTS: Slot[] = [
   { href: "/markets", label: "Markets", Icon: BarChart },
   { href: "/leaderboard", label: "Board", Icon: Crown },
-  { href: "/create", label: "Create", Icon: Plus },
-  { href: "/explore", label: "Explore", Icon: Rocket },
   { href: "/portfolio", label: "Portfolio", Icon: Wallet },
 ];
 
@@ -60,7 +57,7 @@ export function Dock() {
           <span
             aria-hidden
             className={[
-              "pointer-events-none absolute inset-y-[6px] left-[6px] w-[calc((100%-12px)/5)] rounded-[var(--radius-capsule)] bg-ink",
+              "pointer-events-none absolute inset-y-[6px] left-[6px] w-[calc((100%-12px)/3)] rounded-[var(--radius-capsule)] bg-ink",
               "transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
               "motion-reduce:transition-none",
               activeIndex < 0 ? "opacity-0" : "opacity-100",

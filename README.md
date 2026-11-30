@@ -32,10 +32,6 @@ Events come from Jupiter's Prediction Market API, which aggregates Polymarket ma
 **There are no contracts in this repo**: your wallet signs, Jupiter's keepers fill, the venue
 settles, and the app never holds a cent of anyone's money.
 
-When the headline you want does not exist yet, `/create` makes one on Panta, with the fee quoted
-before anything is signed. Markets made there live in their own catalogue at `/explore`, because
-Jupiter only lists Polymarket.
-
 The board ranks wallets by what they moved, or by what their open positions are worth after fees. Tap
 one, then a fill, and the ticket opens on the same side with the same contracts at today's price:
 copying a trader is your own signature, not a mirror.
@@ -63,10 +59,6 @@ registers on the Wallet Standard like Phantom does.
   </tr>
 </table>
 
-<img src="docs/screenshots/explore.webp" alt="Explore: the other catalogue, with New market" width="100%">
-
-**Explore** is the second catalogue: markets created here on Panta, with `New market` in reach.
-
 ## Run it
 
 ```bash
@@ -88,7 +80,6 @@ Everything else is optional except your patience with the keyless rate limit:
 | `NEXT_PUBLIC_CDP_PROJECT_ID` | email sign-in with an embedded wallet | the email door is hidden and no Coinbase request leaves the browser |
 | `NEXT_PUBLIC_CDP_EMBEDDED_WALLET` | a kill switch, `false` only | the login is on whenever a project id is set |
 | `SUPABASE_*` (server only) | the leaderboard table | the board derives its numbers from the chain, slower |
-| `PANTA_API_KEY` | creating a market | the create form stays inert, and says so |
 
 **One local trap worth knowing before you file a bug.** The email door probes the CDP API from the
 browser first. If `http://localhost:<port>` is not on that project's origin allowlist at
@@ -136,32 +127,6 @@ Both build through `DELETE /prediction/v1/positions`, so a sell is landed by the
 `POST /api/execute` as a buy. Closing all signs one transaction per position and reports which ones
 failed rather than stopping at the first.
 
-## Creating a market, on Panta
-
-Jupiter's API has no create route, so creation is Panta's, and it is the one flow here that spends
-money before it produces anything.
-
-```
-POST /api/markets/quote     question, category, startTime  -> quote + fee, valid ~5 minutes
-POST /api/markets/build     createId                       -> unsigned transaction
-wallet                      solana:signTransaction         -> signed transaction
-POST /api/markets/register  createId, signature            -> the market exists
-```
-
-What that costs and what it insists on:
-
-- **5 USDC for a standard market**, quoted as 2 USDC of liquidity and 3 of platform fee. It is not
-  refunded, so the form reads the fee out loud before anything is signed.
-- **One pass, or re-quote.** The quote carries a session of about five minutes and a blockhash that
-  lives 60 seconds, so the form is built to be finished in one go; anything that comes back stale
-  re-quotes instead of signing an old one.
-- **`startTime` must be more than an hour out.** Sending `now + 3600` is refused, because the round
-  trip eats the difference; the route sends `now + 3720`.
-- **A market made here is not in the feed.** Jupiter lists Polymarket, so a Panta market lives in
-  Panta's catalogue, which is `/explore`. That is why the app has two catalogues rather than one.
-- `PANTA_API_KEY` is server-side only. Without it the form stays inert, and says so instead of
-  pretending.
-
 ## Copying a trade
 
 The board ranks wallets by what they moved. Tap a row and you get that wallet's fills, in a sheet:
@@ -186,17 +151,13 @@ wallet you copied never learns about it.
 | `app/page.tsx` | Landing: no upstream calls, the mark, `Install app`, `Browse` |
 | `app/(app)/markets/page.tsx` | Feed, filterable by category, in the venue's trending order |
 | `app/(app)/m/[id]/page.tsx` | Market: price, spread, depth, payout math, resolution rules |
-| `app/(app)/explore/page.tsx` | The other catalogue, Panta's markets, with the create flow |
 | `app/(app)/portfolio/page.tsx` | Positions, cost basis, P&L, wallet balance, receipts, claim |
 | `app/(app)/leaderboard/page.tsx` | Wallets ranked by the size of the trades they moved |
 | `app/(app)/account/page.tsx` | Identity, the wallet's address, custody and legal |
-| `app/(app)/create/page.tsx` | Market creation, inert until a Panta key is configured |
 | `app/(app)/layout.tsx` | The app shell: phone-width column, dock, CDP gate |
 | `app/manifest.ts` | The web manifest, which is what makes the app installable |
 | `app/api/*` | Key-holding proxy: order, execute, order status, positions, claim, submit, markets |
-| `app/api/markets/*` | Panta: quote, build, register, and the list `/explore` reads |
 | `lib/jup.ts` | Server-only API client: throttle, TTL cache, typed in micro USD |
-| `lib/panta.ts` | Server-only Panta client: the create flow, behind `PANTA_API_KEY` |
 | `lib/wallet.tsx` | Wallet Standard discovery, connect, sign |
 | `lib/cdp-config.ts` | Whether the embedded wallet is configured, read in one place |
 | `lib/format.ts` | Micro USD to cents, contracts, payouts, wallet amounts |
@@ -264,9 +225,8 @@ the glyph.
   to sign.
 - Sell one position or all of them. There is no partial sell, and the API publishes no cancel, so
   abandoning a pending order means closing the position instead.
-- A market created here is a Panta market and does not appear in the Jupiter feed: the two catalogues
-  are separate, which is why `/explore` exists. Creating one costs 5 USDC and is not refunded, and the
-  question is reviewed rather than published the instant you sign.
+- There is no market creation. Jupiter has no create route, and the Panta integration that made one
+  is gone: every market in this app is one the venue already prices.
 - Copy opens a ticket, it does not mirror. There is no standing follow and no auto-execution, because
   that needs a delegated signer rather than a tap.
 - The board only knows the fills the venue's tape has served since this deploy started writing them,
