@@ -77,14 +77,12 @@ export function LiveQuote({
           ladder. This is the one place that states the spread, and the rest defer to it. */}
       <p className="label mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
         {pulse ? <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" /> : null}
-        <span>chance of yes</span>
-        <span aria-hidden className="text-dim">
-          ·
-        </span>
-        {/* What a dollar pays if this side is right. The price is above; this is the number a
-            reader who has never bought a contract can act on without being taught anything. */}
+        {/* The multiple rides on the same span as the chance, so a narrow phone cannot leave the
+            separator stranded at the start of the second line. What a dollar pays if this side is
+            right is the number a reader who has never bought a contract can act on. */}
         <span>
-          pays <span className="tnum font-mono text-muted">{multiple(quote.yes)}</span>
+          chance of yes <span aria-hidden className="text-dim">·</span> pays{" "}
+          <span className="tnum font-mono text-muted">{multiple(quote.yes)}</span>
         </span>
         <span aria-hidden className="text-dim">
           ·
