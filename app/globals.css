@@ -275,6 +275,12 @@
   --radius-3xl: 4px;
   --radius-4xl: 4px;
   --radius-full: 4px;
+
+  /* The one pill in the app, and only because the dock is the one control that is not part of the
+     page: a capsule floating over the feed is read as a device sitting on the page rather than a
+     panel printed into it, and a 4px corner there reads as a small card instead. Named rather than
+     hard-coded at the call site so the exception is findable with the tokens it breaks. */
+  --radius-capsule: 999px;
 }
 
 html {
