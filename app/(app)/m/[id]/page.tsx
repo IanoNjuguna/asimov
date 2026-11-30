@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { AsimovMark } from "@/components/AsimovMark";
 import { MarketView } from "@/components/MarketView";
 import { EventChart } from "@/components/EventChart";
 import { closesIn } from "@/lib/format";
@@ -88,14 +86,7 @@ export default async function MarketPage({
   const options = marketOptions(event?.markets ?? [market]);
 
   return (
-    <article>
-      <div className="flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+12px)]">
-        <Link href="/markets" className="label text-muted active:text-ink">
-          ‹ Markets
-        </Link>
-        <AsimovMark className="h-7 w-7 text-ink" />
-      </div>
-
+    <article className="pt-[calc(env(safe-area-inset-top)+8px)]">
       <MarketView
         eventId={event?.eventId ?? market.eventId}
         eventTitle={event?.metadata.title ?? market.title}
