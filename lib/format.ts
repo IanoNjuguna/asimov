@@ -17,6 +17,21 @@ export const cents = (priceMicro: number): string => {
   return `${s.replace(/\.0$/, "")}¢`;
 };
 
+/**
+ * What a dollar becomes if the side is right: 36¢ -> "2.8x".
+ *
+ * The price says what you pay. This says what you get, and a reader who has never bought a
+ * contract before understands "2.8x" without being taught what a cent of probability means.
+ * One decimal under 10x and none above it, so a 3¢ long shot reads "33x" rather than "33.3x".
+ * Never below 1x, because a contract cannot return less than it cost.
+ */
+export const multiple = (priceMicro: number): string => {
+  const price = priceMicro / 1e6;
+  if (price <= 0.001) return "—";
+  const x = 1 / price;
+  return `${Math.max(1, x).toFixed(x >= 10 ? 0 : 1)}x`;
+};
+
 export const usd = (n: number): string => {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `$${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1)}K`;

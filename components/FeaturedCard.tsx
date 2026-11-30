@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { EventThumb } from "@/components/EventThumb";
 import { featuredMarket } from "@/lib/featured";
-import { cents, closesLabel, micro, pct, usd } from "@/lib/format";
+import { cents, closesLabel, micro, multiple, pct, usd } from "@/lib/format";
 import type { FeedEvent } from "@/lib/jup";
 
 /**
@@ -64,11 +64,17 @@ export function FeaturedCard({ event, className = "mt-3" }: { event: FeedEvent; 
         <div className="mt-1.5 grid grid-cols-2 border-t border-line">
           <div className="flex items-baseline justify-between py-2 pr-3">
             <span className="text-[11px] uppercase tracking-[0.08em] text-dim">Yes</span>
-            <span className="tnum font-mono text-[13px] text-ink">{cents(yes)}</span>
+            <span className="flex items-baseline gap-1.5">
+              <span className="tnum font-mono text-[13px] text-ink">{cents(yes)}</span>
+              <span className="tnum font-mono text-[11px] text-dim">{multiple(yes)}</span>
+            </span>
           </div>
           <div className="flex items-baseline justify-between border-l border-line py-2 pl-3">
             <span className="text-[11px] uppercase tracking-[0.08em] text-dim">No</span>
-            <span className="tnum font-mono text-[13px] text-ink">{cents(no)}</span>
+            <span className="flex items-baseline gap-1.5">
+              <span className="tnum font-mono text-[13px] text-ink">{cents(no)}</span>
+              <span className="tnum font-mono text-[11px] text-dim">{multiple(no)}</span>
+            </span>
           </div>
         </div>
       </div>
