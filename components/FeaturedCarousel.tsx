@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeaturedCard } from "@/components/FeaturedCard";
+import { Pause } from "@/components/icons/Pause";
+import { Play } from "@/components/icons/Play";
 import type { FeedEvent } from "@/lib/jup";
 
 const ADVANCE_MS = 6000;
@@ -154,9 +156,13 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
                 ? "Resume the featured slideshow"
                 : "Pause the featured slideshow"
             }
-            className="btn btn-xs btn-secondary mx-1"
+            className="btn btn-icon btn-xs btn-secondary mx-1"
           >
-            {stopped ? "play" : "pause"}
+            {stopped ? (
+              <Play className="h-3.5 w-3.5" />
+            ) : (
+              <Pause className="h-3.5 w-3.5" />
+            )}
           </button>
         )}
 
