@@ -162,5 +162,35 @@ describe("the palette, both printings", () => {
       expect(contrast(palette["--ink"], palette["--line"])).toBeGreaterThan(3);
       expect(contrast(palette["--dim"], palette["--line"])).toBeGreaterThan(3);
     });
+
+    test(`${printing}: every chart ink carries its own label`, () => {
+      // A series colour is drawn twice on the chart: as the line, and as the 11px name and number
+      // at its end. The heavier of the two jobs is text, so the ramp is held to 4.5, not 3.
+      const failures: string[] = [];
+      for (const n of [1, 2, 3, 4]) {
+        for (const surface of SURFACES) {
+          const ratio = contrast(palette[`--chart-${n}`], palette[`--${surface}`]);
+          if (ratio < 4.5) failures.push(`chart-${n} on ${surface}: ${ratio.toFixed(2)}`);
+        }
+      }
+      expect(failures).toEqual([]);
+    });
+
+    test(`${printing}: the four chart inks are four different colours`, () => {
+      // Two series that measure the same are two series the reader cannot tell apart, whatever
+      // their hue names say. This is a coarse floor on distance, not a colour-vision simulation:
+      // it catches a copy-paste, and the end labels carry the rest.
+      const inks = [1, 2, 3, 4].map((n) => channels(palette[`--chart-${n}`]));
+      const failures: string[] = [];
+      for (let i = 0; i < inks.length; i += 1) {
+        for (let j = i + 1; j < inks.length; j += 1) {
+          const gap = Math.sqrt(
+            inks[i].reduce((sum, c, k) => sum + (c - inks[j][k]) ** 2, 0),
+          );
+          if (gap < 40) failures.push(`chart-${i + 1} vs chart-${j + 1}: ${gap.toFixed(0)}`);
+        }
+      }
+      expect(failures).toEqual([]);
+    });
   }
 });
