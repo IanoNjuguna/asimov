@@ -5,22 +5,26 @@ import { usePathname } from "next/navigation";
 import type { ReactElement } from "react";
 import { BarChart } from "@/components/icons/BarChart";
 import { Crown } from "@/components/icons/Crown";
-import { HammerAndWrench } from "@/components/icons/HammerAndWrench";
+import { Plus } from "@/components/icons/Plus";
 import { Rocket } from "@/components/icons/Rocket";
 import { Wallet } from "@/components/icons/Wallet";
 import { useOpenPositionCount } from "@/lib/positions";
 
-// Five slots, and the middle one is Explore: the other catalogue is a destination, so it takes the
-// raised tile.
+// Five slots, and the raised tile in the middle is Create, because the raised slot is where an app
+// puts the action and not where it puts a destination. Crypto.com and OKX both lift a trade button
+// out of an otherwise flat bar; Phantom drops the bar for a floating plus. A destination that takes
+// the mass leaves the action looking like a place.
 //
-// Create is the fifth, and Explore's masthead gave up its copy of the same door in the same change.
-// A slot is the way in, so the form is one tap from every screen and the reader never has to choose
-// between two buttons that open it.
+// Two consequences. Portfolio takes the fifth slot, which is where a bar ends: the far right is the
+// "you" corner in every wallet worth copying. And the raised tile sits under the middle of a phone
+// held in either hand, which the far edge does not.
+//
+// Explore is a flat slot now. It lost its masthead button when the fifth slot came back (#179), and
+// it loses the tile here for the same reason: one door to the form, and it is the one that lifts.
 //
 // Measured at 320 wide, the narrowest phone this ships to: five cells are 59px, the widest label
-// (PORTFOLIO) is 51px there at the size `.label-dock` gives it, and the tightest pair of labels has
-// 13px between them. The anchor tile is 44px plus a 3px ring, which leaves it about 4px clear of
-// its neighbours.
+// (PORTFOLIO) is 51px there at the size `.label-dock` gives it, and the tile is 44px plus a 3px
+// ring. With the tile in the middle the tightest pair of labels is Board and Explore.
 type Slot = {
   href: string;
   label: string;
@@ -31,9 +35,9 @@ type Slot = {
 const SLOTS: Slot[] = [
   { href: "/markets", label: "Markets", Icon: BarChart },
   { href: "/leaderboard", label: "Board", Icon: Crown },
-  { href: "/explore", label: "Explore", Icon: Rocket, anchor: true },
+  { href: "/create", label: "Create", Icon: Plus, anchor: true },
+  { href: "/explore", label: "Explore", Icon: Rocket },
   { href: "/portfolio", label: "Portfolio", Icon: Wallet },
-  { href: "/create", label: "Create", Icon: HammerAndWrench },
 ];
 
 /**
