@@ -95,7 +95,7 @@ export function SearchSheet() {
           ) : null}
 
           {state === "failed" ? (
-            <p className="label py-6 text-signal">Jupiter did not answer. Try again.</p>
+            <p className="label py-6 text-no">Jupiter did not answer. Try again.</p>
           ) : null}
 
           {state === "done" && results.length === 0 ? (

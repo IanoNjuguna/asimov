@@ -154,7 +154,7 @@ export default async function Home({
                 : "No open markets in this category"}
           </p>
           {page > 1 ? (
-            <Link href={active === "all" && lens === "trending" ? "/markets" : `/markets?c=${active}&f=${lens}`} className="btn btn-xs btn-quiet text-signal">
+            <Link href={active === "all" && lens === "trending" ? "/markets" : `/markets?c=${active}&f=${lens}`} className="btn btn-xs btn-quiet text-ink">
               Back to page 1
             </Link>
           ) : null}
