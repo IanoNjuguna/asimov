@@ -113,8 +113,12 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
         ))}
       </ul>
 
-      <div className="mt-2 flex items-center px-4">
-        <div className="flex flex-1 items-center gap-1.5">
+      {/* The dots centre on the card, not on whatever the pause button leaves over. A flex row with
+          the button in flow hands the dots the leftover width, and leftover width is never
+          symmetric: nine dots sat hard left with a gap of dead space before the button. So the row
+          centres the dots and the button is lifted out of the flow to the right edge. */}
+      <div className="relative mt-2 flex items-center justify-center px-4">
+        <div className="flex items-center gap-1.5">
           {events.map((event, i) => (
             <button
               key={event.eventId}
@@ -145,7 +149,7 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
                 ? "Resume the featured slideshow"
                 : "Pause the featured slideshow"
             }
-            className="btn btn-xs btn-quiet text-dim"
+            className="btn btn-xs btn-quiet absolute right-4 text-dim"
           >
             {stopped ? "play" : "pause"}
           </button>
