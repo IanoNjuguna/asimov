@@ -18,13 +18,15 @@ const LABEL_INSET = 8;
 const POLL_MS = 5000;
 
 /**
- * Printed inks, one per series, chosen so the yellow press ink of this palette never has to
- * compete with a fourth hue: the leader is the one spot colour, the rest are paper tones.
+ * Printed inks, one per series. These were two hues and two paper tones, and on a bucket ladder of
+ * four or five lines the paper tones read as one line plus noise. Now it is four hues: the spot
+ * orange leads, so the top line answers to the same ink as the headline number, and the paper's
+ * own ink closes the ramp so one line always sits at full strength.
  */
 const INKS = [
-  "var(--color-signal)",
-  "var(--color-ink)",
-  "var(--color-muted)",
+  "var(--color-chart-1)",
+  "var(--color-chart-2)",
+  "var(--color-chart-3)",
   "var(--color-chart-4)",
 ];
 

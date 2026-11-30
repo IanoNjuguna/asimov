@@ -61,10 +61,19 @@
   --field-alt: #3e7ca6;
   --on-field: #12100e;
 
-  /* A chart series picks from four inks. The fourth is the one that had to change with the mode:
-     on paper two warm greys sit 1.4:1 apart and read as one line, so the tail of the ladder is
-     the poster teal there. */
-  --chart-4: #7f7a6c;
+  /* A chart series picks from four inks, and the four are hues, not two hues and two greys. The
+     ladder on a bucket market is four to five lines at once; while two of the four were paper
+     tones they read as one line plus noise, and their 11px end labels were grey on grey.
+     Ink 1 stays the spot orange, so the lead line still answers to the same colour as the headline
+     number it belongs to. Ink 4 is the paper's own ink, which means there is always one line at
+     full strength and the ramp has a floor.
+     Measured, worst surface (raised): 5.23 / 7.54 / 5.69 / 15.86. Under deuteranopia the closest
+     pair is orange and pink at 0.42 linear-distance, which is thin, and it is why every series
+     also carries its name and number at the end of its own line rather than relying on the hue. */
+  --chart-1: #ff4d00;
+  --chart-2: #56b4e9;
+  --chart-3: #cc79a7;
+  --chart-4: #ede6d8;
 
   /* Scrims. Measured over a card, a paper-coloured scrim is 1.05:1 and dims nothing, so the
      light printing dims with ink instead of with the ground. */
@@ -126,7 +135,14 @@
     --field-alt: #3e7ca6;
     --on-field: #12100e;
 
-    --chart-4: #3e7ca6;
+    /* The same four inks on paper: the spot darkens with the rest of the palette, the sky has to
+       be deep enough to carry an 11px label (5.52 at its worst, which is why it is not the poster
+       teal), and the pink keeps its hue while gaining weight. Measured on raised: 5.80 / 6.32 /
+       7.07 / 17.56. */
+    --chart-1: #b63806;
+    --chart-2: #17629c;
+    --chart-3: #8c3a68;
+    --chart-4: #1a1712;
 
     --scrim: rgb(26 23 18 / 0.34);
     --scrim-soft: rgb(26 23 18 / 0.26);
@@ -180,7 +196,14 @@
   --field-alt: #3e7ca6;
   --on-field: #12100e;
 
-  --chart-4: #3e7ca6;
+  /* The same four inks on paper: the spot darkens with the rest of the palette, the sky has to be
+     deep enough to carry an 11px label (5.52 at its worst, which is why it is not the poster teal),
+     and the pink keeps its hue while gaining weight. Measured on raised: 5.80 / 6.32 / 7.07 /
+     17.56. */
+  --chart-1: #b63806;
+  --chart-2: #17629c;
+  --chart-3: #8c3a68;
+  --chart-4: #1a1712;
 
   --scrim: rgb(26 23 18 / 0.34);
   --scrim-soft: rgb(26 23 18 / 0.26);
@@ -224,6 +247,9 @@
   --color-field: var(--field);
   --color-field-alt: var(--field-alt);
   --color-on-field: var(--on-field);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-scrim: var(--scrim);
   --color-scrim-soft: var(--scrim-soft);
