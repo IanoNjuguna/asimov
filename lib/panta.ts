@@ -160,14 +160,20 @@ const CACHE_TTL_MS = 60_000;
 const cache = new Map<string, { at: number; page: CatalogPage }>();
 
 // Panta's list endpoint answers every row with `title: ""`. The wording only exists on the detail
-// endpoint, one market at a time, and each of those answers in about two and a half seconds. Twenty
-// rows would otherwise render as twenty base58 addresses, and making a reader wait six seconds for
-// a catalogue is not a trade worth making.
+// endpoint, one market at a time, and each of those answers in about two and a half seconds.
 //
-// So names are never awaited. A list response goes out the moment Panta answers, carrying whatever
-// titles are already known, and every unnamed row kicks a lookup that fills the cache behind the
-// reader's back. The screen asks once more a couple of seconds later and the names are simply there.
+// Names used to be warmed strictly behind the response, on the theory that the screen would poll
+// until they landed. On Workers that theory fails twice over: workerd cancels anything still
+// running when the reply is sent, and the in-memory cache only reaches the one isolate that warmed
+// it, so a reader on another isolate waits for a warm that will never help them. Three of four rows
+// stayed "Untitled sports market" on the deployed site.
+//
+// So a page of rows now pays for its own names, with a hard ceiling. The lookups run six at a time
+// and the read stops waiting after three seconds whatever is left; a cold page costs about that
+// once, and the rows it could not name are picked up by the next page read from the same isolate.
 const TITLE_TTL_MS = 10 * 60_000;
+const TITLE_BUDGET_MS = 3_000;
+const TITLE_CONCURRENCY = 6;
 const titles = new Map<string, { at: number; title: string }>();
 
 // A dev server restarts constantly and a deployment restarts on every push, so paying for the same
@@ -221,7 +227,7 @@ const titleFor = async (marketId: string): Promise<string> => {
 // about three rounds, few enough not to look like a scrape to an API that already rate-limits.
 const warming = new Set<string>();
 
-const warm = (ids: string[]) => {
+const warm = async (ids: string[]): Promise<void> => {
   const queue = ids.filter((id) => !warming.has(id));
   if (!queue.length) return;
   for (const id of queue) warming.add(id);
@@ -234,32 +240,42 @@ const warm = (ids: string[]) => {
       warming.delete(id);
     }
   };
-  void Promise.all(Array.from({ length: Math.min(8, queue.length) }, worker)).catch(() => undefined);
+  // Resolves when this batch is finished, so a caller inside a request can wait on it with a budget.
+  await Promise.all(
+    Array.from({ length: Math.min(TITLE_CONCURRENCY, queue.length) }, worker),
+  ).catch(() => undefined);
 };
+
+const mergeTitles = (items: CatalogRow[]): CatalogRow[] =>
+  items.map((row) => {
+    if (row.title) return row;
+    const hit = titles.get(row.marketId);
+    return hit && Date.now() - hit.at < TITLE_TTL_MS ? { ...row, title: hit.title } : row;
+  });
 
 const withKnownTitles = async (items: CatalogRow[]): Promise<CatalogRow[]> => {
   await loadTitles();
-  const unnamed: string[] = [];
+  let named = mergeTitles(items);
 
-  const named = items.map((row) => {
-    if (row.title) return row;
-    const hit = titles.get(row.marketId);
-    if (hit && Date.now() - hit.at < TITLE_TTL_MS) return { ...row, title: hit.title };
-    unnamed.push(row.marketId);
-    return row;
-  });
+  const unnamed = named.filter((row) => !row.title).map((row) => row.marketId);
+  if (!unnamed.length) return named;
 
-  // The lookups must not outlive the response on their own. On Cloudflare Workers the runtime
-  // cancels whatever is still running once the reply is sent, so a bare `void warm(...)` finished
-  // never, and every catalogue row stayed nameless however many times the screen asked again.
-  // `after` hands the same work to the platform's own post-response slot, which the runtime keeps
-  // alive. Outside a request (tests, scripts) it throws, and there the inline call is fine.
-  if (unnamed.length) {
+  // Awaited, but not indefinitely: the page waits for whatever the detail reads can deliver inside
+  // the budget and leaves the rest to a later read from this isolate. A lookup that outlives the
+  // response on its own is cancelled by the runtime, which is what `after` is for.
+  await Promise.race([
+    warm(unnamed),
+    new Promise<void>((resolve) => setTimeout(resolve, TITLE_BUDGET_MS)),
+  ]);
+  named = mergeTitles(named);
+
+  const left = named.filter((row) => !row.title).map((row) => row.marketId);
+  if (left.length) {
     try {
       const { after } = await import("next/server");
-      after(() => warm(unnamed));
+      after(() => warm(left));
     } catch {
-      warm(unnamed);
+      // No request scope (tests, scripts): the rows that are still unnamed stay that way.
     }
   }
   return named;
