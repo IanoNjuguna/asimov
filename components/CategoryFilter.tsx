@@ -42,7 +42,7 @@ export function CategoryFilter({ active, lens }: { active: CategoryKey; lens: Le
       >
         <span className="label text-ink">{current.label}</span>
         {lens !== "trending" ? (
-          <span className="label text-signal">{currentLens.label}</span>
+          <span className="label text-muted">{currentLens.label}</span>
         ) : null}
         <svg
           width="9"
