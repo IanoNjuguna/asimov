@@ -76,44 +76,38 @@ export function LiveQuote({
           page: here, in the ticket's selector, in the outcome strip and twice in the depth
           ladder. This is the one place that states the spread, and the rest defer to it. */}
       <p className="label mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
-        {pulse ? <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" /> : null}
-        {/* The multiple rides on the same span as the chance, so a narrow phone cannot leave the
-            separator stranded at the start of the second line. What a dollar pays if this side is
-            right is the number a reader who has never bought a contract can act on. */}
-        <span>
+        {/* Each fact carries its own separator, inside its own span. While the dots were separate
+            flex items one of them could wrap alone, which is how a line ended with "NO ·" and the
+            next started with "SPREAD". What a dollar pays rides with the chance for the same
+            reason: it belongs to that number, not to the line. */}
+        <span className="flex items-center gap-1">
+          {pulse ? <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" /> : null}
           chance of yes <span aria-hidden className="text-dim">·</span> pays{" "}
-          <span className="tnum font-mono text-muted">{multiple(quote.yes)}</span>
-        </span>
-        <span aria-hidden className="text-dim">
-          ·
+          <span className="tnum font-mono text-muted">{multiple(quote.yes)}</span>{" "}
+          <span aria-hidden className="text-dim">·</span>
         </span>
         <span>
           <span className="tnum font-mono text-muted">
             {cents(quote.sellYes)}–{cents(quote.yes)}
           </span>{" "}
-          yes
-        </span>
-        <span aria-hidden className="text-dim">
-          ·
+          yes <span aria-hidden className="text-dim">·</span>
         </span>
         <span>
           <span className="tnum font-mono text-muted">
             {cents(quote.sellNo)}–{cents(quote.no)}
           </span>{" "}
-          no
+          no <span aria-hidden className="text-dim">·</span>
         </span>
-        <span aria-hidden className="text-dim">
-          ·
+        <span className="tnum font-mono text-dim">
+          spread {spread.toFixed(1)}¢
+          {closes ? (
+            <>
+              {" "}
+              <span aria-hidden className="text-dim">·</span>
+            </>
+          ) : null}
         </span>
-        <span className="tnum font-mono text-dim">spread {spread.toFixed(1)}¢</span>
-        {closes ? (
-          <>
-            <span aria-hidden className="text-dim">
-              ·
-            </span>
-            <span className="tnum font-mono text-dim">closes {closes}</span>
-          </>
-        ) : null}
+        {closes ? <span className="tnum font-mono text-dim">closes {closes}</span> : null}
       </p>
     </section>
   );
