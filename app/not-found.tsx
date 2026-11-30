@@ -9,11 +9,11 @@ export default function NotFound() {
       <AsimovMark className="mt-2 h-20 w-20 text-dim" />
       <p className="label mt-4 text-dim">404</p>
       <h1 className="mt-2 text-[22px] font-semibold leading-tight tracking-tight text-ink">
-        This market is not here
+        This page is not here
       </h1>
       <p className="mt-2 text-[13px] leading-relaxed text-muted">
-        It may have closed, settled, or been cancelled. The feed only carries what the venue still
-        prices, so a market that has resolved drops out.
+        The link may be out of date. A market that has resolved also drops out of the feed, since
+        the venue only carries what it still prices.
       </p>
       <Link
         href="/markets"

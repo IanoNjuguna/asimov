@@ -130,6 +130,12 @@ export function AccountView() {
             Disconnect
           </button>
         )}
+        <Link
+          href="/about"
+          className="mt-2 block py-2 text-center text-[12px] text-dim transition-colors hover:text-ink"
+        >
+          About Asimov
+        </Link>
       </section>
     </div>
   );
