@@ -359,8 +359,14 @@ body::after {
   }
 
   @media (max-width: 359px) {
+    /* Tracking, not size, is what buys the room here. At 8px "PORTFOLIO" is 50.9px against the
+       49.9px a capsule that size actually offers at the height the word sits on: the rounded ends
+       have already curved in 3.4px by the time the label's line is reached, so the first and last
+       glyph fell off the tablet at 320. Nine characters losing 0.64px each is 5.8px back, and the
+       word stays inside the shape. Size is already at the floor: 7px is unreadable one-handed. */
     .label-dock {
       font-size: 8px;
+      letter-spacing: 0.08em;
     }
   }
 
