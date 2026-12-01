@@ -56,6 +56,15 @@ describe("upstream", () => {
     expect(error).not.toContain("request_id");
   });
 
+  test("a simulation the venue could not run reads as money, not as a shrug", async () => {
+    const res = upstream(refusal("simulation_failed_unknown", "Something went wrong. Please try again"));
+    const { error } = await body(res);
+
+    expect(res.status).toBe(409);
+    expect(error).toContain("cannot cover the stake");
+    expect(error).not.toContain("Something went wrong");
+  });
+
   test("a transaction the venue would not take says what to do", async () => {
     const res = upstream(refusal("invalid_transaction", "Transaction could not be submitted."));
     expect(res.status).toBe(502);

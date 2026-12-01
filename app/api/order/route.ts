@@ -1,5 +1,13 @@
 import { NextResponse } from "next/server";
-import { fail, isPubkey, MAX_STAKE_USD, MIN_STAKE_USD, readJson, upstream } from "@/lib/api";
+import {
+  fail,
+  isPubkey,
+  MAX_STAKE_USD,
+  MIN_STAKE_USD,
+  readJson,
+  upstream,
+  venueCode,
+} from "@/lib/api";
 import { buildBuyOrder, getMarket, JUPUSD_MINT, USDC_MINT } from "@/lib/jup";
 
 // The API key never reaches the browser, so every order is built here.
@@ -44,7 +52,14 @@ export async function POST(request: Request) {
     // no book to fill against: "Not enough shares available right now. Try again later." is true
     // and useless. Ask the market what it is and say that instead, since the reader's mistake was
     // tapping buy on something already decided.
-    const market = await getMarket(marketId).catch(() => null);
+    // Only a thin-book refusal is ambiguous, and only it is worth a second upstream call: a market
+    // that has settled answers "no shares" because there is nothing left to fill, and a reader who
+    // tried to buy a decided market should be told it is decided. Every other code already has a
+    // sentence of its own and does not need the market read.
+    const market =
+      venueCode(e) === "no_shares_available"
+        ? await getMarket(marketId).catch(() => null)
+        : null;
     if (market && market.status !== "open") {
       return fail(
         market.result
