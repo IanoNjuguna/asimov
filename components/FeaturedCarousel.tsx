@@ -94,12 +94,6 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
 
   // The only stop left is a hand on the cards: no control, so the drawing freezes with the timer.
   const stopped = held;
-  // Past twelve the bars narrow rather than multiply: the strip has to stay a rule, and a
-  // twenty-segment rule is a paragraph.
-  const tight = events.length > 12;
-  // 4px between segments at 3px tall, 14px wide: hairlines at 2px read as a rule the page already
-  // draws everywhere, and this strip is a control, so it has to look like one.
-  const group = ["flex items-center", tight ? "gap-[3px]" : "gap-1"].join(" ");
 
   /**
    * One segment of the strip. A bar, not a chip: the indicator is a clock, so it is drawn at the
@@ -123,8 +117,7 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
           goTo(i);
         }}
         className={[
-          "relative h-[3px] overflow-hidden rounded-[1.5px] transition-colors",
-          tight ? "w-2" : "w-3.5",
+          "relative h-[2px] flex-1 overflow-hidden transition-colors",
           on ? "" : "bg-dim/45",
         ].join(" ")}
       >
@@ -168,8 +161,18 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
       {/* One strip, nothing in the middle: the indicator is the whole control surface, and a tap on
           a segment goes to that card. Touching the cards stops the slideshow, which is the pause a
           reader actually reaches for. */}
-      <div className="mt-2 flex items-center justify-center px-4">
-        <div className={group}>{events.map((_, i) => segment(i))}</div>
+      {/* The rail spans the carousel, not a strip in the middle of it. The cards are 80% wide
+          with the next one peeking, so a centred cluster of dots never lines up with the card the
+          reader is looking at: measured, the strip sat 20px right of the card's centre and was
+          half its width, which is what made the two read as unrelated objects. Now every segment
+          shares the track evenly, so the lit one is a position on a rail the same width as the
+          thing it describes. */}
+      <div className="mt-2.5 px-4">
+        {/* 88% is the card's own measure, repeated here on purpose: the rail has to end where the
+            card ends, and the card is a percentage of the scroller rather than a fixed width. */}
+        <div className="flex w-[88%] items-stretch overflow-hidden rounded-[1px]">
+          {events.map((_, i) => segment(i))}
+        </div>
       </div>
     </div>
   );
