@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeaturedCard } from "@/components/FeaturedCard";
-import { Pause } from "@/components/icons/Pause";
-import { Play } from "@/components/icons/Play";
 import type { FeedEvent } from "@/lib/jup";
 
 const ADVANCE_MS = 6000;
@@ -19,7 +17,6 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
   const scroller = useRef<HTMLUListElement | null>(null);
   const inView = useRef(true);
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
   const [reduce, setReduce] = useState(false);
 
@@ -76,7 +73,7 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
   }, []);
 
   useEffect(() => {
-    if (events.length < 2 || paused || held || reduce) return;
+    if (events.length < 2 || held || reduce) return;
 
     const id = window.setInterval(() => {
       if (document.hidden || !inView.current) return;
@@ -84,7 +81,7 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
     }, ADVANCE_MS);
 
     return () => window.clearInterval(id);
-  }, [active, events.length, goTo, held, paused, reduce]);
+  }, [active, events.length, goTo, held, reduce]);
 
   if (!events.length) return null;
   if (events.length === 1) {
@@ -95,7 +92,8 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
     );
   }
 
-  const stopped = paused || held;
+  // The only stop left is a hand on the cards: no control, so the drawing freezes with the timer.
+  const stopped = held;
   // Past twelve the bars narrow rather than multiply: the strip has to stay a rule, and a
   // twenty-segment rule is a paragraph.
   const tight = events.length > 12;
@@ -107,8 +105,8 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
    *
    * The lit segment fills across the interval before the next slide, which is the question a reader
    * actually has ("when does this change?") and the one thing a count of dots cannot answer. It is
-   * keyed on `active` so each slide starts from zero, and it pauses with the timer, so a control
-   * that says Pause also stops the drawing.
+   * keyed on `active` so each slide starts from zero, and it freezes with the timer, so a hand on
+   * the cards stops the drawing as well as the movement.
    */
   const segment = (i: number) => {
     const on = i === active;
@@ -146,7 +144,6 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
     );
   };
 
-  const split = Math.ceil(events.length / 2);
 
   return (
     <div className="mt-3">
@@ -166,34 +163,11 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
         ))}
       </ul>
 
-      {/* Segments either side, pause in the middle, all on one baseline. With reduced motion there
-          is nothing to press because nothing is moving, and the two halves close into one strip. */}
+      {/* One strip, nothing in the middle: the indicator is the whole control surface, and a tap on
+          a segment goes to that card. Touching the cards stops the slideshow, which is the pause a
+          reader actually reaches for. */}
       <div className="mt-2 flex items-center justify-center px-4">
-        <div className={group}>{events.slice(0, split).map((_, i) => segment(i))}</div>
-
-        {!reduce && (
-          <button
-            type="button"
-            onClick={() => {
-              setHeld(false);
-              setPaused((v) => !v);
-            }}
-            aria-label={
-              stopped
-                ? "Resume the featured slideshow"
-                : "Pause the featured slideshow"
-            }
-            className="mx-2 grid h-6 w-6 place-items-center rounded-[4px] border border-line bg-canvas text-ink transition-colors"
-          >
-            {stopped ? (
-              <Play className="h-[11px] w-[11px]" />
-            ) : (
-              <Pause className="h-[11px] w-[11px]" />
-            )}
-          </button>
-        )}
-
-        <div className={group}>{events.slice(split).map((_, i) => segment(split + i))}</div>
+        <div className={group}>{events.map((_, i) => segment(i))}</div>
       </div>
     </div>
   );
