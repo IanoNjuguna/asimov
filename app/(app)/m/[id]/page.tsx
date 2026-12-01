@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { MarketView } from "@/components/MarketView";
 import { EventChart } from "@/components/EventChart";
@@ -30,6 +31,57 @@ async function ChartBlock({ event, id, initialRange }: { event: JupEvent | null;
       initialRange={initialRange}
     />
   );
+}
+
+/**
+ * A probability as a percentage, with the same rule the chart uses: one decimal below one percent,
+ * and a floor of "<0.1%" rather than a zero that reads as "nobody is trading this".
+ */
+function asPct(pctValue: number): string {
+  if (!Number.isFinite(pctValue) || pctValue < 0.05) return "<0.1%";
+  return pctValue < 1 ? `${pctValue.toFixed(1)}%` : `${Math.round(pctValue)}%`;
+}
+
+/**
+ * What a search result reads for one market.
+ *
+ * Every market shares the root title today, so ten thousand pages say "Asimov · Trade headlines" and
+ * a query about a specific question can never resolve to one of them. The question and its live
+ * probability are the two things a reader searched for, so they lead.
+ *
+ * A market the venue will not answer for keeps the root metadata: a fallback title that describes a
+ * page nobody can see would be worse than a generic one.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const site = process.env.NEXT_PUBLIC_SITE_URL;
+
+  try {
+    const market = await getMarket(id);
+    const event = await getEvent(market.eventId).catch(() => null);
+    // The event is what a reader searches ("2028 nominee"); the market is which candidate. Both, in
+    // that order, because either half alone answers a different question than the one asked.
+    const eventTitle = event?.metadata.title;
+    const question = market.title;
+    const label = eventTitle && eventTitle !== question ? `${eventTitle} · ${question}` : question;
+    const pct = asPct(market.pricing.buyYesPriceUsd / 1e4);
+    const title = `${label} · ${pct} on Asimov`;
+    const description = `The market puts this at ${pct}. Live odds on a question with a deadline, settled in USDC on Solana. One tap to a side, one stake, one signature.`;
+
+    return {
+      title,
+      description,
+      ...(site ? { alternates: { canonical: `${site.replace(/\/+$/, "")}/m/${id}` } } : {}),
+      openGraph: { title, description, type: "article" },
+      twitter: { card: "summary_large_image", title, description },
+    };
+  } catch {
+    return {};
+  }
 }
 
 export default async function MarketPage({
@@ -100,6 +152,22 @@ export default async function MarketPage({
   // ticket's own tab row sit under it, unclickable.
   return (
     <article className="pb-8 pt-[calc(env(safe-area-inset-top)+8px)]">
+      {/* The page is one question with one live probability. Said in schema, an assistant can quote
+          the question and the number instead of describing the app from a screenshot. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Question",
+            name: event?.metadata.title ?? market.title,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: `The market prices this at ${asPct(market.pricing.buyYesPriceUsd / 1e4)}.`,
+            },
+          }),
+        }}
+      />
       <MarketView
         eventId={event?.eventId ?? market.eventId}
         eventTitle={event?.metadata.title ?? market.title}
