@@ -188,7 +188,10 @@ export function EventChart({
     });
   }, [series, live, range]);
 
-  const placeholder = drawn.length === 0;
+  // A range switch is a new read, and the old lines are still in `series` while it is in flight.
+  // Painting them under a range button that has already moved says the 1D line is the 1W line for
+  // as long as the venue takes to answer. The plot says it is loading instead, which is true.
+  const placeholder = loading || drawn.length === 0;
 
   // One chart for the life of the component. Recreating it on every data change would lose the
   // reader's zoom and make the crosshair stutter.
