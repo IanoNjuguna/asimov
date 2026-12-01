@@ -21,6 +21,9 @@ routed to, not of the wallet.
   read a price as odds, what moves it, and why a small chance can still be the right trade.
 - [Prediction markets on Solana](https://asimov.company/blog/prediction-markets-on-solana): why
   settlement has to cost less than the trade, and what Asimov does and does not do.
+- [Prediction markets in Kenya: what is legal in December 2026](https://asimov.company/blog/prediction-markets-in-kenya):
+  trading is not banned and no platform is licensed; the GRA says it is gambling and plans a licence;
+  the VASP Act 2025 and its 2026 Regulations reach foreign providers serving Kenyan users.
 - [Blog index](https://asimov.company/blog): everything above, newest first.
 - [Live markets](https://asimov.company/markets): the catalogue, grouped by topic.
 

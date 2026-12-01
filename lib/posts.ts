@@ -23,6 +23,13 @@ export type Post = {
 
 export const POSTS: Post[] = [
   {
+    slug: "prediction-markets-in-kenya",
+    title: "Prediction markets in Kenya: what is legal in December 2026",
+    lede: "Trading is not banned, no platform is licensed, and two regulators each think the question is theirs. What each one actually says, with sources.",
+    date: "2026-12-01",
+    order: 0,
+  },
+  {
     slug: "what-is-a-prediction-market",
     title: "What is a prediction market?",
     lede: "A share pays a dollar if it happens, so the price is the odds. The idea, in plain words.",
