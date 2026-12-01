@@ -51,7 +51,10 @@ export function MarketRow({
   const markNew = fresh && lens !== "new";
 
   return (
-    <article className="rise border-b border-line" style={delayFor(index)}>
+    <article
+      className="rise mb-2.5 bg-raised shadow-[0_-1px_0_var(--color-line),0_1px_0_var(--color-line)]"
+      style={delayFor(index)}
+    >
       <div className="flex items-start gap-3 px-4 pt-3.5">
         <Link
           href={`/m/${first.marketId}`}
