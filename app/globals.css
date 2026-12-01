@@ -665,6 +665,34 @@ body::after {
     animation-timing-function: linear;
     animation-fill-mode: forwards;
   }
+
+  /* The category strip loops, so the chips it cannot fit are still discoverable. Two copies in one
+     track, translated by half the track: the seam is never visible because the second copy is the
+     first. Linear and slow enough to read a word as it passes, and it stops under a hand or a
+     focused chip. */
+  @keyframes marquee {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .marquee-track {
+    animation: marquee 34s linear infinite;
+  }
+  .marquee:hover .marquee-track,
+  .marquee:focus-within .marquee-track {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee {
+      overflow-x: auto;
+    }
+    .marquee-track {
+      animation: none;
+    }
+  }
 }
 
 /*
