@@ -140,8 +140,11 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
   };
 
 
+  // The rail needs air under it. The feed's first slip began at the rail's exact bottom edge
+  // (measured: rail bottom 475, first slip top 475), so the indicator read as that slip's top
+  // border and the two blocks merged into one.
   return (
-    <div className="mt-3">
+    <div className="mt-3 pb-4">
       <ul
         ref={scroller}
         onScroll={onScroll}
