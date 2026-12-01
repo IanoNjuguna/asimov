@@ -107,8 +107,15 @@ export function EventChart({
     rows: { title: string; ink: string; value: string }[];
   } | null>(null);
 
+  // Which range the plot's data actually belongs to. A ref, not state: it describes what is drawn,
+  // and a render that changed it would re-run the effect that sets it.
+  const loaded = useRef<Range>(initialRange);
+
   useEffect(() => {
-    if (range === initialRange) return;
+    // Compare against what is DRAWN, not against the range the page was painted with. The old check
+    // compared against `initialRange`, so going 1W to 1M and back to 1W returned early and left the
+    // 1M line under a 1W label: the button moved, the chart did not.
+    if (range === loaded.current) return;
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
@@ -122,6 +129,7 @@ export function EventChart({
         });
         if (!res.ok) throw new Error("history failed");
         const data = (await res.json()) as { series: Series[] };
+        loaded.current = range;
         setSeries(data.series ?? []);
       } catch (error) {
         if ((error as Error).name === "AbortError") return;
