@@ -281,6 +281,11 @@
      panel printed into it, and a 4px corner there reads as a small card instead. Named rather than
      hard-coded at the call site so the exception is findable with the tokens it breaks. */
   --radius-capsule: 999px;
+
+  /* The second exception, and the smallest one that reads as a card: a feed event is a slip of paper
+     laid on the page, so it gets a corner a printed panel would have rather than the 4px every
+     control in the app shares. Named, so it is found next to the rule it breaks. */
+  --radius-card: 12px;
 }
 
 html {
