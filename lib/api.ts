@@ -34,10 +34,30 @@ function venue(e: unknown) {
   }
 }
 
+/** The venue's own refusal code, for a route that wants to branch before it answers. */
+export function venueCode(e: unknown): string | undefined {
+  return venue(e).code;
+}
+
 /** A refusal the reader can act on, keyed by the venue's own code. */
 const ACT_ON: Record<string, { text: string; status: number }> = {
   INSUFFICIENT_FUNDS: {
     text: "This wallet does not hold enough USDC for that order. Add funds and try again.",
+    status: 409,
+  },
+  // Jupiter simulates the order against the wallet's real balances before it builds anything, so
+  // this code is what an unbacked stake looks like from the outside: the venue will not say whether
+  // it was the money or the market, only that the simulation failed. Every probe that reached it
+  // was a wallet that could not cover the stake, which is also the case a reader can act on.
+  simulation_failed_unknown: {
+    text: "This order would not go through for this wallet. It usually means the wallet cannot cover the stake and fees: add USDC and try again.",
+    status: 409,
+  },
+  // A settled market has no book left to fill against, which the venue reports as thin liquidity.
+  // The order route asks the market for its status before answering, so this text is the fallback
+  // when that read fails.
+  no_shares_available: {
+    text: "There is nothing on the book for that side of this market right now.",
     status: 409,
   },
   invalid_transaction: { text: "The order did not submit. Try again.", status: 502 },
