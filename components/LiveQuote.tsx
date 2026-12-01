@@ -75,13 +75,15 @@ export function LiveQuote({
 
   return (
     <section className="mt-4 px-4">
-      <p className="tnum flex items-start gap-1 text-[54px] font-extrabold leading-none tracking-[-0.045em]">
+      <p className="tnum flex items-baseline gap-0.5 text-[54px] font-extrabold leading-none tracking-[-0.045em]">
         <Tween value={quote.yes} format={(n) => pct(Math.round(n))} />
-        <span className="label mt-2.5 text-dim">%</span>
+        {/* The sign belongs to the number: hung off the top edge at 10px it read as a footnote to
+              a lone 4 rather than as "four per cent". */}
+        <span className="text-[20px] font-extrabold leading-none tracking-[-0.03em] text-dim">%</span>
         {delta !== null && showsDelta(delta) ? (
           <span
             className={[
-              "tnum ml-1.5 mt-6 font-mono text-[15px] leading-none",
+              "tnum ml-1.5 font-mono text-[15px] leading-none",
               delta > 0 ? "text-yes" : "text-no",
             ].join(" ")}
           >
