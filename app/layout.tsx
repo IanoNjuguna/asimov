@@ -61,13 +61,15 @@ const beacon = process.env.NEXT_PUBLIC_CF_BEACON;
  *
  * The title carries the category and the region, and that is the whole job: the word "asimov" is a
  * science fiction writer before it is an app, so a title that leads with the name alone answers to
- * nothing anyone types. The blog post at /blog/prediction-markets-in-africa is where the argument
- * for the phrase is made; this is where the phrase has to appear.
+ * nothing anyone types. "Live odds" is what a reader says instead of "priced on a phone", and the
+ * currency is the fact that separates this from a screen that only reads out news. The blog post at
+ * /blog/prediction-markets-in-africa is where the argument for the phrase is made; this is where the
+ * phrase has to appear.
  *
  * Pages do not override these. A per-page title used to diverge from the root one, so the tab said
  * one thing and the preview said another.
  */
-const TITLE = "Prediction market app in Africa, priced on a phone · Asimov";
+const TITLE = "Prediction market app in Africa, live odds in USDC · Asimov";
 const DESCRIPTION =
   "A price is a probability: 62 cents is 62%. Trade live prediction markets on Solana from a phone in Africa, settled in USDC from five dollars, with no account.";
 
