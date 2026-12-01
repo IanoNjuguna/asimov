@@ -17,6 +17,9 @@ import { chartLabel } from "@/lib/chart";
 import { micro, usd } from "@/lib/format";
 
 /** The venue's own poll rhythm, in seconds. Prices move on trades, not every second. */
+/** The narrowest price range the axis will show, in dollars: two percentage points. */
+const MIN_PRICE_SPAN = 0.02;
+
 const POLL_MS = 5000;
 const HEIGHT = 186;
 
@@ -93,8 +96,6 @@ export function EventChart({
   // Whether the legend has more chips than fit. A row that scrolls with no sign that it scrolls
   // is indistinguishable from a row that ends: on a twelve-outcome event the reader saw four names
   // and concluded the chart drew four lines.
-  const legend = useRef<HTMLUListElement | null>(null);
-  const [legendMore, setLegendMore] = useState(false);
   const chart = useRef<IChartApi | null>(null);
   const lines = useRef<Map<string, ISeriesApi<"Line">>>(new Map());
   const theme = useRef<Theme | null>(null);
@@ -276,6 +277,22 @@ export function EventChart({
           lastValueVisible: true,
           crosshairMarkerVisible: true,
           crosshairMarkerRadius: 3,
+          // Two percentage points, always. An outcome that sits at 0.05% and ticks to 0.1% has a
+          // range of one twentieth of a point, and autoscaling to it drew a flat line along the
+          // floor with a vertical cliff at the right edge: a chart that looks like a collapse when
+          // nothing happened. A floor on the span keeps a flat price flat.
+          autoscaleInfoProvider: (original: () => { priceRange: { minValue: number; maxValue: number } | null } | null) => {
+            const info = original();
+            if (!info?.priceRange) return info;
+            const { minValue, maxValue } = info.priceRange;
+            const span = maxValue - minValue;
+            if (span >= MIN_PRICE_SPAN) return info;
+            const mid = (minValue + maxValue) / 2;
+            return {
+              ...info,
+              priceRange: { minValue: mid - MIN_PRICE_SPAN / 2, maxValue: mid + MIN_PRICE_SPAN / 2 },
+            };
+          },
         });
         lines.current.set(line.marketId, handle);
       } else {
@@ -374,50 +391,41 @@ export function EventChart({
     [drawn],
   );
 
-  useEffect(() => {
-    const el = legend.current;
-    if (!el) return;
-    const update = () => setLegendMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 2);
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => {
-      el.removeEventListener("scroll", update);
-      observer.disconnect();
-    };
-  }, [lastValues.length]);
-
   return (
     <section className="mx-4 mt-5">
-      {/* Legend: one line, scrollable, name and value side by side.
+      {/* Legend: one line, looping, name and value side by side.
           It used to stack the value under the name in a 148px column, which was readable and
           cost ninety pixels of height on a four-outcome event: the chart it describes slid below
           the fold. A chip per outcome keeps the full name, keeps the ink, and costs one row. */}
-      <div className="relative -mx-4">
-        <ul ref={legend} className="no-scrollbar flex gap-x-4 overflow-x-auto px-4">
-        {lastValues.map((line) => (
-          <li key={line.marketId} className="flex shrink-0 items-center gap-1.5">
-            <span
-              className="inline-block h-[6px] w-[6px] shrink-0 rounded-[2px]"
-              style={{ background: line.ink }}
-            />
-            <span className="label whitespace-nowrap text-muted" title={line.title}>
-              {chartLabel(line.title, 24)}
-            </span>
-            <span className="tnum font-mono text-[11px]" style={{ color: line.ink }}>
-              {line.pct}%
-            </span>
-          </li>
-        ))}
-        </ul>
-        {/* Fades where the row continues, and leaves the moment the reader reaches the end. */}
-        {legendMore ? (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-canvas to-transparent"
-          />
-        ) : null}
+      <div className="relative -mx-4 overflow-hidden">
+        {/* The names loop. On a twelve-outcome event the legend is far wider than the phone, and a
+            row that just stops reads as the whole field: the reader never learns there is a fourth
+            name behind the edge. Same marquee as the category strip: two copies of the same list in
+            one track, the second one hidden from a screen reader because it is the same names. */}
+        <div className="marquee-track flex w-max gap-x-6 px-4">
+          {[false, true].map((copy) => (
+            <ul
+              key={String(copy)}
+              aria-hidden={copy || undefined}
+              className="flex shrink-0 gap-x-4"
+            >
+              {lastValues.map((line) => (
+                <li key={line.marketId} className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className="inline-block h-[6px] w-[6px] shrink-0 rounded-[2px]"
+                    style={{ background: line.ink }}
+                  />
+                  <span className="label whitespace-nowrap text-muted" title={line.title}>
+                    {chartLabel(line.title, 24)}
+                  </span>
+                  <span className="tnum font-mono text-[11px]" style={{ color: line.ink }}>
+                    {line.pct}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
       </div>
 
       <div className="relative mt-2 overflow-hidden rounded-md border border-line bg-canvas">
