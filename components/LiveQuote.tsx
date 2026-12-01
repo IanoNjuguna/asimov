@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Tween } from "@/components/Tween";
 import { multiple, pct } from "@/lib/format";
 import { deltaCents, showsDelta } from "@/lib/delta";
@@ -31,9 +31,6 @@ export function LiveQuote({
   // stale id is simply not this market's quote and the prop wins.
   const [polled, setPolled] = useState<{ marketId: string; quote: Quote }>({ marketId, quote: initial });
   const quote = polled.marketId === marketId ? polled.quote : initial;
-  const [pulse, setPulse] = useState(false);
-  const pulseTimer = useRef(0);
-
   useEffect(() => {
     let alive = true;
 
@@ -48,10 +45,6 @@ export function LiveQuote({
           if (prev.marketId === marketId && prev.quote.yes === next.yes && prev.quote.no === next.no) {
             return prev;
           }
-          // A change gets a mark for two seconds; the render itself stays pure.
-          setPulse(true);
-          window.clearTimeout(pulseTimer.current);
-          pulseTimer.current = window.setTimeout(() => setPulse(false), 2500);
           return { marketId, quote: next };
         });
       } catch {
@@ -63,7 +56,6 @@ export function LiveQuote({
     return () => {
       alive = false;
       window.clearInterval(id);
-      window.clearTimeout(pulseTimer.current);
     };
   }, [marketId]);
 
@@ -103,12 +95,13 @@ export function LiveQuote({
           The bid and ask are no longer here: the trade bar prints YES and NO in cents, and so does
           the ticket, so this line was the third copy of the same number. What stays is what nothing
           else on the screen says. */}
-      <p className="label mt-2 flex items-center gap-1.5 text-muted">
-        {pulse ? <span className="live-dot inline-block h-[5px] w-[5px] shrink-0 bg-signal" /> : null}
-        <span>
-          chance of yes <span aria-hidden className="text-dim">·</span> pays{" "}
-          <span className="tnum font-mono">{multiple(quote.yes)}</span>
-        </span>
+      {/* No blinking dot. It was the only motion on the screen and it fired on every poll that
+          moved the price, so a live market strobed beside the number for as long as you watched
+          it, in the spot ink that is meant for a price and a pressed thing. The number's own tween
+          is the change signal, and it points at the value that changed. */}
+      <p className="label mt-2 text-muted">
+        chance of yes <span aria-hidden className="text-dim">·</span> pays{" "}
+        <span className="tnum font-mono">{multiple(quote.yes)}</span>
       </p>
       <p className="label mt-1 flex items-center gap-1.5 text-dim">
         <span className="tnum font-mono">spread {spread.toFixed(1)}¢</span>
