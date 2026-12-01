@@ -14,9 +14,9 @@ import type { WalletProfit } from "@/lib/profit";
  * left the scanner one tap further from the thing the board is about: what the wallet did. The
  * address still goes to Solscan, from inside the sheet, where an address belongs.
  *
- * Two columns for one row: the rank number and what it is ranked by, which is profit on the
- * positions still open. A wallet that has sold out is not ranked at all, since a read of open
- * positions cannot see it.
+ * Two columns for one row: the rank number and what it is ranked by, which is the notional each
+ * wallet moved. The second line is how many fills they moved it with, so a wallet with one large
+ * trade and a wallet with forty small ones do not look identical.
  */
 
 type Row = RankingRow & { profit?: WalletProfit };
