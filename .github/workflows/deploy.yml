@@ -91,7 +91,12 @@ jobs:
           # `site_token`, not `site_tag`. The API returns both and the names do not say which is
           # which: the tag identifies the Web Analytics site, the token is the value the beacon
           # snippet carries. Using the tag ships a beacon pointing at nothing.
-          TAG=$(printf '%s' "$BODY" | jq -r '.result[]? | select(.host == "asimov.company") | .site_token' | head -1)
+          # A site created for a zone reports `zone_name`, not `host`; only a gray-clouded hostname
+          # fills `host`. Matching on `host` alone missed ours, fell through to the create branch, and
+          # the create is what answered 403.
+          MATCH='(.host // "") == "asimov.company" or (.zone_name // "") == "asimov.company"'
+          echo "sites: $(printf '%s' "$BODY" | jq -r '[.result[]? | (.host // .zone_name // "?")] | join(", ")')"
+          TAG=$(printf '%s' "$BODY" | jq -r ".result[]? | select($MATCH) | .site_token" | head -1)
           if [ -z "${TAG:-}" ]; then
             call -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
               -H "Content-Type: application/json" \
