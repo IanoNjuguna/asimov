@@ -23,34 +23,47 @@ export type Post = {
 
 export const POSTS: Post[] = [
   {
+    slug: "prediction-markets-in-africa",
+    title: "The premier prediction market app in Africa",
+    lede: "A price is a probability, and a phone is where the argument happens. The case for Asimov as the prediction market app built for Africa first.",
+    date: "2026-12-01",
+    order: 0,
+  },
+  {
     slug: "prediction-markets-in-kenya",
     title: "Prediction markets in Kenya: what is legal in December 2026",
     lede: "Trading is not banned, no platform is licensed, and two regulators each think the question is theirs. What each one actually says, with sources.",
     date: "2026-12-01",
-    order: 0,
+    order: 1,
   },
   {
     slug: "what-is-a-prediction-market",
     title: "What is a prediction market?",
     lede: "A share pays a dollar if it happens, so the price is the odds. The idea, in plain words.",
     date: "2026-12-01",
-    order: 1,
+    order: 2,
   },
   {
     slug: "reading-a-price-as-a-probability",
     title: "A price is a probability",
     lede: "Sixty-two cents means 62%. What moves the number, and why a four percent market can still be the right trade.",
     date: "2026-12-01",
-    order: 2,
+    order: 3,
   },
   {
     slug: "prediction-markets-on-solana",
     title: "Prediction markets on Solana",
     lede: "Settlement has to cost less than the trade. Why these markets belong on a cheap chain, and what Asimov does not do.",
     date: "2026-12-01",
-    order: 3,
+    order: 4,
   },
 ];
+
+/**
+ * One post, by slug. A page reads its date from here rather than writing a second copy of it, so the
+ * index, the sitemap and the structured data cannot disagree about when a piece was published.
+ */
+export const postBySlug = (slug: string): Post | undefined => POSTS.find((post) => post.slug === slug);
 
 /** Newest first, and within a day, the order the batch was meant to be read in. */
 export const sortedPosts = (): Post[] =>

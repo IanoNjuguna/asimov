@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BlogShell } from "@/components/blog/BlogShell";
+import { articleFor } from "@/lib/blog-schema";
 
 const TITLE = "Prediction markets in Kenya: what is legal in December 2026";
 const DESCRIPTION =
@@ -20,6 +21,7 @@ export default function Page() {
       kicker="Blog · 1 December 2026"
       title="Prediction markets in Kenya: what is legal in December 2026"
       lede="The short answer: trading is not banned, no platform is licensed, and two different regulators each think the question is theirs."
+      article={articleFor("prediction-markets-in-kenya", TITLE, DESCRIPTION)}
     >
       <div>
         <h2>The three sentences that answer it</h2>
@@ -204,6 +206,7 @@ export default function Page() {
         </p>
         <p className="mt-2">
           Read next:{" "}
+          <Link href="/blog/prediction-markets-in-africa">the case for Asimov in Africa</Link>,{" "}
           <Link href="/blog/what-is-a-prediction-market">what a prediction market is</Link>,{" "}
           <Link href="/blog/reading-a-price-as-a-probability">how to read the price</Link>, and{" "}
           <Link href="/blog/prediction-markets-on-solana">why these markets run on Solana</Link>.
