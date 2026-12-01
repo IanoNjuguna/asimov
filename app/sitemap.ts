@@ -19,5 +19,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${site}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: `${site}/markets`, lastModified: now, changeFrequency: "hourly", priority: 0.9 },
     { url: `${site}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    {
+      url: `${site}/learn/what-is-a-prediction-market`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${site}/learn/reading-a-price-as-a-probability`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${site}/learn/prediction-markets-on-solana`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
   ];
 }

@@ -1,0 +1,32 @@
+# Asimov
+
+> Asimov is a mobile-first view of live prediction markets on Solana. A price is a probability:
+> 62 cents means the market thinks there is a 62% chance. The app is built so a reader can see the
+> chance before they see anything else.
+
+## What it is
+
+A client, not a venue. Asimov reads Jupiter's prediction market API, which aggregates Polymarket
+questions and settles them on Solana in USDC. It writes no contracts and holds no funds. The smallest
+order is five USDC. A Solana wallet signs each order and is paid when a market resolves.
+
+Trading is refused from the United States and South Korea. That is a restriction of the venue being
+routed to, not of the wallet.
+
+## Pages
+
+- [What is a prediction market?](https://asimov.company/learn/what-is-a-prediction-market): a share pays
+  one dollar if it happens, so its price reads as a percentage. How a market works in plain words.
+- [A price is a probability](https://asimov.company/learn/reading-a-price-as-a-probability): how to
+  read a price as odds, what moves it, and why a small chance can still be the right trade.
+- [Prediction markets on Solana](https://asimov.company/learn/prediction-markets-on-solana): why
+  settlement has to cost less than the trade, and what Asimov does and does not do.
+- [Live markets](https://asimov.company/markets): the catalogue, grouped by topic.
+
+## Facts that should not drift
+
+- Minimum order: 5 USDC.
+- Settlement currency: USDC on Solana.
+- Markets come from: Jupiter prediction market API, aggregating Polymarket.
+- Accounts: none. The wallet is the account.
+- Author: built for the Dev3pack Global Hackathon, November 2026.
