@@ -73,12 +73,23 @@ export function MarketView({
 
   return (
     <>
-      <header className="mt-4 flex items-start gap-3 px-4">
-        <EventThumb src={eventImageUrl} alt={eventTitle} size={44} />
-        <div className="min-w-0">
-          <h1 className="text-[23px] font-extrabold leading-[1.05] tracking-[-0.02em]">{eventTitle}</h1>
-          <p className="mt-1.5 font-mono text-[12px] text-muted">{selected.title}</p>
+      {/* The name is a name, not a poster. It was 23px bold with a 44px thumbnail, which on a long
+          question took three lines and pushed the number the page is about below the fold. Every
+          finance screen in the reference set does the opposite: a small title, then the price as
+          the largest thing on the screen. */}
+      <header className="mt-3 px-4">
+        <div className="flex items-center gap-2">
+          <EventThumb
+            src={eventImageUrl}
+            alt={eventTitle}
+            size={20}
+            className="shrink-0 rounded-[2px] border border-line"
+          />
+          <h1 className="line-clamp-2 min-w-0 text-[17px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">
+            {eventTitle}
+          </h1>
         </div>
+        <p className="mt-1 truncate font-mono text-[12px] text-muted">{selected.title}</p>
       </header>
 
       {/* Not remounted, so a swap keeps the ticket's stake and the side the reader picked: the

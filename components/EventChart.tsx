@@ -371,27 +371,22 @@ export function EventChart({
 
   return (
     <section className="mx-4 mt-5">
-      {/* Legend: the name under the dot, the current price in the line's own ink. */}
-      <ul className="flex flex-wrap items-start gap-x-4 gap-y-2">
+      {/* Legend: one line, scrollable, name and value side by side.
+          It used to stack the value under the name in a 148px column, which was readable and
+          cost ninety pixels of height on a four-outcome event: the chart it describes slid below
+          the fold. A chip per outcome keeps the full name, keeps the ink, and costs one row. */}
+      <ul className="no-scrollbar -mx-4 flex gap-x-4 overflow-x-auto px-4">
         {lastValues.map((line) => (
-          <li key={line.marketId} className="flex min-w-0 items-start gap-1.5">
+          <li key={line.marketId} className="flex shrink-0 items-center gap-1.5">
             <span
-              className="mt-[3px] inline-block h-[6px] w-[6px] shrink-0 rounded-[2px]"
+              className="inline-block h-[6px] w-[6px] shrink-0 rounded-[2px]"
               style={{ background: line.ink }}
             />
-            <span className="min-w-0">
-              {/* Two lines and a wider column: cutting a person's name at the first space turned
-                  "Chelsea Clinton" into "Chelsea…" and put four first names over a chart of four
-                  different people. */}
-              <span
-                className="label block max-w-[148px] text-dim leading-[1.3]"
-                title={line.title}
-              >
-                {chartLabel(line.title, 24)}
-              </span>
-              <span className="tnum block font-mono text-[11px]" style={{ color: line.ink }}>
-                {line.pct}%
-              </span>
+            <span className="label whitespace-nowrap text-muted" title={line.title}>
+              {chartLabel(line.title, 24)}
+            </span>
+            <span className="tnum font-mono text-[11px]" style={{ color: line.ink }}>
+              {line.pct}%
             </span>
           </li>
         ))}

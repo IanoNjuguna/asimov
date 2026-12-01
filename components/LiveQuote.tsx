@@ -75,13 +75,13 @@ export function LiveQuote({
 
   return (
     <section className="mt-4 px-4">
-      <p className="tnum flex items-start gap-1 text-[48px] font-extrabold leading-none tracking-[-0.04em]">
+      <p className="tnum flex items-start gap-1 text-[54px] font-extrabold leading-none tracking-[-0.045em]">
         <Tween value={quote.yes} format={(n) => pct(Math.round(n))} />
-        <span className="label mt-2 text-dim">%</span>
+        <span className="label mt-2.5 text-dim">%</span>
         {delta !== null && showsDelta(delta) ? (
           <span
             className={[
-              "tnum ml-1.5 mt-5 font-mono text-[14px] leading-none",
+              "tnum ml-1.5 mt-6 font-mono text-[15px] leading-none",
               delta > 0 ? "text-yes" : "text-no",
             ].join(" ")}
           >
