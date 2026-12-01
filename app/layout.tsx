@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { Analytics } from "@/components/Analytics";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 
 /**
@@ -43,17 +44,6 @@ const mono = localFont({
 // Set NEXT_PUBLIC_SITE_URL on the host; without it Next falls back to localhost.
 const site = process.env.NEXT_PUBLIC_SITE_URL;
 
-/**
- * Cloudflare Web Analytics, off unless a token is set.
- *
- * No cookies, no cross-site tracking, no consent banner, which is the only kind of measurement this
- * app should ship: the alternative asks a reader to accept a wall before they can see a price.
- *
- * Optional on purpose. A build without the variable renders nothing at all rather than a beacon
- * pointing at a project that does not exist, and the token is a repository variable, not a secret:
- * it is public in the HTML by design.
- */
-const beacon = process.env.NEXT_PUBLIC_CF_BEACON;
 
 /**
  * One definition of the two sentences a link preview shows, because LinkedIn, X and the repo all
@@ -167,13 +157,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         {children}
-        {beacon ? (
-          <script
-            defer
-            src="https://static.cloudflareinsights.com/beacon.min.js"
-            data-cf-beacon={JSON.stringify({ token: beacon, spa: true })}
-          />
-        ) : null}
+        <Analytics />
         <RegisterServiceWorker />
       </body>
     </html>
