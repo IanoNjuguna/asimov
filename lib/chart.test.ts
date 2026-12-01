@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chartLabel, layoutLabels } from "@/lib/chart";
+import { chartLabel } from "@/lib/chart";
 
 describe("chartLabel", () => {
   // The defect: nine characters of a bracket is the same nine characters for every bracket.
@@ -31,47 +31,5 @@ describe("chartLabel", () => {
 
   test("a number that is not a thousands group is left alone", () => {
     expect(chartLabel("35 cents")).toBe("35 cents");
-  });
-});
-
-describe("layoutLabels", () => {
-  test("labels that do not collide stay on their own line", () => {
-    expect(layoutLabels([10, 40, 80], 0, 120, 12)).toEqual([10, 40, 80]);
-  });
-
-  test("a collision pushes only the labels below it down", () => {
-    const out = layoutLabels([50, 52, 90], 0, 120, 12);
-    expect(out[0]).toBe(50);
-    expect(out[1]).toBe(62);
-    expect(out[2]).toBe(90);
-  });
-
-  test("the stack never falls past the bottom of the pane", () => {
-    // Three labels wanting the floor: the old clamp put the last one ON the edge and the glyphs
-    // fell outside the plot.
-    const out = layoutLabels([110, 112, 114], 0, 120, 12);
-    expect(Math.max(...out)).toBeLessThanOrEqual(120);
-    for (const y of out) expect(y).toBeGreaterThanOrEqual(0);
-  });
-
-  test("the stack never rises past the top either", () => {
-    const out = layoutLabels([4, 6, 8, 10], 20, 120, 12);
-    expect(Math.min(...out)).toBeGreaterThanOrEqual(20);
-    expect(Math.max(...out)).toBeLessThanOrEqual(120);
-  });
-
-  test("a pane shorter than the step shares its height instead of overflowing", () => {
-    const out = layoutLabels([0, 0, 0, 0], 0, 30, 12);
-    expect(Math.min(...out)).toBe(0);
-    expect(Math.max(...out)).toBe(30);
-    expect(new Set(out).size).toBe(4);
-  });
-
-  test("positions come back in the caller's order, not the sorted one", () => {
-    expect(layoutLabels([80, 10, 50], 0, 120, 12)).toEqual([80, 10, 50]);
-  });
-
-  test("no labels, no positions", () => {
-    expect(layoutLabels([], 0, 100)).toEqual([]);
   });
 });

@@ -13,6 +13,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { RANGES, bucketSeconds, type Range, type Series } from "@/lib/history";
+import { chartLabel } from "@/lib/chart";
 import { micro, usd } from "@/lib/format";
 
 /** The venue's own poll rhythm, in seconds. Prices move on trades, not every second. */
@@ -49,10 +50,6 @@ function lastAtOrBefore(points: { t: number; p: number }[], at: number): number 
     found = point.p;
   }
   return found;
-}
-
-function shortTitle(title: string, max = 16) {
-  return title.length > max ? `${title.slice(0, max - 1)}…` : title;
 }
 
 /**
@@ -334,7 +331,7 @@ export function EventChart({
         const value = lastAtOrBefore(line.points, at);
         if (value === undefined) return;
         rows.push({
-          title: shortTitle(line.title, 18),
+          title: chartLabel(line.title, 18),
           ink: theme.current?.inks[index % INK_TOKENS.length] ?? "currentColor",
           value: `${Math.round(value * 100)}%`,
         });
@@ -383,7 +380,7 @@ export function EventChart({
               style={{ background: line.ink }}
             />
             <span className="min-w-0">
-              <span className="label block max-w-[86px] truncate text-dim">{shortTitle(line.title)}</span>
+              <span className="label block max-w-[86px] truncate text-dim">{chartLabel(line.title)}</span>
               <span className="tnum block font-mono text-[11px]" style={{ color: line.ink }}>
                 {line.pct}%
               </span>
