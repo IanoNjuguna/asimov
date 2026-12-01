@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ReceiveSheet } from "./ReceiveSheet";
 import { Sheet } from "./Sheet";
 import { useWallet } from "@/lib/wallet";
 
@@ -24,6 +25,7 @@ const short = (address: string) => `${address.slice(0, 4)}…${address.slice(-4)
 export function WelcomeSheet() {
   const { account } = useWallet();
   const [open, setOpen] = useState(false);
+  const [receiving, setReceiving] = useState(false);
 
   useEffect(() => {
     if (!account) return;
@@ -49,7 +51,8 @@ export function WelcomeSheet() {
   if (!account) return null;
 
   return (
-    <Sheet open={open} onClose={close} labelledBy="welcome-title">
+    <>
+      <Sheet open={open} onClose={close} labelledBy="welcome-title">
       <p className="label text-dim">Signed in</p>
       <h2 id="welcome-title" className="mt-1.5 text-[18px] font-semibold leading-snug text-ink">
         Your wallet is ready
@@ -57,13 +60,23 @@ export function WelcomeSheet() {
       <p className="mt-2 font-mono text-[12px] text-muted">{short(account.address)}</p>
 
       <p className="mt-3 text-[13px] leading-relaxed text-muted">
-        Trading starts from 5 USDC. Send USDC on Solana to this address.
+        Trading starts from 5 USDC, plus a little SOL for network fees.
       </p>
 
       <div className="mt-4 space-y-2">
-        <Link href="/account" onClick={close} className="btn btn-primary w-full">
+        {/* The address IS the answer to "add funds": sending here is the whole of it, and a code
+            is quicker to scan than an address is to type. It used to open the account screen,
+            which answers a different question. */}
+        <button
+          type="button"
+          onClick={() => {
+            close();
+            setReceiving(true);
+          }}
+          className="btn btn-primary w-full"
+        >
           Add funds
-        </Link>
+        </button>
         <Link href="/markets" onClick={close} className="btn btn-sm btn-quiet w-full text-muted">
           Look around first
         </Link>
@@ -73,5 +86,14 @@ export function WelcomeSheet() {
         Nothing is charged until you place an order, and every order asks your wallet to sign.
       </p>
     </Sheet>
+
+    {/* A sibling, not a child: a closed Sheet renders nothing at all, so a sheet nested inside
+        one would never mount. */}
+    <ReceiveSheet
+      open={receiving}
+      onClose={() => setReceiving(false)}
+      address={account.address}
+    />
+    </>
   );
 }
