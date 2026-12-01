@@ -96,7 +96,13 @@ export function yesTokenFor(markets: TokenedMarket[], marketId: string): string 
 async function clob(token: string, range: Range): Promise<PricePoint[]> {
   const { interval, fidelity } = WINDOW[range];
   const url = `${CLOB}/prices-history?market=${token}&interval=${interval}&fidelity=${fidelity}`;
-  const res = await fetch(url, { next: { revalidate: 60 } });
+  // Ten minutes, not one. Every one of these is a Workers KV write on the free plan's 1,000 a
+  // day, and one market screen asks for up to four of them: at a minute each, a single reader
+  // sitting on a chart spent 240 writes an hour and the whole namespace ran dry before lunch,
+  // which put every other chart back on the venue. The series itself is drawn in five-minute
+  // buckets and the live end of it comes from /api/prices, so the extra freshness was never
+  // visible: the plot redraws from the poll regardless.
+  const res = await fetch(url, { next: { revalidate: 600 } });
   if (!res.ok) return [];
 
   const data = (await res.json()) as { history?: PricePoint[] };
