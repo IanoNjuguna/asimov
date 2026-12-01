@@ -46,7 +46,9 @@ export default function About() {
           <p className="label text-dim">What it is built on</p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
             Next on Cloudflare Workers, the Jupiter prediction API for markets and fills, the
-            browser&apos;s own wallet for signing, USDC on Solana mainnet.
+            browser&apos;s own wallet for signing, USDC on Solana mainnet. The price charts are drawn
+            with TradingView&apos;s Lightweight Charts (Apache 2.0), and the price history behind
+            them is Polymarket&apos;s public CLOB.
           </p>
         </section>
 

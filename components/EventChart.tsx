@@ -1,55 +1,77 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  CrosshairMode,
+  LineSeries,
+  LineType,
+  createChart,
+  type IChartApi,
+  type ISeriesApi,
+  type MouseEventParams,
+  type Time,
+  type UTCTimestamp,
+} from "lightweight-charts";
 import { RANGES, bucketSeconds, type Range, type Series } from "@/lib/history";
-import { chartLabel, layoutLabels } from "@/lib/chart";
 import { micro, usd } from "@/lib/format";
 
-const W = 320;
-const H = 186;
-/** Right gutter for the end labels: the only place a value is printed. */
-const GUTTER = 92;
-const PLOT = W - GUTTER;
-const PANE_GAP = 12;
-const LABEL_STEP = 12;
-/** Half a line of 9px type, so a label parked at either end of a pane stays inside the plot. */
-const LABEL_INSET = 8;
 /** The venue's own poll rhythm, in seconds. Prices move on trades, not every second. */
 const POLL_MS = 5000;
+const HEIGHT = 186;
 
-/**
- * Printed inks, one per series. These were two hues and two paper tones, and on a bucket ladder of
- * four or five lines the paper tones read as one line plus noise. Now it is four hues: the spot
- * orange leads, so the top line answers to the same ink as the headline number, and the paper's
- * own ink closes the ramp so one line always sits at full strength.
- */
-const INKS = [
-  "var(--color-chart-1)",
-  "var(--color-chart-2)",
-  "var(--color-chart-3)",
-  "var(--color-chart-4)",
-];
+/** Which ink each series takes, in the legend and on the plot. Pulled from the tokens, not hexes. */
+const INK_TOKENS = ["--chart-1", "--chart-2", "--chart-3", "--chart-4"] as const;
 
-type Pane = {
-  top: number;
-  height: number;
-  min: number;
-  max: number;
-  lines: Series[];
-  offset: number;
+type Theme = {
+  inks: string[];
+  text: string;
+  grid: string;
+  crosshair: string;
 };
+
+/** Canvas cannot resolve a CSS variable, so the palette is read off the document once per theme. */
+function readTheme(): Theme {
+  const cs = getComputedStyle(document.documentElement);
+  const value = (name: string) => cs.getPropertyValue(name).trim();
+  return {
+    inks: INK_TOKENS.map(value),
+    text: value("--dim"),
+    grid: value("--line"),
+    crosshair: value("--muted"),
+  };
+}
+
+/** The value in force at a moment: the last point at or before it. */
+function lastAtOrBefore(points: { t: number; p: number }[], at: number): number | undefined {
+  let found: number | undefined;
+  for (const point of points) {
+    if (point.t > at) break;
+    found = point.p;
+  }
+  return found;
+}
 
 function shortTitle(title: string, max = 16) {
   return title.length > max ? `${title.slice(0, max - 1)}…` : title;
 }
 
 /**
- * Every outcome on its own line, the way the venue's own chart reads: a legend above, one
- * colour per line, the value printed at the end of that line and nowhere else.
+ * Every outcome on its own line, drawn by TradingView's lightweight-charts rather than by hand.
  *
- * When the spread between the loudest and quietest outcome is wide, one scale turns the
- * quiet lines into a floor, so they get their own pane with their own scale rather than
- * being drawn as if they were flat.
+ * The hand-drawn version could plot a shape and nothing else: no crosshair, no axis, no way to ask
+ * "what was this worth on Tuesday at ten". That is the difference between a picture of a price and
+ * a chart, and it is the part a reader of a prediction market actually uses.
+ *
+ * What the library brings: a crosshair with a time label, a price scale in percent, a proper time
+ * axis, touch behaviour that does not fight the page scroll, and a stepper line type that is the
+ * honest shape for a price that jumps on trades.
+ *
+ * What it costs: it draws on canvas, so the inks come from `getComputedStyle` rather than from a
+ * `var()` the DOM can resolve, and the palette has to be re-read when the printing changes. That is
+ * the whole of the adaptation below.
+ *
+ * The legend stays ours: the name and the last value at the top, in the line's own ink, because
+ * that is the one thing the library cannot know about.
  */
 export function EventChart({
   eventId,
@@ -69,6 +91,18 @@ export function EventChart({
   /** The last successful poll: when it landed, and the mid it read for each outcome. */
   const [live, setLive] = useState<{ at: number; prices: Record<string, number> } | null>(null);
   const abort = useRef<AbortController | null>(null);
+
+  const host = useRef<HTMLDivElement | null>(null);
+  const chart = useRef<IChartApi | null>(null);
+  const lines = useRef<Map<string, ISeriesApi<"Line">>>(new Map());
+  const theme = useRef<Theme | null>(null);
+  const [tip, setTip] = useState<{
+    /** Already clamped to the plot by the handler, so render never reads a ref. */
+    left: number;
+    y: number;
+    at: string;
+    rows: { title: string; ink: string; value: string }[];
+  } | null>(null);
 
   useEffect(() => {
     if (range === initialRange) return;
@@ -133,8 +167,8 @@ export function EventChart({
     };
   }, [eventId]);
 
-  // Where the tip sits. Inside the current bucket the new price replaces that bucket's value and
-  // the shape of the line holds; past it, the point is appended, so the line reaches the present.
+  // Inside the current bucket a fresh price replaces that bucket's value, so the shape holds; past
+  // it the point is appended and the line reaches the present.
   const drawn = useMemo<Series[]>(() => {
     if (!live) return series;
     const bucket = bucketSeconds(range);
@@ -151,155 +185,240 @@ export function EventChart({
     });
   }, [series, live, range]);
 
-  const panes = useMemo<Pane[]>(() => {
-    if (drawn.length === 0) return [];
-    const latest = drawn.map((s) => s.points[s.points.length - 1]?.p ?? 0);
-    const spread = (Math.max(...latest) - Math.min(...latest)) * 100;
-    const groups = spread > 25 && drawn.length > 1 ? [drawn.slice(0, 1), drawn.slice(1)] : [drawn];
-    const big = groups.length === 1 ? H : Math.round(H * 0.6);
-    const heights = groups.length === 1 ? [H] : [big, H - big - PANE_GAP];
+  const placeholder = drawn.length === 0;
 
-    let y = 0;
-    let offset = 0;
-    return groups.map((lines, i) => {
-      const values = lines.flatMap((l) => l.points.map((p) => p.p));
-      const lo = Math.min(...values);
-      const hi = Math.max(...values);
-      const pad = Math.max(0.008, (hi - lo) * 0.14);
-      const pane: Pane = {
-        top: y,
-        height: heights[i],
-        min: lo - pad,
-        max: hi + pad,
-        lines,
-        offset,
-      };
-      y += heights[i] + PANE_GAP;
-      offset += lines.length;
-      return pane;
+  // One chart for the life of the component. Recreating it on every data change would lose the
+  // reader's zoom and make the crosshair stutter.
+  useEffect(() => {
+    const el = host.current;
+    if (!el) return;
+    theme.current = readTheme();
+    const t = theme.current;
+    // Copied for the cleanup: the lint rule is right that the ref may point elsewhere by then.
+    const handles = lines.current;
+
+    const created = createChart(el, {
+      width: el.clientWidth,
+      height: HEIGHT,
+      layout: {
+        background: { color: "transparent" },
+        textColor: t.text,
+        fontFamily: "var(--font-mono)",
+        fontSize: 9,
+        // Attribution lives in About, where the rest of the credits are.
+        attributionLogo: false,
+      },
+      grid: {
+        vertLines: { visible: false },
+        horzLines: { color: t.grid, style: 3 },
+      },
+      rightPriceScale: {
+        borderVisible: false,
+        scaleMargins: { top: 0.12, bottom: 0.12 },
+      },
+      timeScale: {
+        borderVisible: false,
+        timeVisible: true,
+        secondsVisible: false,
+        fixLeftEdge: true,
+        fixRightEdge: true,
+      },
+      crosshair: {
+        mode: CrosshairMode.Magnet,
+        vertLine: { color: t.crosshair, width: 1, style: 2, labelBackgroundColor: t.text },
+        horzLine: { visible: false, labelVisible: false },
+      },
+      // The page scrolls, the chart does not: a finger on a price is reading it, not panning.
+      handleScroll: false,
+      handleScale: false,
+      localization: { priceFormatter: (price: number) => `${Math.round(price * 100)}%` },
     });
+    chart.current = created;
+
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth > 0) created.applyOptions({ width: el.clientWidth });
+    });
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      chart.current = null;
+      handles.clear();
+      created.remove();
+    };
+  }, []);
+
+  // Series are rebuilt when the set of lines changes: a range switch replaces the data, an outcome
+  // switching does not, and rebuilding on every tick would reset the crosshair.
+  useEffect(() => {
+    const created = chart.current;
+    const t = theme.current;
+    if (!created || !t) return;
+
+    for (const [id, line] of lines.current) {
+      if (drawn.some((s) => s.marketId === id)) continue;
+      created.removeSeries(line);
+      lines.current.delete(id);
+    }
+
+    drawn.forEach((line, index) => {
+      const ink = t.inks[index % t.inks.length];
+      let handle = lines.current.get(line.marketId);
+      if (!handle) {
+        handle = created.addSeries(LineSeries, {
+          color: ink,
+          lineWidth: 2,
+          // A price that jumps on trades is a staircase, not a slope.
+          lineType: LineType.WithSteps,
+          priceLineVisible: false,
+          lastValueVisible: true,
+          crosshairMarkerVisible: true,
+          crosshairMarkerRadius: 3,
+        });
+        lines.current.set(line.marketId, handle);
+      } else {
+        handle.applyOptions({ color: ink });
+      }
+      handle.setData(
+        line.points.map((point) => ({ time: point.t as UTCTimestamp, value: point.p })),
+      );
+    });
+
+    created.timeScale().fitContent();
   }, [drawn]);
 
-  const span = useMemo(() => {
-    const ts = drawn.flatMap((s) => s.points.map((p) => p.t));
-    if (ts.length < 2) return null;
-    return { t0: Math.min(...ts), t1: Math.max(...ts) };
+  // A printing change is a palette change, and canvas has already resolved the old one.
+  useEffect(() => {
+    const apply = () => {
+      const created = chart.current;
+      if (!created) return;
+      const t = readTheme();
+      theme.current = t;
+      created.applyOptions({
+        layout: { textColor: t.text },
+        grid: { horzLines: { color: t.grid } },
+        crosshair: { vertLine: { color: t.crosshair, labelBackgroundColor: t.text } },
+      });
+      [...lines.current.values()].forEach((handle, index) =>
+        handle.applyOptions({ color: t.inks[index % t.inks.length] }),
+      );
+    };
+
+    const observer = new MutationObserver(apply);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    media.addEventListener("change", apply);
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", apply);
+    };
+  }, []);
+
+  // The tooltip the library does not ship: the date, then every line's value at that moment.
+  useEffect(() => {
+    const created = chart.current;
+    if (!created) return;
+
+    const onMove = (param: MouseEventParams<Time>) => {
+      if (!param.point || !param.time) {
+        setTip(null);
+        return;
+      }
+      const rows: { title: string; ink: string; value: string }[] = [];
+      const at = param.time as number;
+      drawn.forEach((line, index) => {
+        // Read from our own points rather than from the event: the venue timestamps two outcomes of
+        // one event a few seconds apart, so an exact-time lookup found one line and dropped the
+        // other. Carrying the last point at or before the crosshair shows both, which is the whole
+        // reason to have a tooltip.
+        const value = lastAtOrBefore(line.points, at);
+        if (value === undefined) return;
+        rows.push({
+          title: shortTitle(line.title, 18),
+          ink: theme.current?.inks[index % INK_TOKENS.length] ?? "currentColor",
+          value: `${Math.round(value * 100)}%`,
+        });
+      });
+      if (rows.length === 0) {
+        setTip(null);
+        return;
+      }
+      const width = host.current?.clientWidth ?? 320;
+      setTip({
+        left: Math.min(Math.max(param.point.x - 52, 4), Math.max(4, width - 116)),
+        y: param.point.y,
+        at: new Date((param.time as number) * 1000).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        rows,
+      });
+    };
+
+    created.subscribeCrosshairMove(onMove);
+    return () => created.unsubscribeCrosshairMove(onMove);
   }, [drawn]);
 
-  const placeholder = !span || drawn.length === 0;
+  const lastValues = useMemo(
+    () =>
+      drawn.map((line, index) => ({
+        marketId: line.marketId,
+        title: line.title,
+        ink: `var(${INK_TOKENS[index % INK_TOKENS.length]})`,
+        pct: Math.round((line.points[line.points.length - 1]?.p ?? 0) * 100),
+      })),
+    [drawn],
+  );
 
   return (
     <section className="mx-4 mt-5">
       {/* Legend: the name under the dot, the current price in the line's own ink. */}
       <ul className="flex flex-wrap items-start gap-x-4 gap-y-2">
-        {drawn.map((line, i) => (
+        {lastValues.map((line) => (
           <li key={line.marketId} className="flex min-w-0 items-start gap-1.5">
             <span
               className="mt-[3px] inline-block h-[6px] w-[6px] shrink-0 rounded-[2px]"
-              style={{ background: INKS[i % INKS.length] }}
+              style={{ background: line.ink }}
             />
             <span className="min-w-0">
               <span className="label block max-w-[86px] truncate text-dim">{shortTitle(line.title)}</span>
-              <span className="tnum block font-mono text-[11px]" style={{ color: INKS[i % INKS.length] }}>
-                {(line.points[line.points.length - 1]?.p ?? 0) > 0
-                  ? `${Math.round((line.points[line.points.length - 1]?.p ?? 0) * 100)}%`
-                  : "0%"}
+              <span className="tnum block font-mono text-[11px]" style={{ color: line.ink }}>
+                {line.pct}%
               </span>
             </span>
           </li>
         ))}
       </ul>
 
-      <div className="relative mt-2 overflow-hidden border border-line rounded-md bg-canvas">
+      <div className="relative mt-2 overflow-hidden rounded-md border border-line bg-canvas">
         {placeholder ? (
           <p className="label px-2 py-[54px] text-center text-dim">
             {loading ? "loading history" : failed ? "the venue did not answer" : "no history for these markets"}
           </p>
         ) : (
-          <svg
-            viewBox={`0 0 ${W} ${H}`}
-            className="block w-full"
-            role="img"
-            aria-label={`Yes price for ${drawn.map((s) => s.title).join(", ")} over ${range}`}
-          >
-            {panes.map((pane, pi) => {
-              const y = (v: number) =>
-                pane.top + pane.height - ((v - pane.min) / Math.max(0.0001, pane.max - pane.min)) * pane.height;
-
-              return (
-                <g key={pi}>
-                  {/* Dashed rules only: the reader is comparing shapes, not reading an axis. */}
-                  <g stroke="var(--color-line)" strokeWidth="1" strokeDasharray="1 4" opacity="0.75">
-                    {[0.25, 0.5, 0.75].map((f) => (
-                      <line key={f} x1="0" y1={pane.top + pane.height * f} x2={PLOT} y2={pane.top + pane.height * f} />
-                    ))}
-                  </g>
-
-                  {pane.lines.map((line, li) => {
-                    const ink = INKS[(pane.offset + li) % INKS.length];
-                    const d = line.points
-                      .map((point, idx) => {
-                        const x = ((point.t - span.t0) / Math.max(1, span.t1 - span.t0)) * PLOT;
-                        return `${idx === 0 ? "M" : "L"}${x.toFixed(1)} ${y(point.p).toFixed(1)}`;
-                      })
-                      .join(" ");
-                    const last = line.points[line.points.length - 1];
-                    return (
-                      <g key={line.marketId}>
-                        <path
-                          d={d}
-                          fill="none"
-                          stroke={ink}
-                          strokeWidth="1.4"
-                          strokeLinejoin="round"
-                          strokeLinecap="round"
-                          vectorEffect="non-scaling-stroke"
-                        />
-                        <rect
-                          x={PLOT - 2}
-                          y={y(last.p) - 2}
-                          width="4"
-                          height="4"
-                          fill={ink}
-                          shapeRendering="crispEdges"
-                        />
-                      </g>
-                    );
-                  })}
-
-                  {/* End labels: the outcome's own name, laid out so no label leaves the plot. */}
-                  {(() => {
-                    const tops = pane.lines.map((line) => y(line.points[line.points.length - 1].p));
-                    const placed = layoutLabels(
-                      tops,
-                      pane.top + LABEL_INSET,
-                      pane.top + pane.height - LABEL_INSET,
-                      LABEL_STEP,
-                    );
-                    return pane.lines.map((line, li) => {
-                      const last = line.points[line.points.length - 1];
-                      return (
-                        <text
-                          key={line.marketId}
-                          x={PLOT + 8}
-                          y={placed[li] + 3.5}
-                          fill={INKS[(pane.offset + li) % INKS.length]}
-                          fontSize="9"
-                          style={{
-                            fontFamily: "var(--font-label)",
-                            textTransform: "uppercase",
-                            letterSpacing: "0.08em",
-                          }}
-                        >
-                          {chartLabel(line.title)} {Math.round(last.p * 100)}%
-                        </text>
-                      );
-                    });
-                  })()}
-                </g>
-              );
-            })}
-          </svg>
+          <>
+            <div ref={host} style={{ height: HEIGHT }} />
+            {tip ? (
+              <div
+                className="pointer-events-none absolute z-10 min-w-[104px] rounded-md border border-line bg-surface/95 px-2 py-1.5 backdrop-blur"
+                style={{ left: tip.left, top: 8 }}
+              >
+                <p className="label text-[9px] text-dim">{tip.at}</p>
+                <ul className="mt-1 space-y-0.5">
+                  {tip.rows.map((row) => (
+                    <li key={row.title} className="flex items-baseline justify-between gap-2">
+                      <span className="label text-[9px] text-muted">{row.title}</span>
+                      <span className="tnum font-mono text-[11px]" style={{ color: row.ink }}>
+                        {row.value}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </>
         )}
       </div>
 
