@@ -3,9 +3,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { ConnectButton, openWalletPicker } from "@/components/ConnectButton";
 import { Sheet } from "@/components/Sheet";
+import { TermsSheet } from "@/components/TermsSheet";
 import { Tween } from "@/components/Tween";
 import { useBalances } from "@/lib/balance";
 import { cents, contractsFor, payoutFor, profitFor } from "@/lib/format";
+import { acceptTerms, hasAcceptedTerms } from "@/lib/terms";
 import { assertExecuted } from "@/lib/trade";
 import { useWallet } from "@/lib/wallet";
 
@@ -77,6 +79,8 @@ export function TradePanel({
    * the old ones. Keys are per sibling list, not per component, so any key added here has to be
    * distinct from its neighbours' rather than equal to the market id they share.
    */
+  /** The first-trade gate, opened once and then answered by the browser. */
+  const [termsOpen, setTermsOpen] = useState(false);
   const [phaseState, setPhaseState] = useState<{ for: string; value: Phase }>({
     for: marketId,
     value: "idle",
@@ -342,6 +346,12 @@ export function TradePanel({
             openWalletPicker();
             return;
           }
+          // The venue's terms belong in front of the first transaction, not in About: a reader
+          // who has never placed a trade is the only one who needs to read them.
+          if (!hasAcceptedTerms()) {
+            setTermsOpen(true);
+            return;
+          }
           void review();
         }}
         className="btn btn-primary mt-3 w-full"
@@ -353,6 +363,16 @@ export function TradePanel({
         {message ??
           "Fees apply on executed trades only. Positions pay $1 per contract at settlement."}
       </p>
+
+      <TermsSheet
+        open={termsOpen}
+        onAccept={() => {
+          acceptTerms();
+          setTermsOpen(false);
+          void review();
+        }}
+        onClose={() => setTermsOpen(false)}
+      />
 
       {built ? (
         <Sheet
