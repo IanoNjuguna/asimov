@@ -60,6 +60,9 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Asimov" },
   ...(site ? { metadataBase: new URL(site) } : {}),
+  // The same site answers on the workers.dev host and on the custom domain. Without this, every
+  // page is two URLs to a crawler and the citations split between them.
+  ...(site ? { alternates: { canonical: site } } : {}),
   openGraph: {
     type: "website",
     siteName: "Asimov",
@@ -115,6 +118,31 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               '(function(){try{var q=new URLSearchParams(location.search).get("theme");' +
               'var s=q==="light"||q==="dark"?q:localStorage.getItem("asimov.theme");' +
               'if(s==="light"||s==="dark")document.documentElement.dataset.theme=s;}catch(e){}})();',
+          }}
+        />
+        {/* What this site is, in the one form a crawler or an assistant can lift a sentence out of.
+            The repo is in `sameAs` because it is the only profile we actually run: there is no
+            company page to point at, and an invented one is worse than none. */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([
+              {
+                "@context": "https://schema.org",
+                "@type": "Organization",
+                name: "Asimov",
+                ...(site ? { url: site } : {}),
+                description:
+                  "A mobile-first view of live prediction markets on Solana. A price is a probability: 62 cents means the market thinks there is a 62% chance.",
+                sameAs: ["https://github.com/IanoNjuguna/asimov"],
+              },
+              {
+                "@context": "https://schema.org",
+                "@type": "WebSite",
+                name: "Asimov",
+                ...(site ? { url: site } : {}),
+              },
+            ]),
           }}
         />
         {children}
