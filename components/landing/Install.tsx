@@ -177,17 +177,15 @@ const STEPS: Record<Place, { title: string; steps: string[]; note: string }> = {
   },
 };
 
-/** Solid plate for the action the page is asking for, hairline for the one for people who already have it. */
-const SOLID =
-  "row-press plate flex min-h-[56px] w-full items-center justify-center px-3.5 text-center transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
-
 /**
- * Hairline door: the same corner as the solid one, because the two sit side by side and
- * share a geometry. `.plate` carries the surface corner, so the outline has to say it
- * itself or the pair reads as one rounded button beside one hard square.
+ * The two doors are buttons, so they are `.btn`.
+ *
+ * They were a parallel vocabulary: 56px tall, a 4px corner, no shadow, a press that only moved.
+ * Every other control in the app is 44px, a 10px corner and four layers of letterpress, which
+ * made the landing look like a different product wearing the same colours. The system already
+ * has the two variants these doors were trying to be: `btn-primary` is the solid plate, and
+ * `btn-secondary` is the hairline one, sharing a geometry because they share a grid cell.
  */
-const OUTLINE =
-  "row-press rounded-md flex min-h-[56px] w-full items-center justify-center border border-line bg-canvas px-3.5 text-center transition-colors duration-150 hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal";
 
 export function Install() {
   const place = useSyncExternalStore(subscribeToNothing, detectPlace, () => "other" as Place);
@@ -214,14 +212,17 @@ export function Install() {
             type="button"
             onClick={install}
             aria-haspopup="dialog"
-            className={SOLID}
+            className="btn btn-primary w-full"
           >
-            <span className="label-lg">Install app</span>
+            Install app
           </button>
         )}
 
-        <Link href="/markets" className={installed ? SOLID : OUTLINE}>
-          <span className="label-lg">Browse</span>
+        <Link
+          href="/markets"
+          className={installed ? "btn btn-primary w-full" : "btn btn-secondary w-full"}
+        >
+          Browse
         </Link>
       </div>
 
@@ -245,9 +246,9 @@ export function Install() {
         <button
           type="button"
           onClick={() => setShowSteps(false)}
-          className="plate mt-4 min-h-[44px] w-full py-3 transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+          className="btn btn-secondary mt-4 w-full"
         >
-          <span className="label">Got it</span>
+          Got it
         </button>
       </Sheet>
     </div>
