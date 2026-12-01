@@ -45,9 +45,10 @@ jobs:
       # card pointed at a host nobody can reach.
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
 
-      # Cloudflare Web Analytics. Absent, the layout renders no beacon at all rather than one
-      # pointing at a project that does not exist.
-      NEXT_PUBLIC_CF_BEACON: ${{ vars.NEXT_PUBLIC_CF_BEACON }}
+      # NEXT_PUBLIC_CF_BEACON is deliberately NOT here. It is resolved from Cloudflare by the first
+      # step and exported through GITHUB_ENV, and a job level binding wins over that: declaring it
+      # empty at this level is what kept the beacon out of the build even after the resolver found
+      # it. One source of truth, and it is the API.
     steps:
       - uses: actions/checkout@v4
 
