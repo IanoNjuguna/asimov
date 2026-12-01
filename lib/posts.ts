@@ -52,6 +52,12 @@ export const POSTS: Post[] = [
   },
 ];
 
+/**
+ * One post, by slug. A page reads its date from here rather than writing a second copy of it, so the
+ * index, the sitemap and the structured data cannot disagree about when a piece was published.
+ */
+export const postBySlug = (slug: string): Post | undefined => POSTS.find((post) => post.slug === slug);
+
 /** Newest first, and within a day, the order the batch was meant to be read in. */
 export const sortedPosts = (): Post[] =>
   [...POSTS].sort((a, b) => (a.date === b.date ? a.order - b.order : b.date.localeCompare(a.date)));

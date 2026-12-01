@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BlogShell } from "@/components/blog/BlogShell";
+import { articleFor } from "@/lib/blog-schema";
 
 const TITLE = "What is a prediction market?";
 const DESCRIPTION =
@@ -19,6 +20,7 @@ export default function Page() {
       kicker="Blog"
       title="What is a prediction market?"
       lede="A prediction market is a place to buy a share in whether something will happen. The price of that share is the crowd’s estimate of the odds, in cents that read as percent."
+      article={articleFor("what-is-a-prediction-market", TITLE, DESCRIPTION)}
     >
       <div>
         <h2>One share, one dollar, one question</h2>

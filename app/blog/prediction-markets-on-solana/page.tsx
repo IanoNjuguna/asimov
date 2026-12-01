@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BlogShell } from "@/components/blog/BlogShell";
+import { articleFor } from "@/lib/blog-schema";
 
 const TITLE = "Prediction markets on Solana";
 const DESCRIPTION =
@@ -19,6 +20,7 @@ export default function Page() {
       kicker="Blog"
       title="Prediction markets on Solana"
       lede="The reason prediction markets belong on Solana is boring and decisive: settlement has to cost less than the trade. A two dollar position cannot pay a five dollar fee."
+      article={articleFor("prediction-markets-on-solana", TITLE, DESCRIPTION)}
     >
       <div>
         <h2>Small trades need cheap settlement</h2>

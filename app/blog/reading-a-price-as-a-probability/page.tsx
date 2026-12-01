@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BlogShell } from "@/components/blog/BlogShell";
+import { articleFor } from "@/lib/blog-schema";
 
 const TITLE = "A price is a probability";
 const DESCRIPTION =
@@ -19,6 +20,7 @@ export default function Page() {
       kicker="Blog"
       title="A price is a probability"
       lede="Sixty-two cents means 62%. That is the whole idea. The hard part is believing it when a market says something you did not expect."
+      article={articleFor("reading-a-price-as-a-probability", TITLE, DESCRIPTION)}
     >
       <div>
         <h2>Cents to percent, with no arithmetic</h2>
