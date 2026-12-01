@@ -380,7 +380,15 @@ export function EventChart({
               style={{ background: line.ink }}
             />
             <span className="min-w-0">
-              <span className="label block max-w-[86px] truncate text-dim">{chartLabel(line.title)}</span>
+              {/* Two lines and a wider column: cutting a person's name at the first space turned
+                  "Chelsea Clinton" into "Chelsea…" and put four first names over a chart of four
+                  different people. */}
+              <span
+                className="label block max-w-[148px] text-dim leading-[1.3]"
+                title={line.title}
+              >
+                {chartLabel(line.title, 24)}
+              </span>
               <span className="tnum block font-mono text-[11px]" style={{ color: line.ink }}>
                 {line.pct}%
               </span>

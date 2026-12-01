@@ -95,8 +95,11 @@ export default async function MarketPage({
   const refs = await getRefs24h(options.map((o) => o.marketId));
   const refPrices = Object.fromEntries(refs) as Record<string, number>;
 
+  // The trade bar is fixed above the dock: 44px of button at 86px off the bottom, so it covers
+  // 130px and the shell only reserves 106. Without the padding below, the last outcome row and the
+  // ticket's own tab row sit under it, unclickable.
   return (
-    <article className="pt-[calc(env(safe-area-inset-top)+8px)]">
+    <article className="pb-8 pt-[calc(env(safe-area-inset-top)+8px)]">
       <MarketView
         eventId={event?.eventId ?? market.eventId}
         eventTitle={event?.metadata.title ?? market.title}

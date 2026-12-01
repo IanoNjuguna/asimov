@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { OutcomeRow } from "@/components/OutcomeRow";
 import { pct } from "@/lib/format";
 import type { MarketOption } from "@/lib/options";
@@ -28,12 +29,14 @@ export function OutcomeStrip({
   currentId: string;
   onSelect: (marketId: string) => void;
 }) {
+  // Above the early return, or a swap from one outcome to several would change the hook count.
+  const [expanded, setExpanded] = useState(false);
   const open = options.filter((m) => m.status === "open" && m.result === null);
   if (open.length < 2) return null;
 
   const ranked = [...open].sort((a, b) => b.yes - a.yes);
-  const shown = ranked.slice(0, MAX_SHOWN);
-  const hidden = ranked.length - shown.length;
+  const shown = expanded ? ranked : ranked.slice(0, MAX_SHOWN);
+  const hidden = ranked.length - MAX_SHOWN;
 
   return (
     <section className="mt-6">
@@ -56,8 +59,22 @@ export function OutcomeStrip({
         ))}
 
         {hidden > 0 ? (
-          <li className="flex items-center justify-end px-4 py-2">
-            <span className="label text-dim">+{hidden} more</span>
+          <li className="border-b border-line">
+            {/* It said "+4 more" and did nothing: a label where a control belonged, on the one
+                screen where the reader is trying to find the outcome they want. */}
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              className="flex w-full items-center justify-between px-4 py-2.5 text-left active:opacity-70"
+            >
+              <span className="label text-dim">
+                {expanded ? "show fewer" : `show ${hidden} more`}
+              </span>
+              <span aria-hidden className="label text-dim">
+                {expanded ? "\u2039" : "\u203a"}
+              </span>
+            </button>
           </li>
         ) : null}
       </ul>
