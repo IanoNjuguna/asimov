@@ -652,15 +652,19 @@ body::after {
   /* The lit segment of the featured strip, filling over the interval before the next slide.
      Linear on purpose: this is a clock, and an eased clock lies about how much time is left. The
      duration comes from the component, so it is data here rather than a token. */
+  /* Scale, not width. A width animation relayouts the segment on every frame, and it runs while the
+     carousel is also smooth-scrolling, so the two fought over the main thread and the fill visibly
+     hitched as a slide changed. scaleX is a compositor transform: same drawing, no layout. */
   @keyframes bar-fill {
     from {
-      width: 0%;
+      transform: scaleX(0);
     }
     to {
-      width: 100%;
+      transform: scaleX(1);
     }
   }
   .bar-fill {
+    transform-origin: left center;
     animation-name: bar-fill;
     animation-timing-function: linear;
     animation-fill-mode: forwards;

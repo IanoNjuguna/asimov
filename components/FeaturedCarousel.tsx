@@ -127,7 +127,9 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
           ) : (
             <span
               key={active}
-              className="bar-fill absolute inset-y-0 left-0 bg-signal"
+              /* right-0: the fill is a scaleX transform now, so it needs a width to scale. An
+                 absolutely positioned span with no width collapses to nothing. */
+              className="bar-fill absolute inset-y-0 left-0 right-0 bg-signal"
               style={{
                 animationDuration: `${ADVANCE_MS}ms`,
                 animationPlayState: stopped ? "paused" : "running",
