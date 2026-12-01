@@ -20,6 +20,19 @@ import { micro, usd } from "@/lib/format";
 /** The narrowest price range the axis will show, in dollars: two percentage points. */
 const MIN_PRICE_SPAN = 0.02;
 
+/**
+ * A price as a percentage a reader can tell apart.
+ *
+ * Whole numbers are right for a market that moves in points, and a lie at the bottom of the book: a
+ * fifty-eight outcome event has two dozen candidates inside the first percent, and rounding them all
+ * to "0%" says the venue prices them identically when it does not. Below one percent, one decimal.
+ */
+const asPct = (price: number): string => {
+  if (!Number.isFinite(price)) return "\u2014";
+  const pct = price * 100;
+  return `${pct < 1 ? pct.toFixed(1) : Math.round(pct)}%`;
+};
+
 const POLL_MS = 5000;
 const HEIGHT = 186;
 
@@ -245,7 +258,7 @@ export function EventChart({
       // The page scrolls, the chart does not: a finger on a price is reading it, not panning.
       handleScroll: false,
       handleScale: false,
-      localization: { priceFormatter: (price: number) => `${Math.round(price * 100)}%` },
+      localization: { priceFormatter: asPct },
     });
     chart.current = created;
 
@@ -296,12 +309,14 @@ export function EventChart({
             const info = original();
             if (!info?.priceRange) return info;
             const { minValue, maxValue } = info.priceRange;
-            const span = maxValue - minValue;
-            if (span >= MIN_PRICE_SPAN) return info;
-            const mid = (minValue + maxValue) / 2;
+            // A floor of two points is right for a market in the tens, and too wide for one at half a
+            // cent: 0.05% pinned to the axis with 2% of headroom is a line the reader cannot see move.
+            // The span follows the value down to a fifth of a point, and never goes below zero.
+            const floor = Math.min(MIN_PRICE_SPAN, Math.max(maxValue * 4, 0.002));
+            if (maxValue - minValue >= floor) return info;
             return {
               ...info,
-              priceRange: { minValue: mid - MIN_PRICE_SPAN / 2, maxValue: mid + MIN_PRICE_SPAN / 2 },
+              priceRange: { minValue, maxValue: Math.max(0, minValue) + floor },
             };
           },
         });
@@ -397,7 +412,7 @@ export function EventChart({
         marketId: line.marketId,
         title: line.title,
         ink: `var(${INK_TOKENS[index % INK_TOKENS.length]})`,
-        pct: Math.round((line.points[line.points.length - 1]?.p ?? 0) * 100),
+        pct: asPct(line.points[line.points.length - 1]?.p ?? 0),
       })),
     [drawn],
   );
@@ -430,7 +445,7 @@ export function EventChart({
                     {chartLabel(line.title, 24)}
                   </span>
                   <span className="tnum font-mono text-[11px]" style={{ color: line.ink }}>
-                    {line.pct}%
+                    {line.pct}
                   </span>
                 </li>
               ))}
