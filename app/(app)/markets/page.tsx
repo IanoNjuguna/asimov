@@ -13,6 +13,7 @@ import { FollowingCard } from "@/components/FollowingCard";
 import { MarketRow } from "@/components/MarketRow";
 import { Pager } from "@/components/Pager";
 import { requestClock } from "@/lib/clock";
+import { deltaCents, getRefs24h, maybeSnapshot, showsDelta, snapshotsFrom } from "@/lib/snapshots";
 import {
   CATEGORIES,
   FEED_PAGE,
@@ -102,6 +103,28 @@ export default async function Home({
   const closing = rawClosing === "1";
   const events = closing ? closingSoon : loaded;
 
+  /**
+   * The 24h reference, and the snapshot that keeps it existing tomorrow.
+   *
+   * Both are best-effort by construction: no database, or a database that will not answer, leaves
+   * the maps empty and every row prints no delta at all. The write is rate-limited inside
+   * `maybeSnapshot`, so fifty renders out of sixty cost nothing.
+   */
+  const marketIds = events.flatMap((e) => e.markets.map((m) => m.marketId));
+  await maybeSnapshot(snapshotsFrom(events));
+  const refs = await getRefs24h(marketIds);
+  // A plain object, not a Map: this crosses into a client component, and React can only serialize
+  // what a client can read back. A Map arrives as nothing at all.
+  const deltas: Record<string, number> = {};
+  for (const event of events) {
+    for (const market of event.markets) {
+      const ref = refs.get(market.marketId);
+      if (ref === undefined) continue;
+      const delta = deltaCents(market.pricing.buyYesPriceUsd, ref);
+      if (showsDelta(delta)) deltas[market.marketId] = delta;
+    }
+  }
+
   // The carousel and the following card sit above the first page only: on page three the
   // reader asked for page three, not for the top of the feed again.
   const firstPage = page === 1;
@@ -175,7 +198,7 @@ export default async function Home({
           <ul>
             {rows.map((event, i) => (
               <li key={event.eventId}>
-                <MarketRow event={event} index={i} now={now} lens={lens} />
+                <MarketRow event={event} index={i} now={now} lens={lens} deltas={deltas} />
               </li>
             ))}
           </ul>

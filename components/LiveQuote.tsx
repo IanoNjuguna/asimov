@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Tween } from "@/components/Tween";
 import { cents, multiple, pct } from "@/lib/format";
+import { deltaCents, showsDelta } from "@/lib/delta";
 
 type Quote = { yes: number; no: number; sellYes: number; sellNo: number };
 
@@ -17,10 +18,13 @@ export function LiveQuote({
   marketId,
   initial,
   closes,
+  refMicro,
 }: {
   marketId: string;
   initial: Quote;
   closes: string | null;
+  /** The yes price 24 hours ago, in micro dollars. Absent means no honest delta to print. */
+  refMicro?: number;
 }) {
   // Scoped to the market it was polled for. The page swaps outcomes in place rather than
   // remounting this block, so the state has to say which market it belongs to; a quote with a
@@ -65,11 +69,29 @@ export function LiveQuote({
 
   const spread = (quote.yes - quote.sellYes) / 1e4;
 
+  /* Recomputed on every poll, which is the point: the reference is fixed for the day and the price
+     is not, so this number moves while the reader is looking at it. */
+  const delta = refMicro === undefined ? null : deltaCents(quote.yes, refMicro);
+
   return (
     <section className="mt-4 px-4">
       <p className="tnum flex items-start gap-1 text-[48px] font-extrabold leading-none tracking-[-0.04em]">
         <Tween value={quote.yes} format={(n) => pct(Math.round(n))} />
         <span className="label mt-2 text-dim">%</span>
+        {delta !== null && showsDelta(delta) ? (
+          <span
+            className={[
+              "tnum ml-1.5 mt-5 font-mono text-[14px] leading-none",
+              delta > 0 ? "text-yes" : "text-no",
+            ].join(" ")}
+          >
+            <span aria-hidden className="mr-0.5 text-[9px] align-[1px]">
+              {delta > 0 ? "▲" : "▼"}
+            </span>
+            {Math.abs(delta)}¢
+            <span className="sr-only"> {delta > 0 ? "up" : "down"} in the last 24 hours</span>
+          </span>
+        ) : null}
       </p>
 
       {/* One line, not a four-row ledger. The same numbers were printed five times on this
