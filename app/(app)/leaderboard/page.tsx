@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { AsimovMark } from "@/components/AsimovMark";
@@ -16,26 +15,28 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: "Leaderboard · Asimov",
-  description: "The wallets that made the most on Solana's prediction markets, ranked from the venue's own fills and position book.",
+  description:
+    "Profit on the positions each wallet still holds, ranked from the venue's own fills and position book.",
 };
 
 /**
- * How many wallets the profit tab asks the venue about.
+ * How many wallets the board asks the venue about.
  *
  * Each one is a `/positions` call and `lib/jup` serialises calls, so this is the difference between a
  * board that fills in and a board that stalls: ten is about three seconds on a cold minute and free
- * after that. It is also why the tab says what it ranks.
+ * after that.
  */
 const ENRICH = 10;
 
 type Ranked = RankingRow & { profit: WalletProfit };
 
 /**
- * The same board, ranked by what each wallet is actually up.
+ * The board, ranked by what each wallet is actually up.
  *
- * Volume is the tape's own number and costs nothing. Profit is a second read, and a wallet with no
- * position left (bought, banked, walked away) is invisible to it, so this is a ranking of what is
- * still open. The line under the tabs says so rather than letting the reader assume otherwise.
+ * The stored table ranks by volume because the tape is free to read and profit is a second call per
+ * wallet. So volume decides which ten wallets are asked about, and profit decides the order they are
+ * shown in. A wallet with no position left (bought, banked, walked away) is invisible to a read of
+ * open positions, which is why the line above the rows says what is being ranked.
  */
 async function ProfitRows({ rows, avatars }: { rows: RankingRow[]; avatars: Record<string, string> }) {
   const asked = rows.slice(0, ENRICH);
@@ -58,7 +59,7 @@ async function ProfitRows({ rows, avatars }: { rows: RankingRow[]; avatars: Reco
     );
   }
 
-  return <LeaderboardRows rows={ranked} mode="profit" avatars={avatars} />;
+  return <LeaderboardRows rows={ranked} avatars={avatars} />;
 }
 
 /** Rows standing in while the venue is asked: the shape of the answer, not a spinner. */
@@ -72,19 +73,8 @@ function PendingRows() {
   );
 }
 
-const TABS = [
-  { key: "volume", label: "Volume", href: "/leaderboard" },
-  { key: "profit", label: "Profit", href: "/leaderboard?by=profit" },
-] as const;
-
-export default async function Leaderboard({
-  searchParams,
-}: {
-  searchParams: Promise<{ by?: string }>;
-}) {
+export default async function Leaderboard() {
   await connection();
-  const { by } = await searchParams;
-  const mode = by === "profit" ? "profit" : "volume";
 
   // The only writer for public.trades. It is windowed and capped, and it never throws: a venue that
   // cannot be reached leaves the stored board to render untouched.
@@ -108,67 +98,34 @@ export default async function Leaderboard({
       <Masthead title="Board" actions={<TourButton />} />
       <div className="px-4 pt-4">
         <p className="text-[12px] leading-relaxed text-dim">
-          {mode === "profit"
-            ? "Profit on the positions each wallet still holds, after fees."
-            : "Volume moved by each wallet, ranked from the fills on Solana."}
+          Profit on the positions each wallet still holds, after fees.
         </p>
 
-      <div className="mt-3 flex items-center gap-2">
-        {TABS.map((tab) => {
-          const on = tab.key === mode;
-          return (
-            <Link
-              key={tab.key}
-              href={tab.href}
-              aria-current={on}
-              scroll={false}
-              className={[
-                "label flex h-8 items-center rounded-md border px-3",
-                on ? "plate border-ink" : "border-line text-muted active:bg-surface",
-              ].join(" ")}
-            >
-              {tab.label}
-            </Link>
-          );
-        })}
-      </div>
-
-      {mode === "profit" && hasRows ? (
-        <p className="mt-2 text-[10px] leading-relaxed text-dim">
-          The {ENRICH} loudest wallets, on open positions. A wallet that already sold out is not on
-          this list.
-        </p>
-      ) : null}
-
-      {hasRows ? (
-        mode === "profit" ? (
+        {hasRows ? (
           <Suspense fallback={<PendingRows />}>
             <ProfitRows rows={rows} avatars={avatars} />
           </Suspense>
         ) : (
-          <LeaderboardRows rows={rows} avatars={avatars} />
-        )
-      ) : (
-        <div className="mt-4 border border-line rounded-md bg-surface p-5">
-          <AsimovMark className="h-14 w-14 text-dim/70" />
-          <p className="mt-4 text-[14px] font-medium text-ink">
-            {board.kind === "ready"
-              ? "Nobody on the board yet"
-              : board.kind === "unconfigured"
-                ? "The board is not connected"
-                : "The board could not be read"}
-          </p>
-          {/* An empty board says only that. The line that used to sit here explained the ranking
-              and then said no market had been traded, which is the absence explaining itself. */}
-          {board.kind === "ready" ? null : (
-            <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-              {board.kind === "unconfigured"
-                ? "This build has no project configured, so there is nothing to rank. The numbers come back the moment it does."
-                : board.note}
+          <div className="mt-4 border border-line rounded-md bg-surface p-5">
+            <AsimovMark className="h-14 w-14 text-dim/70" />
+            <p className="mt-4 text-[14px] font-medium text-ink">
+              {board.kind === "ready"
+                ? "Nobody on the board yet"
+                : board.kind === "unconfigured"
+                  ? "The board is not connected"
+                  : "The board could not be read"}
             </p>
-          )}
-        </div>
-      )}
+            {/* An empty board says only that. The line that used to sit here explained the ranking
+                and then said no market had been traded, which is the absence explaining itself. */}
+            {board.kind === "ready" ? null : (
+              <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
+                {board.kind === "unconfigured"
+                  ? "This build has no project configured, so there is nothing to rank. The numbers come back the moment it does."
+                  : board.note}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

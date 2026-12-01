@@ -14,8 +14,9 @@ import type { WalletProfit } from "@/lib/profit";
  * left the scanner one tap further from the thing the board is about: what the wallet did. The
  * address still goes to Solscan, from inside the sheet, where an address belongs.
  *
- * Two columns for one row: the rank number and what it is ranked by. Volume is money moved, profit
- * is money up, and a row says which in its second line rather than making the reader guess.
+ * Two columns for one row: the rank number and what it is ranked by, which is profit on the
+ * positions still open. A wallet that has sold out is not ranked at all, since a read of open
+ * positions cannot see it.
  */
 
 type Row = RankingRow & { profit?: WalletProfit };
@@ -37,11 +38,9 @@ const money = (micro: string): string => {
 
 export function LeaderboardRows({
   rows,
-  mode = "volume",
   avatars = {},
 }: {
   rows: Row[];
-  mode?: "volume" | "profit";
   /** Wallet to picture URL, read once on the server for the whole board. */
   avatars?: Record<string, string>;
 }) {
@@ -52,9 +51,9 @@ export function LeaderboardRows({
       <ol className="mt-4 space-y-2">
         {rows.map((row, index) => {
           const up = Number(row.profit?.usdMicro ?? 0);
-          const main = mode === "profit" && row.profit ? money(row.profit.usdMicro) : money(row.usdMicro);
+          const main = money(row.profit?.usdMicro ?? row.usdMicro);
           const sub =
-            mode === "profit" && row.profit
+            row.profit !== undefined
               ? `${row.profit.open} open`
               : `${row.trades} ${row.trades === 1 ? "trade" : "trades"}`;
 
@@ -76,11 +75,11 @@ export function LeaderboardRows({
                     className={[
                       "tnum block font-mono text-[13px]",
                       // A loss is not shouted: the sign carries it, and the spot ink stays for odds.
-                      mode === "profit" && up < 0 ? "text-muted" : "text-ink",
+                      up < 0 ? "text-muted" : "text-ink",
                     ].join(" ")}
                   >
                     {/* "<$1" already reads as a bound, so it takes no plus sign in front of it. */}
-                    {mode === "profit" && up > 0 && main.startsWith("$") ? "+" : ""}
+                    {up > 0 && main.startsWith("$") ? "+" : ""}
                     {main}
                   </span>
                   <span className="tnum block text-[10px] text-dim">{sub}</span>
