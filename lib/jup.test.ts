@@ -88,3 +88,32 @@ describe("the venue client", () => {
     expect(((await res.json()) as { error: string }).error).toContain("JUP_API_KEY");
   });
 });
+
+describe("a feed that cannot be traded", () => {
+  const event = (closeTime: string | null) =>
+    ({
+      eventId: "e1",
+      category: "crypto",
+      isLive: false,
+      openedAt: null,
+      volumeUsd: "0",
+      volume24hr: "0",
+      metadata: { title: "A question", imageUrl: "", closeTime },
+      markets: [],
+    }) as unknown as jup.FeedEvent;
+
+  const now = Date.parse("2026-11-30T12:00:00Z");
+
+  test("an event whose close time has passed drops out of the feed", () => {
+    expect(jup.isUpcoming(event("2026-11-30T11:59:00Z"), now)).toBe(false);
+  });
+
+  test("an event with time left stays", () => {
+    expect(jup.isUpcoming(event("2026-11-30T12:01:00Z"), now)).toBe(true);
+  });
+
+  test("an event the payload gives no close time for stays: silence is not a verdict", () => {
+    expect(jup.isUpcoming(event(null), now)).toBe(true);
+    expect(jup.isUpcoming(event("not a date"), now)).toBe(true);
+  });
+});
