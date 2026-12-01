@@ -66,6 +66,13 @@ export async function POST(request: Request) {
           (Number(held.amounts[USDC_MINT] ?? 0) + Number(held.amounts[JUPUSD_MINT] ?? 0)) / 1e6;
         const said = shortfall({ usdHeld, usdNeeded: amount, solHeld: held.sol });
         if (said) return fail(said, 409);
+        // The wallet has enough of both and the venue still would not simulate the order. Saying
+        // "add USDC" to a wallet holding forty-four dollars of it is the same class of lie as
+        // saying it to one holding none: the reading is in hand, so the answer should use it.
+        return fail(
+          "Jupiter could not simulate this order, and this wallet already holds enough USDC and SOL for it. That is on their side: try again in a moment.",
+          502,
+        );
       }
     }
 
