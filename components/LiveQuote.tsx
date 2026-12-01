@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Tween } from "@/components/Tween";
-import { cents, multiple, pct } from "@/lib/format";
+import { multiple, pct } from "@/lib/format";
 import { deltaCents, showsDelta } from "@/lib/delta";
 
 type Quote = { yes: number; no: number; sellYes: number; sellNo: number };
@@ -96,42 +96,28 @@ export function LiveQuote({
         ) : null}
       </p>
 
-      {/* One line, not a four-row ledger. The same numbers were printed five times on this
-          page: here, in the ticket's selector, in the outcome strip and twice in the depth
-          ladder. This is the one place that states the spread, and the rest defer to it. */}
-      <p className="label mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
-        {/* Each fact carries its own separator, inside its own span. While the dots were separate
-            flex items one of them could wrap alone, which is how a line ended with "NO ·" and the
-            next started with "SPREAD". What a dollar pays rides with the chance for the same
-            reason: it belongs to that number, not to the line. */}
-        <span className="flex items-center gap-1">
-          {pulse ? <span className="live-dot inline-block h-[5px] w-[5px] bg-signal" /> : null}
+      {/* Two short lines instead of one long one. The single line carried six facts at 10px with
+          wide tracking, wrapped to two rows anyway, and split a fact across the break. Each line
+          below is short enough to stay whole on the narrowest phone.
+
+          The bid and ask are no longer here: the trade bar prints YES and NO in cents, and so does
+          the ticket, so this line was the third copy of the same number. What stays is what nothing
+          else on the screen says. */}
+      <p className="label mt-2 flex items-center gap-1.5 text-muted">
+        {pulse ? <span className="live-dot inline-block h-[5px] w-[5px] shrink-0 bg-signal" /> : null}
+        <span>
           chance of yes <span aria-hidden className="text-dim">·</span> pays{" "}
-          <span className="tnum font-mono text-muted">{multiple(quote.yes)}</span>{" "}
-          <span aria-hidden className="text-dim">·</span>
+          <span className="tnum font-mono">{multiple(quote.yes)}</span>
         </span>
-        <span>
-          <span className="tnum font-mono text-muted">
-            {cents(quote.sellYes)}–{cents(quote.yes)}
-          </span>{" "}
-          yes <span aria-hidden className="text-dim">·</span>
-        </span>
-        <span>
-          <span className="tnum font-mono text-muted">
-            {cents(quote.sellNo)}–{cents(quote.no)}
-          </span>{" "}
-          no <span aria-hidden className="text-dim">·</span>
-        </span>
-        <span className="tnum font-mono text-dim">
-          spread {spread.toFixed(1)}¢
-          {closes ? (
-            <>
-              {" "}
-              <span aria-hidden className="text-dim">·</span>
-            </>
-          ) : null}
-        </span>
-        {closes ? <span className="tnum font-mono text-dim">closes {closes}</span> : null}
+      </p>
+      <p className="label mt-1 flex items-center gap-1.5 text-dim">
+        <span className="tnum font-mono">spread {spread.toFixed(1)}¢</span>
+        {closes ? (
+          <>
+            <span aria-hidden>·</span>
+            <span className="tnum font-mono">closes {closes}</span>
+          </>
+        ) : null}
       </p>
     </section>
   );
