@@ -96,25 +96,56 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
   }
 
   const stopped = paused || held;
+  // Past twelve the bars narrow rather than multiply: the strip has to stay a rule, and a
+  // twenty-segment rule is a paragraph.
+  const tight = events.length > 12;
+  const group = ["flex items-center", tight ? "gap-[2px]" : "gap-[3px]"].join(" ");
 
-  /* The strip is one indicator drawn by one function: the split index only decides which side of
-     the pause control an event's pip lands on, so the two halves cannot drift apart. */
-  const dot = (i: number) => (
-    <button
-      key={events[i].eventId}
-      type="button"
-      aria-label={`Featured ${i + 1} of ${events.length}`}
-      aria-current={i === active}
-      onClick={() => {
-        setHeld(true);
-        goTo(i);
-      }}
-      className={[
-        "h-1.5 w-1.5 rounded-[2px] transition-colors",
-        i === active ? "bg-signal" : "bg-line",
-      ].join(" ")}
-    />
-  );
+  /**
+   * One segment of the strip. A bar, not a chip: the indicator is a clock, so it is drawn at the
+   * weight of a rule and the only heavy thing on the row stays the pause control.
+   *
+   * The lit segment fills across the interval before the next slide, which is the question a reader
+   * actually has ("when does this change?") and the one thing a count of dots cannot answer. It is
+   * keyed on `active` so each slide starts from zero, and it pauses with the timer, so a control
+   * that says Pause also stops the drawing.
+   */
+  const segment = (i: number) => {
+    const on = i === active;
+    return (
+      <button
+        key={events[i].eventId}
+        type="button"
+        aria-label={`Featured ${i + 1} of ${events.length}`}
+        aria-current={on}
+        onClick={() => {
+          setHeld(true);
+          goTo(i);
+        }}
+        className={[
+          "relative h-[2px] overflow-hidden rounded-[1px] transition-colors",
+          tight ? "w-1.5" : "w-2.5",
+          on ? "" : "bg-line",
+        ].join(" ")}
+      >
+        {on ? (
+          reduce ? (
+            <span className="absolute inset-0 bg-signal" />
+          ) : (
+            <span
+              key={active}
+              className="bar-fill absolute inset-y-0 left-0 bg-signal"
+              style={{
+                animationDuration: `${ADVANCE_MS}ms`,
+                animationPlayState: stopped ? "paused" : "running",
+              }}
+            />
+          )
+        ) : null}
+      </button>
+    );
+  };
+
   const split = Math.ceil(events.length / 2);
 
   return (
@@ -135,14 +166,10 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
         ))}
       </ul>
 
-      {/* Dots either side, pause in the middle. The gaps are 6px everywhere so the row still reads
-          as one strip; only the control is wider, and it is a real button now rather than a quiet
-          label, so it earns the interruption. With reduced motion there is nothing in the middle
-          and the two halves close up into a single indicator. */}
-      <div className="mt-2 flex items-center justify-center gap-1.5 px-4">
-        <div className="flex items-center gap-1.5">
-          {events.slice(0, split).map((_, i) => dot(i))}
-        </div>
+      {/* Segments either side, pause in the middle, all on one baseline. With reduced motion there
+          is nothing to press because nothing is moving, and the two halves close into one strip. */}
+      <div className="mt-2 flex items-center justify-center px-4">
+        <div className={group}>{events.slice(0, split).map((_, i) => segment(i))}</div>
 
         {!reduce && (
           <button
@@ -156,19 +183,17 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
                 ? "Resume the featured slideshow"
                 : "Pause the featured slideshow"
             }
-            className="btn btn-icon btn-xs btn-secondary mx-1"
+            className="mx-2 grid h-6 w-6 place-items-center rounded-[4px] border border-line bg-canvas text-ink transition-colors"
           >
             {stopped ? (
-              <Play className="h-3.5 w-3.5" />
+              <Play className="h-[11px] w-[11px]" />
             ) : (
-              <Pause className="h-3.5 w-3.5" />
+              <Pause className="h-[11px] w-[11px]" />
             )}
           </button>
         )}
 
-        <div className="flex items-center gap-1.5">
-          {events.slice(split).map((_, i) => dot(split + i))}
-        </div>
+        <div className={group}>{events.slice(split).map((_, i) => segment(split + i))}</div>
       </div>
     </div>
   );
