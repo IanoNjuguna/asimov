@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fail, isPubkey, MAX_STAKE_USD, MIN_STAKE_USD, readJson, upstream } from "@/lib/api";
-import { buildBuyOrder, JUPUSD_MINT, USDC_MINT } from "@/lib/jup";
+import { buildBuyOrder, getMarket, JUPUSD_MINT, USDC_MINT } from "@/lib/jup";
 
 // The API key never reaches the browser, so every order is built here.
 export async function POST(request: Request) {
@@ -40,6 +40,19 @@ export async function POST(request: Request) {
       feeUsd: order.order.estimatedTotalFeeUsd,
     });
   } catch (e) {
+    // A market that has already settled refuses the build with a depth message, because there is
+    // no book to fill against: "Not enough shares available right now. Try again later." is true
+    // and useless. Ask the market what it is and say that instead, since the reader's mistake was
+    // tapping buy on something already decided.
+    const market = await getMarket(marketId).catch(() => null);
+    if (market && market.status !== "open") {
+      return fail(
+        market.result
+          ? `This market is closed and settled ${market.result.toUpperCase()}.`
+          : "This market is closed.",
+        409,
+      );
+    }
     return upstream(e);
   }
 }

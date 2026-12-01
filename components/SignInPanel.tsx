@@ -57,7 +57,12 @@ export function SignInPanel({ onClose }: { onClose?: () => void }) {
 
       {/* One decision at a time: the wallets are an alternative to the address, not a
           second thing to read while a code is in flight. */}
-      {stage === "email" ? (
+      {/* The wallet row is an alternative to the address, so it only exists when the address is
+          not the path. It used to render whenever no extension was found, which is the normal
+          case in a mobile browser: the sheet offered an email field, then told the reader "No
+          wallet on this device. Install one, then reload." under it. That reads as a verdict on
+          the sheet they are looking at, not on one row of it. */}
+      {stage === "email" && (withWallet.length > 0 || !emailLoginOn) ? (
         <div className="mt-5 border-t border-line pt-3">
           {emailLoginOn && withWallet.length ? (
             <p className="label pb-1 text-dim">Or a wallet on this device</p>
@@ -83,7 +88,8 @@ export function SignInPanel({ onClose }: { onClose?: () => void }) {
             ))
           ) : (
             <p className="pt-1 text-[11px] leading-relaxed text-dim">
-              No wallet on this device. Install one, then reload.
+              No wallet on this device, and email sign-in is turned off. Install a wallet, then
+              reload.
             </p>
           )}
           {error ? <p className="pt-2 text-[11px] leading-relaxed text-no">{error}</p> : null}
