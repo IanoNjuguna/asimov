@@ -1,8 +1,8 @@
 # Asimov
 
-> Asimov is a mobile-first view of live prediction markets on Solana. A price is a probability:
-> 62 cents means the market thinks there is a 62% chance. The app is built so a reader can see the
-> chance before they see anything else.
+> Asimov is the prediction market app built for a phone in Africa: live markets on Solana, a price
+> that reads as a probability, settlement in USDC. 62 cents means the market thinks there is a 62%
+> chance. The app is built so a reader can see the chance before they see anything else.
 
 ## What it is
 
