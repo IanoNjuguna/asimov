@@ -173,7 +173,7 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
       <div className="mt-2.5 px-4">
         {/* 88% is the card's own measure, repeated here on purpose: the rail has to end where the
             card ends, and the card is a percentage of the scroller rather than a fixed width. */}
-        <div className="flex w-[88%] items-stretch overflow-hidden rounded-[1px]">
+        <div className="mx-auto flex w-[88%] items-stretch overflow-hidden rounded-[1px]">
           {events.map((_, i) => segment(i))}
         </div>
       </div>
