@@ -4,7 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AsimovMark } from "@/components/AsimovMark";
 import { ConnectButton } from "@/components/ConnectButton";
+import { ReceiveSheet } from "@/components/ReceiveSheet";
+import { SendSheet } from "@/components/SendSheet";
 import { WalletBalance } from "@/components/WalletBalance";
+import { ArrowDown } from "@/components/icons/ArrowDown";
+import { ArrowUp } from "@/components/icons/ArrowUp";
 import { ago } from "@/lib/format";
 import { useBalances } from "@/lib/balance";
 import { fetchPositions, notifyPositionsChanged, type Position } from "@/lib/positions";
@@ -36,6 +40,7 @@ export function PortfolioView() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<null | "receive" | "send">(null);
 
   useEffect(() => {
     if (!account) return;
@@ -284,11 +289,44 @@ export function PortfolioView() {
 
   return (
     <div className="mt-4">
-      {/* Cash first. A screen that opens on cost and P&L answers "how am I doing" before it
-          answers "where is my money", which is the question a reader asks after a trade. */}
-      <div className="border border-line rounded-md bg-surface">
+      {/* A wallet opens on the balance and the two things you can do with it. That is the shape
+          Base, Trust Wallet and OKX all use, and it is the question this screen was not answering:
+          it led with cost and P&L, which say how a book is doing rather than where the money is.
+
+          Total is cash plus the marked value of what is open. SOL sits under it rather than inside
+          it: it is fee money, not a position, and adding it would make the headline move whenever
+          a market does. */}
+      <div className="rounded-md border border-line bg-surface px-4 pb-4 pt-4">
+        <p className="label text-dim">Total</p>
+        <p className="tnum mt-1.5 text-[34px] font-extrabold leading-none tracking-[-0.03em] text-ink">
+          {held ? `$${(cash / 1e6 + value).toFixed(2)}` : "\u2014"}
+        </p>
+        <p className="label mt-2 text-dim">
+          {held ? `${gas.toFixed(4)} sol` : "sol \u2014"}
+          {open.length
+            ? ` \u00b7 ${open.length} position${open.length === 1 ? "" : "s"}`
+            : ""}
+        </p>
+
+        <div className="mt-3 grid grid-cols-2 gap-2 empty:hidden">
+          <button type="button" onClick={() => setSheet("receive")} className="tile">
+            <ArrowDown className="h-5 w-5" />
+            Receive
+          </button>
+          {/* Sending moves money the same way a trade does, so it sits behind the same flag: with
+              trading off this app is a reader, and a reader should not be handed a transfer out. */}
+          {TRADING_ENABLED ? (
+            <button type="button" onClick={() => setSheet("send")} className="tile">
+              <ArrowUp className="h-5 w-5" />
+              Send
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="mt-3 rounded-md border border-line bg-surface">
         <div className="flex items-baseline justify-between px-4 pt-3">
-          <span className="label text-dim">Cash</span>
+          <span className="label text-dim">In the wallet</span>
           <span className="tnum font-mono text-[15px] text-ink">
             {held ? usd(String(cash)) : "\u2014"}
           </span>
@@ -528,6 +566,8 @@ export function PortfolioView() {
           <p className="mt-2 text-[12px] text-dim">Loading history.</p>
         )}
       </section>
+      <ReceiveSheet open={sheet === "receive"} onClose={() => setSheet(null)} address={account.address} />
+      <SendSheet open={sheet === "send"} onClose={() => setSheet(null)} owner={account.address} />
     </div>
   );
 }
