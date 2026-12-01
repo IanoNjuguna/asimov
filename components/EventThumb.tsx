@@ -34,6 +34,18 @@ export function EventThumb({
       style={box}
       aria-hidden
     >
+      {/* The letter sits UNDER the artwork rather than instead of it. With image resizing off in
+          production these are the venue's own files, often two megapixels, so a feed can be
+          seconds behind on them: the box used to be an empty white square that whole time, and
+          still is whenever a file fails without firing onError (a dropped connection that never
+          completes). Now the mark stands there and the artwork covers it when it arrives. */}
+      <span
+        aria-hidden
+        className="absolute text-[15px] font-semibold text-muted"
+        style={{ fontSize: Math.round(size / 2.6) }}
+      >
+        {monogram}
+      </span>
       {src && stage !== "failed" ? (
         <img
           src={stage === "raw" ? src : (primary ?? src)}
@@ -44,13 +56,9 @@ export function EventThumb({
           width={size}
           height={size}
           onError={() => setStage((s) => (s === "primary" ? "raw" : "failed"))}
-          className="fade-in h-full w-full object-cover"
+          className="fade-in absolute inset-0 h-full w-full object-cover"
         />
-      ) : (
-        <span className="text-[15px] font-semibold text-muted" style={{ fontSize: Math.round(size / 2.6) }}>
-          {monogram}
-        </span>
-      )}
+      ) : null}
     </span>
   );
 }
