@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { upstream } from "@/lib/api";
+import { shortfall, upstream } from "@/lib/api";
 
 /** The body a route hands back, read once. */
 async function body(res: Response): Promise<{ error: string }> {
@@ -45,6 +45,33 @@ describe("upstream", () => {
   /** The shape `lib/jup` throws: a headline, then the venue's JSON envelope. */
   const refusal = (code: string, said: string) =>
     new Error(`jupiter /orders -> 400 {"type":"invalid_request_error","message":"${said}","code":"${code}"}`);
+
+  describe("what the wallet is short of", () => {
+    test("neither number is enough: both are named in one sentence", () => {
+      const said = shortfall({ usdHeld: 0, usdNeeded: 5, solHeld: 0 });
+      expect(said).toContain("$0.00 in USDC and 0.0000 SOL");
+      expect(said).toContain("add $5.00 USDC and 0.001 SOL");
+    });
+
+    test("dollars only: names the gap in dollars and leaves SOL alone", () => {
+      expect(shortfall({ usdHeld: 2, usdNeeded: 5, solHeld: 1 })).toBe(
+        "This wallet holds $2.00 in USDC and 1.0000 SOL. This order deposits $5.00. Add $3.00 USDC and try again.",
+      );
+    });
+
+    test("SOL only: names the floor, because fees are not paid in USDC", () => {
+      const said = shortfall({ usdHeld: 20, usdNeeded: 5, solHeld: 0.0002 });
+      expect(said).toContain("0.0002 SOL");
+      expect(said).toContain("Deposit at least 0.001 SOL");
+      expect(said).toContain("network fee");
+      // It states what the wallet holds, so USDC appears; what it must not do is ask for more.
+      expect(said).not.toContain("Add $");
+    });
+
+    test("enough of both: no sentence, so the route keeps the venue's own", () => {
+      expect(shortfall({ usdHeld: 20, usdNeeded: 5, solHeld: 0.01 })).toBeNull();
+    });
+  });
 
   test("short funds become a sentence the reader can act on, not a JSON blob", async () => {
     const res = upstream(refusal("INSUFFICIENT_FUNDS", "Insufficient funds"));
