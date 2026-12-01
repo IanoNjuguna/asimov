@@ -69,7 +69,7 @@ export async function generateMetadata({
     const question = market.title;
     const label = eventTitle && eventTitle !== question ? `${eventTitle} · ${question}` : question;
     const pct = asPct(market.pricing.buyYesPriceUsd / 1e4);
-    const title = `${label} · ${pct} on Asimov`;
+    const title = `${label} · ${pct}`;
     const description = `The market puts this at ${pct}. Live odds on a question with a deadline, settled in USDC on Solana. One tap to a side, one stake, one signature.`;
 
     return {
