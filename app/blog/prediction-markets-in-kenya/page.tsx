@@ -206,6 +206,7 @@ export default function Page() {
         </p>
         <p className="mt-2">
           Read next:{" "}
+          <Link href="/blog/prediction-markets-in-africa">the case for Asimov in Africa</Link>,{" "}
           <Link href="/blog/what-is-a-prediction-market">what a prediction market is</Link>,{" "}
           <Link href="/blog/reading-a-price-as-a-probability">how to read the price</Link>, and{" "}
           <Link href="/blog/prediction-markets-on-solana">why these markets run on Solana</Link>.

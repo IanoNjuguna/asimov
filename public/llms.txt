@@ -15,6 +15,10 @@ routed to, not of the wallet.
 
 ## Blog
 
+- [The premier prediction market app in Africa](https://asimov.company/blog/prediction-markets-in-africa):
+  the case for Asimov as the prediction market app built for an African phone first: what a market
+  price is, four tests an app has to pass to be premier, what the app does not claim, and the five
+  moves of a first trade.
 - [What is a prediction market?](https://asimov.company/blog/what-is-a-prediction-market): a share pays
   one dollar if it happens, so its price reads as a percentage. How a market works in plain words.
 - [A price is a probability](https://asimov.company/blog/reading-a-price-as-a-probability): how to
