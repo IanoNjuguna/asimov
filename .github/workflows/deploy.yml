@@ -88,12 +88,15 @@ jobs:
             exit 0
           fi
 
-          TAG=$(printf '%s' "$BODY" | jq -r '.result[]? | select(.host == "asimov.company") | .site_tag' | head -1)
+          # `site_token`, not `site_tag`. The API returns both and the names do not say which is
+          # which: the tag identifies the Web Analytics site, the token is the value the beacon
+          # snippet carries. Using the tag ships a beacon pointing at nothing.
+          TAG=$(printf '%s' "$BODY" | jq -r '.result[]? | select(.host == "asimov.company") | .site_token' | head -1)
           if [ -z "${TAG:-}" ]; then
             call -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
               -H "Content-Type: application/json" \
               --data '{"host":"asimov.company","auto_install":false}' "$API"
-            TAG=$(printf '%s' "$BODY" | jq -r '.result.site_tag // empty' 2>/dev/null | head -1)
+            TAG=$(printf '%s' "$BODY" | jq -r '.result.site_token // empty' 2>/dev/null | head -1)
             if [ -z "${TAG:-}" ]; then
               echo "::warning::Web Analytics site not created ($CODE): $(printf '%s' "$BODY" | head -c 200)"
               exit 0
