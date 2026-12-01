@@ -4,6 +4,7 @@ import { MarketView } from "@/components/MarketView";
 import { EventChart } from "@/components/EventChart";
 import { closesIn } from "@/lib/format";
 import { requestClock } from "@/lib/clock";
+import { getRefs24h } from "@/lib/snapshots";
 import { getEvent, getMarket, type JupEvent, type JupMarket } from "@/lib/jup";
 import { getEventSeries } from "@/lib/history";
 import { marketOptions } from "@/lib/options";
@@ -85,6 +86,15 @@ export default async function MarketPage({
    */
   const options = marketOptions(event?.markets ?? [market]);
 
+  /**
+   * The 24h reference for every outcome on this screen, so switching outcomes does not need a
+   * request: the map crosses the boundary with the options, and the live quote subtracts from it
+   * every time it polls. Empty when there is no honest reference, which is the same as saying
+   * this market has not been open for a day under this app.
+   */
+  const refs = await getRefs24h(options.map((o) => o.marketId));
+  const refPrices = Object.fromEntries(refs) as Record<string, number>;
+
   return (
     <article className="pt-[calc(env(safe-area-inset-top)+8px)]">
       <MarketView
@@ -96,6 +106,7 @@ export default async function MarketPage({
         initialId={market.marketId}
         initialSide={side === "no" ? "no" : "yes"}
         initialAmount={initialAmount}
+        refPrices={refPrices}
         chart={
           <Suspense fallback={<div className="breathe mx-4 mt-5 h-[176px] rounded-md border border-line bg-surface" />}>
             <ChartBlock event={event ?? null} id={id} initialRange="1W" />

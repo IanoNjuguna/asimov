@@ -23,11 +23,14 @@ export function MarketRow({
   index = 0,
   now,
   lens = "trending",
+  deltas,
 }: {
   event: FeedEvent;
   index?: number;
   now: number;
   lens?: LensKey;
+  /** 24h movement in cents, by market id. Empty when nothing honest can be said. */
+  deltas?: Record<string, number>;
 }) {
   const [expanded, setExpanded] = useState(false);
   const first = event.markets[0];
@@ -106,7 +109,10 @@ export function MarketRow({
           return (
             <li key={m.marketId} className="flex items-center gap-2 px-4 py-[6px]">
               <Link href={`/m/${m.marketId}`} className="min-w-0 flex-1 py-1 active:opacity-70">
-                <span className="block truncate text-[12.5px] leading-tight text-muted">{m.title}</span>
+                <span className="flex items-baseline gap-2">
+                  <span className="min-w-0 flex-1 truncate text-[12.5px] leading-tight text-muted">{m.title}</span>
+                  {deltas?.[m.marketId] !== undefined ? <DeltaTag cents={deltas[m.marketId]} /> : null}
+                </span>
                 <span className="mt-[6px] block h-px w-full bg-line">
                   <span className="block h-px bg-signal" style={{ width: `${width}%` }} />
                 </span>
@@ -142,6 +148,36 @@ export function MarketRow({
         <span className="label text-dim">{usd(vol)} vol</span>
       </div>
     </article>
+  );
+}
+
+/**
+ * The 24h move, in cents, at the end of a market's line.
+ *
+ * Colour carries the direction, which is the one job `--yes` and `--no` have outside the ticket: a
+ * green that means "went up" is a fact about the price, not a promise about the outcome. The caret
+ * is the second channel so the meaning survives a reader who cannot separate the two inks, and the
+ * sentence a screen reader gets names the window, because a bare arrow on an 11px line should not
+ * imply a period it does not say.
+ *
+ * A market with no honest reference prints nothing at all: the caller never passes a zero.
+ */
+function DeltaTag({ cents }: { cents: number }) {
+  const up = cents > 0;
+  const amount = Math.abs(cents);
+  return (
+    <span
+      className={[
+        "tnum shrink-0 font-mono text-[11px] leading-none",
+        up ? "text-yes" : "text-no",
+      ].join(" ")}
+    >
+      <span aria-hidden className="mr-0.5 text-[8px] align-[1px]">
+        {up ? "▲" : "▼"}
+      </span>
+      {amount}¢
+      <span className="sr-only"> {up ? "up" : "down"} in the last 24 hours</span>
+    </span>
   );
 }
 

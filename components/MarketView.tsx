@@ -37,6 +37,7 @@ export function MarketView({
   initialSide,
   initialAmount,
   chart,
+  refPrices,
 }: {
   eventId: string;
   eventTitle: string;
@@ -49,6 +50,8 @@ export function MarketView({
   initialAmount?: number;
   /** The event's chart, rendered on the server: the same series for every outcome. */
   chart: ReactNode;
+  /** 24h reference per outcome, in micro dollars. Absent means no honest delta to print. */
+  refPrices?: Record<string, number>;
 }) {
   const [selectedId, setSelectedId] = useState(initialId);
 
@@ -88,6 +91,7 @@ export function MarketView({
           sellNo: selected.sellNo,
         }}
         closes={closes}
+        refMicro={refPrices?.[selectedId]}
       />
 
       {chart}
