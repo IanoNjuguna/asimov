@@ -56,7 +56,9 @@ const DESCRIPTION =
   "A mobile-first prediction market built for university students getting a first taste of trading. Odds on today's headlines, settled in USDC.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  // The site names itself once, as a template. A page says what it is about; the suffix says where
+  // you are. Set as a plain string before, so every page that set its own title dropped the brand.
+  title: { default: TITLE, template: "%s · Asimov" },
   description: DESCRIPTION,
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Asimov" },
   ...(site ? { metadataBase: new URL(site) } : {}),

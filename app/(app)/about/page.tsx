@@ -66,6 +66,29 @@ export default function About() {
           </Link>
         </div>
 
+        {/* Three pages a stranger can land on, and the only internal links they have. A crawler
+            finds them from here; a reader who arrived from a search finds the way back in. */}
+        <div className="mt-6 border-t border-line pt-4">
+          <p className="label text-muted">Blog</p>
+          <ul className="mt-2 flex flex-col gap-1.5 text-[13px] leading-snug">
+            <li>
+              <Link href="/blog/what-is-a-prediction-market" className="text-ink underline decoration-line underline-offset-4">
+                What is a prediction market?
+              </Link>
+            </li>
+            <li>
+              <Link href="/blog/reading-a-price-as-a-probability" className="text-ink underline decoration-line underline-offset-4">
+                A price is a probability
+              </Link>
+            </li>
+            <li>
+              <Link href="/blog/prediction-markets-on-solana" className="text-ink underline decoration-line underline-offset-4">
+                Prediction markets on Solana
+              </Link>
+            </li>
+          </ul>
+        </div>
+
         <p className="mt-5 text-[11px] leading-relaxed text-dim">
           Built for the Dev3pack Global Hackathon, 27 to 29 November 2026, in Nairobi.
         </p>
