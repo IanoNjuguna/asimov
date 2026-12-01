@@ -48,7 +48,10 @@ export function LeaderboardRows({
 
   return (
     <>
-      <ol className="mt-4 space-y-2">
+      {/* A bets board reads down a column: rank, who, how much, in that order, with the rows
+          separated by a rule rather than boxed into cards. Boxing each row made every wallet a
+          panel of its own and the column impossible to scan. */}
+      <ol className="mt-4 divide-y divide-line/60 border-y border-line">
         {rows.map((row, index) => {
           const up = Number(row.profit?.usdMicro ?? 0);
           const main = money(row.profit?.usdMicro ?? row.usdMicro);
@@ -63,17 +66,32 @@ export function LeaderboardRows({
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setOpen(row.wallet)}
-                className="row-press flex w-full items-center justify-between gap-3 rounded-md border border-line bg-surface px-3 py-2.5 text-left active:bg-raised"
+                className="row-press flex w-full items-center gap-3 px-1 py-2.5 text-left active:bg-raised"
               >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="tnum w-5 shrink-0 font-mono text-[11px] text-dim">{index + 1}</span>
-                  <Avatar imageUrl={avatars[row.wallet]} label={row.wallet} size={24} />
-                  <span className="truncate font-mono text-[12px] text-ink">{short(row.wallet)}</span>
+                {/* The rank is a number, not a medal: the top three carry ink and the rest dim, which
+                    is enough to read the order at a glance and cheap enough to keep on every row. */}
+                <span
+                  className={[
+                    "tnum w-5 shrink-0 text-right font-mono text-[11px]",
+                    index < 3 ? "text-ink" : "text-dim",
+                  ].join(" ")}
+                >
+                  {index + 1}
                 </span>
+
+                <Avatar imageUrl={avatars[row.wallet]} label={row.wallet} size={48} />
+
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-mono text-[13px] text-ink">
+                    {short(row.wallet)}
+                  </span>
+                  <span className="tnum mt-0.5 block text-[10px] text-dim">{sub}</span>
+                </span>
+
                 <span className="shrink-0 text-right">
                   <span
                     className={[
-                      "tnum block font-mono text-[13px]",
+                      "tnum block font-mono text-[15px]",
                       // A loss is not shouted: the sign carries it, and the spot ink stays for odds.
                       up < 0 ? "text-muted" : "text-ink",
                     ].join(" ")}
@@ -82,7 +100,6 @@ export function LeaderboardRows({
                     {up > 0 && main.startsWith("$") ? "+" : ""}
                     {main}
                   </span>
-                  <span className="tnum block text-[10px] text-dim">{sub}</span>
                 </span>
               </button>
             </li>

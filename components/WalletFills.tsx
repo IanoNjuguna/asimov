@@ -31,7 +31,8 @@ type Fill = {
   fullUsd: number;
 };
 
-type Read = { wallet: string; fills: Fill[] } | { wallet: string; error: string };
+/** `hidden` is fills the venue says are no longer tradeable: kept as a count so the sheet can say so. */
+type Read = { wallet: string; fills: Fill[]; hidden: number } | { wallet: string; error: string };
 
 const short = (wallet: string) => `${wallet.slice(0, 4)}…${wallet.slice(-4)}`;
 
@@ -64,7 +65,12 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
           return;
         }
         const fills = (body as { fills?: unknown })?.fills;
-        setResult({ wallet, fills: Array.isArray(fills) ? (fills as Fill[]) : [] });
+        const hidden = (body as { hidden?: unknown })?.hidden;
+        setResult({
+          wallet,
+          fills: Array.isArray(fills) ? (fills as Fill[]) : [],
+          hidden: typeof hidden === "number" && hidden > 0 ? hidden : 0,
+        });
       })
       .catch(() => {
         // A transport failure is not "no fills": the two read the same and mean opposite things.
@@ -106,7 +112,9 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
             <p className="mt-4 text-[12px] leading-relaxed text-muted">{current.error}</p>
           ) : current.fills.length === 0 ? (
             <p className="mt-4 text-[12px] leading-relaxed text-muted">
-              No fills stored for this wallet yet.
+              {current.hidden > 0
+                ? "Everything this wallet bought has closed, so there is nothing left to copy."
+                : "No fills stored for this wallet yet."}
             </p>
           ) : (
             <ul className="mt-3 max-h-[52vh] overflow-y-auto overscroll-contain border-t border-line">
@@ -165,6 +173,13 @@ export function WalletFills({ wallet, onClose }: { wallet: string | null; onClos
               })}
             </ul>
           )}
+
+          {current !== null && "fills" in current && current.hidden > 0 && current.fills.length > 0 ? (
+            <p className="mt-2 text-[10px] leading-relaxed text-dim">
+              {current.hidden} {current.hidden === 1 ? "fill is" : "fills are"} on markets that have
+              closed, and hidden: a copy is a new order, and there is nothing left to buy.
+            </p>
+          ) : null}
         </>
       ) : null}
     </Sheet>
