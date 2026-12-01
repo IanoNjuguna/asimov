@@ -3,32 +3,23 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Sheet } from "@/components/Sheet";
-import { CATEGORIES, LENSES, type CategoryKey, type LensKey } from "@/lib/jup";
-
-/** The filter is the app's, not the URL's: the feed route reads these when the URL is bare. */
-const CATEGORY_COOKIE = "asimov_category";
-const LENS_COOKIE = "asimov_lens";
-
-function remember(key: string, value: string) {
-  document.cookie = `${key}=${value}; path=/; max-age=31536000; samesite=lax`;
-}
-
-function hrefFor(category: CategoryKey, lens: LensKey) {
-  const params = new URLSearchParams();
-  if (category !== "all") params.set("c", category);
-  if (lens !== "trending") params.set("f", lens);
-  const qs = params.toString();
-  return qs ? `/markets?${qs}` : "/markets";
-}
+import { LENSES, type CategoryKey, type LensKey } from "@/lib/jup";
+import { LENS_COOKIE, feedHref, remember } from "@/lib/feed-filter";
 
 /**
- * Two questions in one sheet: which markets (category) and which of them are worth seeing
- * right now (lens). The lens is a server filter, so Live and New cost a request rather than
- * a client-side pass over what happened to load.
+ * The lens: which of a category's markets are worth seeing right now.
+ *
+ * It used to ask two questions in one sheet, category and lens. The category moved to the strip
+ * above the feed, which is one tap and always visible, so this is one question now: Trending, Live,
+ * New, or everything. A sheet that still offered nine categories would be a second, slower way to
+ * do what the strip already does, and two controls over one dimension is how a reader ends up
+ * looking at Sports after tapping All.
+ *
+ * The lens is a server filter, so Live and New cost a request rather than a pass over whatever
+ * happened to load.
  */
 export function CategoryFilter({ active, lens }: { active: CategoryKey; lens: LensKey }) {
   const [open, setOpen] = useState(false);
-  const current = CATEGORIES.find((c) => c.key === active) ?? CATEGORIES[0];
   const currentLens = LENSES.find((l) => l.key === lens) ?? LENSES[0];
 
   return (
@@ -37,13 +28,10 @@ export function CategoryFilter({ active, lens }: { active: CategoryKey; lens: Le
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        aria-label={`Filter: ${current.label}, ${currentLens.label}`}
+        aria-label={`Filter: ${currentLens.label}`}
         className="btn btn-secondary gap-2"
       >
-        <span className="label text-ink">{current.label}</span>
-        {lens !== "trending" ? (
-          <span className="label text-muted">{currentLens.label}</span>
-        ) : null}
+        <span className="label text-ink">{currentLens.label}</span>
         <svg
           width="9"
           height="9"
@@ -68,7 +56,7 @@ export function CategoryFilter({ active, lens }: { active: CategoryKey; lens: Le
             return (
               <Link
                 key={l.key}
-                href={hrefFor(active, l.key)}
+                href={feedHref(active, l.key)}
                 scroll={false}
                 onClick={() => {
                   remember(LENS_COOKIE, l.key);
@@ -81,33 +69,6 @@ export function CategoryFilter({ active, lens }: { active: CategoryKey; lens: Le
                 ].join(" ")}
               >
                 <span className="label">{l.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-
-        <p className="label mt-5 text-dim">category</p>
-
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          {CATEGORIES.map((c) => {
-            const on = c.key === active;
-            return (
-              <Link
-                key={c.key}
-                href={hrefFor(c.key, lens)}
-                scroll={false}
-                onClick={() => {
-                  remember(CATEGORY_COOKIE, c.key);
-                  setOpen(false);
-                }}
-                aria-current={on}
-                className={[
-                  "flex items-center justify-between rounded-md border px-3 py-3",
-                  on ? "plate border-ink" : "border-line text-muted active:bg-surface",
-                ].join(" ")}
-              >
-                <span className="label">{c.label}</span>
-                {on ? <span className="label text-[9px] opacity-60">now</span> : null}
               </Link>
             );
           })}
