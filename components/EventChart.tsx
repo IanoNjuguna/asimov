@@ -196,10 +196,10 @@ export function EventChart({
     });
   }, [series, live, range]);
 
-  // A range switch is a new read, and the old lines are still in `series` while it is in flight.
-  // Painting them under a range button that has already moved says the 1D line is the 1W line for
-  // as long as the venue takes to answer. The plot says it is loading instead, which is true.
-  const placeholder = loading || drawn.length === 0;
+  // Only the first paint uses the placeholder. The node below is where the chart is created, once,
+  // so unmounting it to show a message destroys the plot for good: the creation effect runs on
+  // mount only. A range switch keeps the node and dims it instead.
+  const placeholder = drawn.length === 0;
 
   // One chart for the life of the component. Recreating it on every data change would lose the
   // reader's zoom and make the crosshair stutter.
@@ -446,7 +446,19 @@ export function EventChart({
           </p>
         ) : (
           <>
-            <div ref={host} style={{ height: HEIGHT }} />
+            <div
+              ref={host}
+              style={{ height: HEIGHT }}
+              data-loading={loading || undefined}
+              className={loading ? "opacity-30 transition-opacity" : undefined}
+            />
+            {/* A range switch is a read in flight: the old lines are still here, and the button has
+                already moved. Dimmed and named, rather than deleted and redrawn. */}
+            {loading ? (
+              <span className="label pointer-events-none absolute inset-x-0 top-2 text-center text-dim">
+                loading {range}
+              </span>
+            ) : null}
             {tip ? (
               <div
                 className="pointer-events-none absolute z-10 min-w-[104px] rounded-md border border-line bg-surface/95 px-2 py-1.5 backdrop-blur"
