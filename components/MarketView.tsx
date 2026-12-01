@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { EventThumb } from "@/components/EventThumb";
 import { LiveQuote } from "@/components/LiveQuote";
+import { DuelBar } from "@/components/DuelBar";
 import { OutcomeStrip } from "@/components/OutcomeStrip";
 import { TradeStudio } from "@/components/TradeStudio";
 import { BookPanel } from "@/components/BookPanel";
@@ -96,7 +97,13 @@ export function MarketView({
 
       {chart}
 
-      <OutcomeStrip options={options} currentId={selected.marketId} onSelect={select} />
+      {/* Two outcomes get the head-to-head bar, which is also the selector. The strip below is the
+          same two names a second time, so it only appears when there are three or more. */}
+      {options.length === 2 && options.some((o) => o.yes > 0) ? (
+        <DuelBar options={options} currentId={selected.marketId} onSelect={select} />
+      ) : (
+        <OutcomeStrip options={options} currentId={selected.marketId} onSelect={select} />
+      )}
 
       <TradeStudio
         marketId={selected.marketId}
