@@ -56,6 +56,37 @@ jobs:
           # Pinned to package.json's `packageManager`, so CI resolves the same lockfile.
           bun-version: 1.3.14
 
+      # Resolve the Web Analytics beacon instead of asking a human for it.
+      #
+      # The token IS the site tag, and Cloudflare hands it out over an API that the deploy token can
+      # already reach (Account Settings, read and write). So the dashboard click, the copy, and the
+      # repository variable all disappear: the build asks Cloudflare what the tag is.
+      #
+      # Never fatal. A token without the permission leaves analytics off and says so, which is the
+      # same state as a build before this step existed.
+      - name: Resolve the analytics beacon
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/rum/site_info"
+          TAG=$(curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/list" \
+            | jq -r '.result[]? | select(.host == "asimov.company") | .site_tag' | head -1)
+          if [ -z "${TAG:-}" ]; then
+            TAG=$(curl -sf -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data '{"host":"asimov.company","auto_install":false}' "$API" \
+              | jq -r '.result.site_tag // empty')
+          fi
+          if [ -n "${TAG:-}" ]; then
+            echo "NEXT_PUBLIC_CF_BEACON=$TAG" >> "$GITHUB_ENV"
+            echo "beacon resolved"
+          else
+            echo "::warning::no beacon tag resolved, analytics stays off"
+          fi
+
       - run: bun install --frozen-lockfile
 
       - run: bunx cf build
