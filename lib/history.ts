@@ -34,6 +34,18 @@ const WINDOW: Record<Range, { interval: string; fidelity: number }> = {
 /** Four lines is what a phone plot can carry before it becomes a rainbow. */
 const MAX_SERIES = 4;
 
+/**
+ * The price below which an outcome is not worth a line, in dollars.
+ *
+ * A fifty-eight outcome event has fifty of them sitting at half a cent, and volume ranks the dust
+ * first because a dust market still trades. Drawing four of those is four identical flat lines and a
+ * chart that says nothing. Half a percent is the floor: above it a line has a shape worth reading.
+ *
+ * The floor yields when it would leave fewer than two lines, because a genuinely near-zero event
+ * still deserves its chart, and two is the fewest that can be compared.
+ */
+const MIN_LINE_VALUE = 0.005;
+
 export function isRange(value: string | null | undefined): value is Range {
   return RANGES.includes(value as Range);
 }
@@ -140,10 +152,14 @@ export async function getEventSeries(
   known?: JupEvent,
 ): Promise<Series[]> {
   const event = known ?? (await getEvent(eventId));
-  const markets = [...(event.markets ?? [])]
+  const open = [...(event.markets ?? [])]
     .filter((m) => m.status === "open" && m.result === null)
-    .sort((a, b) => (b.pricing?.volume ?? 0) - (a.pricing?.volume ?? 0))
-    .slice(0, MAX_SERIES);
+    .sort((a, b) => (b.pricing?.volume ?? 0) - (a.pricing?.volume ?? 0));
+
+  // Above the floor first; if that leaves too few to compare, everyone is drawn and the flat lines
+  // are the truth about the event rather than an artefact of the filter.
+  const above = open.filter((m) => (m.pricing?.buyYesPriceUsd ?? 0) / 1e6 >= MIN_LINE_VALUE);
+  const markets = (above.length >= 2 ? above : open).slice(0, MAX_SERIES);
 
   const lines = await Promise.all(
     markets.map(async (market) => {
