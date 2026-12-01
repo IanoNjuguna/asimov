@@ -1,14 +1,10 @@
 import {
   PublicKey,
   SystemProgram,
+  TransactionInstruction,
   TransactionMessage,
   VersionedTransaction,
 } from "@solana/web3.js";
-import {
-  createAssociatedTokenAccountIdempotentInstruction,
-  createTransferCheckedInstruction,
-  getAssociatedTokenAddressSync,
-} from "@solana/spl-token";
 import { rpcCall } from "@/lib/rpc";
 import { JUPUSD_MINT, USDC_MINT } from "@/lib/jup";
 
@@ -23,6 +19,12 @@ import { JUPUSD_MINT, USDC_MINT } from "@/lib/jup";
  *
  * The transaction is built here and signed in the browser, the same as every other one in this app:
  * the server never holds a key.
+ *
+ * The two token instructions are written out rather than imported from `@solana/spl-token`. That
+ * package pulls in `spl-token-metadata` and `spl-token-group`, whose `@solana/codecs` dependency
+ * exposes no root entry under the `workerd` condition, so the Workers build cannot resolve it at
+ * all. These are frozen ABI: a discriminator, a u64, and a fixed account order, pinned byte for
+ * byte in `lib/send.test.ts` against what the real library produced.
  */
 
 export const SEND_ASSETS = ["SOL", "USDC", "JUPUSD"] as const;
@@ -38,9 +40,72 @@ const MINT: Record<Exclude<SendAsset, "SOL">, string> = {
   JUPUSD: JUPUSD_MINT,
 };
 
+export const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+export const ATA_PROGRAM = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+
 /** Base fee for one signature, and the rent a fresh 165-byte token account holds. */
 export const BASE_FEE_LAMPORTS = 5_000;
 export const TOKEN_ACCOUNT_RENT_LAMPORTS = 1_488_440;
+
+/** The associated token account for a wallet and a mint: a PDA, not a random address. */
+export function ataFor(mint: PublicKey, owner: PublicKey): PublicKey {
+  return PublicKey.findProgramAddressSync(
+    [owner.toBuffer(), TOKEN_PROGRAM.toBuffer(), mint.toBuffer()],
+    ATA_PROGRAM,
+  )[0];
+}
+
+/** SPL Token `TransferChecked` (discriminator 12): a u64 amount, then the mint's decimals. */
+export function transferChecked(args: {
+  source: PublicKey;
+  mint: PublicKey;
+  destination: PublicKey;
+  owner: PublicKey;
+  amount: bigint;
+  decimals: number;
+}): TransactionInstruction {
+  const data = Buffer.alloc(10);
+  data.writeUInt8(12, 0);
+  data.writeBigUInt64LE(args.amount, 1);
+  data.writeUInt8(args.decimals, 9);
+
+  return new TransactionInstruction({
+    programId: TOKEN_PROGRAM,
+    keys: [
+      { pubkey: args.source, isSigner: false, isWritable: true },
+      { pubkey: args.mint, isSigner: false, isWritable: false },
+      { pubkey: args.destination, isSigner: false, isWritable: true },
+      { pubkey: args.owner, isSigner: true, isWritable: false },
+    ],
+    data,
+  });
+}
+
+/**
+ * Create the receiver's token account, or do nothing when it is already there.
+ *
+ * `CreateIdempotent` (discriminator 1) rather than `Create`: a second sender racing us to open the
+ * same account should not make this transfer fail.
+ */
+export function createIdempotentAta(args: {
+  payer: PublicKey;
+  ata: PublicKey;
+  owner: PublicKey;
+  mint: PublicKey;
+}): TransactionInstruction {
+  return new TransactionInstruction({
+    programId: ATA_PROGRAM,
+    keys: [
+      { pubkey: args.payer, isSigner: true, isWritable: true },
+      { pubkey: args.ata, isSigner: false, isWritable: true },
+      { pubkey: args.owner, isSigner: false, isWritable: false },
+      { pubkey: args.mint, isSigner: false, isWritable: false },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      { pubkey: TOKEN_PROGRAM, isSigner: false, isWritable: false },
+    ],
+    data: Buffer.from([1]),
+  });
+}
 
 export type BuiltSend = {
   transaction: string;
@@ -70,7 +135,7 @@ export async function buildSend(input: {
   if (owner.equals(to)) throw new Error("That is this wallet's own address.");
 
   let opensAccount = false;
-  const instructions = [];
+  const instructions: TransactionInstruction[] = [];
 
   if (input.asset === "SOL") {
     instructions.push(
@@ -78,27 +143,24 @@ export async function buildSend(input: {
     );
   } else {
     const mint = new PublicKey(MINT[input.asset]);
-    const source = getAssociatedTokenAddressSync(mint, owner);
-    const destination = getAssociatedTokenAddressSync(mint, to);
+    const source = ataFor(mint, owner);
+    const destination = ataFor(mint, to);
 
-    // The sender opens the destination's account when it does not exist. Idempotent, so the same
-    // instruction is harmless when someone else opened it a block earlier.
+    // The sender opens the destination's account when it does not exist yet.
     opensAccount = !(await tokenAccountExists(destination));
     if (opensAccount) {
-      instructions.push(
-        createAssociatedTokenAccountIdempotentInstruction(owner, destination, to, mint),
-      );
+      instructions.push(createIdempotentAta({ payer: owner, ata: destination, owner: to, mint }));
     }
 
     instructions.push(
-      createTransferCheckedInstruction(
+      transferChecked({
         source,
         mint,
         destination,
         owner,
-        input.amount,
-        DECIMALS[input.asset],
-      ),
+        amount: input.amount,
+        decimals: DECIMALS[input.asset],
+      }),
     );
   }
 
