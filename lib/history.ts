@@ -47,17 +47,48 @@ export function bucketSeconds(range: Range): number {
   return WINDOW[range].fidelity * 60;
 }
 
-/** The yes token, whether the payload carries an array or a JSON string of one. */
-function yesToken(market: { clobTokenIds?: string[] | string }): string | null {
+/** The pair of tokens a condition carries, whether the payload sends an array or a JSON string. */
+function tokenPair(market: { clobTokenIds?: string[] | string }): string[] {
   const raw = market.clobTokenIds;
-  if (Array.isArray(raw)) return raw[0] ?? null;
+  if (Array.isArray(raw)) return raw;
   if (typeof raw === "string") {
     try {
-      const parsed = JSON.parse(raw) as string[];
-      return Array.isArray(parsed) ? (parsed[0] ?? null) : null;
+      const parsed = JSON.parse(raw) as unknown;
+      return Array.isArray(parsed) ? (parsed as string[]) : [];
     } catch {
-      return null;
+      return [];
     }
+  }
+  return [];
+}
+
+type TokenedMarket = {
+  marketId: string;
+  conditionId?: string;
+  clobTokenIds?: string[] | string;
+};
+
+/**
+ * Which token is this market's yes side, and it is not always the first one.
+ *
+ * Jupiter lists one Polymarket condition as several markets: a tennis match arrives as "Kaue
+ * Noatto" and "Tadeo Munua", each with the same conditionId and the same pair of tokens. The first
+ * outcome is tokens[0] and the second tokens[1], which is the order the venue itself uses for a
+ * binary market. Reading tokens[0] for every market is how the chart drew one team's line twice:
+ * both outcomes plotted Kaue's price, so both legends read the same number.
+ *
+ * Position among the markets that share a condition is the only thing that separates them, so that
+ * is what this counts. A market with its own condition is alone in its group and takes tokens[0].
+ */
+export function yesTokenFor(markets: TokenedMarket[], marketId: string): string | null {
+  const positions = new Map<string, number>();
+  for (const market of markets) {
+    const key = market.conditionId || market.marketId;
+    const position = positions.get(key) ?? 0;
+    positions.set(key, position + 1);
+    if (market.marketId !== marketId) continue;
+    const tokens = tokenPair(market);
+    return tokens[position] ?? tokens[0] ?? null;
   }
   return null;
 }
@@ -74,7 +105,16 @@ async function clob(token: string, range: Range): Promise<PricePoint[]> {
 
 export async function getPriceHistory(marketId: string, range: Range): Promise<PricePoint[]> {
   const market = await getMarket(marketId);
-  const token = yesToken(market);
+  // The market alone cannot say which half of its condition it is; the event can. A market whose
+  // event will not answer falls back to the first token, which is right for a lone binary.
+  let token: string | null = null;
+  try {
+    const event = await getEvent(market.eventId);
+    token = yesTokenFor(event.markets ?? [], marketId);
+  } catch {
+    token = null;
+  }
+  if (!token) token = tokenPair(market)[0] ?? null;
   if (!token) return [];
   return clob(token, range);
 }
@@ -101,7 +141,9 @@ export async function getEventSeries(
 
   const lines = await Promise.all(
     markets.map(async (market) => {
-      const token = yesToken(market);
+      // Ranked against every market of the event, not the four that got drawn: the position within
+      // the condition is a property of the event, and a sliced list would renumber it.
+      const token = yesTokenFor(event.markets ?? [], market.marketId);
       if (!token) return null;
       const points = await clob(token, range);
       if (points.length < 2) return null;
