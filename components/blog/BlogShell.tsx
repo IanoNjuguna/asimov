@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 /**
- * The shell the explainer pages share.
+ * The shell the blog posts share.
  *
  * These pages exist for a reader who arrived from somewhere else: a search result, a message from a
  * friend, a question typed into an assistant. So they are not the app. No dock, no wallet, no data
@@ -11,7 +11,7 @@ import Link from "next/link";
  * The type is the product's type. Same family, same ink, same hairline. A reader who lands here and
  * then taps through should not feel they changed sites.
  */
-export function LearnShell({
+export function BlogShell({
   kicker,
   title,
   lede,

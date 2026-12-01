@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { sortedPosts } from "@/lib/posts";
 
 /**
  * The three pages that stand on their own, and nothing else.
@@ -19,23 +20,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${site}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: `${site}/markets`, lastModified: now, changeFrequency: "hourly", priority: 0.9 },
     { url: `${site}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    {
-      url: `${site}/learn/what-is-a-prediction-market`,
-      lastModified: now,
-      changeFrequency: "monthly",
+    { url: `${site}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    // From the same list the index reads: a post that is not in the index is not in here either.
+    ...sortedPosts().map((post) => ({
+      url: `${site}/blog/${post.slug}`,
+      lastModified: new Date(post.date),
+      changeFrequency: "monthly" as const,
       priority: 0.8,
-    },
-    {
-      url: `${site}/learn/reading-a-price-as-a-probability`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${site}/learn/prediction-markets-on-solana`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
+    })),
   ];
 }

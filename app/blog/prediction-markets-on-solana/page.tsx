@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LearnShell } from "@/components/learn/LearnShell";
+import { BlogShell } from "@/components/blog/BlogShell";
 
 const TITLE = "Prediction markets on Solana";
 const DESCRIPTION =
@@ -9,14 +9,14 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/learn/prediction-markets-on-solana" },
+  alternates: { canonical: "/blog/prediction-markets-on-solana" },
   openGraph: { title: TITLE, description: DESCRIPTION, type: "article" },
 };
 
 export default function Page() {
   return (
-    <LearnShell
-      kicker="Learn"
+    <BlogShell
+      kicker="Blog"
       title="Prediction markets on Solana"
       lede="The reason prediction markets belong on Solana is boring and decisive: settlement has to cost less than the trade. A two dollar position cannot pay a five dollar fee."
     >
@@ -90,9 +90,9 @@ export default function Page() {
         </p>
         <p className="mt-4">
           <b>What is the smallest trade?</b> Five USDC, which is the venue’s floor rather than ours.{" "}
-          <Link href="/learn/reading-a-price-as-a-probability">Reading the price</Link>.
+          <Link href="/blog/reading-a-price-as-a-probability">Reading the price</Link>.
         </p>
       </div>
-    </LearnShell>
+    </BlogShell>
   );
 }

@@ -13,14 +13,15 @@ order is five USDC. A Solana wallet signs each order and is paid when a market r
 Trading is refused from the United States and South Korea. That is a restriction of the venue being
 routed to, not of the wallet.
 
-## Pages
+## Blog
 
-- [What is a prediction market?](https://asimov.company/learn/what-is-a-prediction-market): a share pays
+- [What is a prediction market?](https://asimov.company/blog/what-is-a-prediction-market): a share pays
   one dollar if it happens, so its price reads as a percentage. How a market works in plain words.
-- [A price is a probability](https://asimov.company/learn/reading-a-price-as-a-probability): how to
+- [A price is a probability](https://asimov.company/blog/reading-a-price-as-a-probability): how to
   read a price as odds, what moves it, and why a small chance can still be the right trade.
-- [Prediction markets on Solana](https://asimov.company/learn/prediction-markets-on-solana): why
+- [Prediction markets on Solana](https://asimov.company/blog/prediction-markets-on-solana): why
   settlement has to cost less than the trade, and what Asimov does and does not do.
+- [Blog index](https://asimov.company/blog): everything above, newest first.
 - [Live markets](https://asimov.company/markets): the catalogue, grouped by topic.
 
 ## Facts that should not drift

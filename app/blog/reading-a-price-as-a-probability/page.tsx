@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LearnShell } from "@/components/learn/LearnShell";
+import { BlogShell } from "@/components/blog/BlogShell";
 
 const TITLE = "A price is a probability";
 const DESCRIPTION =
@@ -9,14 +9,14 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/learn/reading-a-price-as-a-probability" },
+  alternates: { canonical: "/blog/reading-a-price-as-a-probability" },
   openGraph: { title: TITLE, description: DESCRIPTION, type: "article" },
 };
 
 export default function Page() {
   return (
-    <LearnShell
-      kicker="Learn"
+    <BlogShell
+      kicker="Blog"
       title="A price is a probability"
       lede="Sixty-two cents means 62%. That is the whole idea. The hard part is believing it when a market says something you did not expect."
     >
@@ -86,13 +86,13 @@ export default function Page() {
         <p className="mt-4">
           <b>What does 0.1% mean?</b> That the market thinks it is all but settled against. The shares
           are cheap because they usually pay nothing.{" "}
-          <Link href="/learn/what-is-a-prediction-market">What a prediction market is</Link>.
+          <Link href="/blog/what-is-a-prediction-market">What a prediction market is</Link>.
         </p>
         <p className="mt-4">
           <b>Can a price be wrong?</b> Constantly. Thin markets, stale news and one big trader can all
           put a price somewhere the truth is not. That gap is where the interesting trades are.
         </p>
       </div>
-    </LearnShell>
+    </BlogShell>
   );
 }

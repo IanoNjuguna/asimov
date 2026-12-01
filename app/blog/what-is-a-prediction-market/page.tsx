@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LearnShell } from "@/components/learn/LearnShell";
+import { BlogShell } from "@/components/blog/BlogShell";
 
 const TITLE = "What is a prediction market?";
 const DESCRIPTION =
@@ -9,14 +9,14 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/learn/what-is-a-prediction-market" },
+  alternates: { canonical: "/blog/what-is-a-prediction-market" },
   openGraph: { title: TITLE, description: DESCRIPTION, type: "article" },
 };
 
 export default function Page() {
   return (
-    <LearnShell
-      kicker="Learn"
+    <BlogShell
+      kicker="Blog"
       title="What is a prediction market?"
       lede="A prediction market is a place to buy a share in whether something will happen. The price of that share is the crowd’s estimate of the odds, in cents that read as percent."
     >
@@ -43,7 +43,7 @@ export default function Page() {
         <p className="mt-2">
           So a market priced at 62 cents is a crowd saying <b>62%</b>. Not a poll, not a pundit, a
           crowd with money on the answer.{" "}
-          <Link href="/learn/reading-a-price-as-a-probability">
+          <Link href="/blog/reading-a-price-as-a-probability">
             How to read the number
           </Link>
           .
@@ -94,7 +94,7 @@ export default function Page() {
           your wallet is paid.
         </p>
         <p className="mt-2">
-          <Link href="/learn/prediction-markets-on-solana">Why it runs on Solana</Link>
+          <Link href="/blog/prediction-markets-on-solana">Why it runs on Solana</Link>
         </p>
       </div>
 
@@ -113,6 +113,6 @@ export default function Page() {
           carries information, and that a share has a value you can sell before the event resolves.
         </p>
       </div>
-    </LearnShell>
+    </BlogShell>
   );
 }
