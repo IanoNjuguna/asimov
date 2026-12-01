@@ -17,7 +17,8 @@
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
     "deploy:vinext": "vinext-cloudflare deploy",
-    "deploy": "bun run deploy:vinext"
+    "deploy": "bun run deploy:vinext",
+    "indexnow": "bun scripts/indexnow.ts"
   },
   "dependencies": {
     "@coinbase/cdp-core": "0.0.133",
