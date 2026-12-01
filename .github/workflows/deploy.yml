@@ -70,22 +70,38 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          set -euo pipefail
+          # No `-e`: a missing permission is a warning with a reason, not a broken deploy. curl's
+          # `-f` hid the status and the body last time, so a 403 read as exit 22 and nothing else.
+          set -uo pipefail
           API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/rum/site_info"
-          TAG=$(curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/list" \
-            | jq -r '.result[]? | select(.host == "asimov.company") | .site_tag' | head -1)
+
+          call() {
+            local out
+            out=$(curl -sS -w '\n%{http_code}' "$@" || true)
+            CODE=$(printf '%s' "$out" | tail -1)
+            BODY=$(printf '%s' "$out" | sed '$d')
+          }
+
+          call -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/list"
+          if [ "$CODE" != "200" ]; then
+            echo "::warning::Cloudflare Web Analytics list returned $CODE: $(printf '%s' "$BODY" | head -c 200)"
+            exit 0
+          fi
+
+          TAG=$(printf '%s' "$BODY" | jq -r '.result[]? | select(.host == "asimov.company") | .site_tag' | head -1)
           if [ -z "${TAG:-}" ]; then
-            TAG=$(curl -sf -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            call -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
               -H "Content-Type: application/json" \
-              --data '{"host":"asimov.company","auto_install":false}' "$API" \
-              | jq -r '.result.site_tag // empty')
+              --data '{"host":"asimov.company","auto_install":false}' "$API"
+            TAG=$(printf '%s' "$BODY" | jq -r '.result.site_tag // empty' 2>/dev/null | head -1)
+            if [ -z "${TAG:-}" ]; then
+              echo "::warning::Web Analytics site not created ($CODE): $(printf '%s' "$BODY" | head -c 200)"
+              exit 0
+            fi
           fi
-          if [ -n "${TAG:-}" ]; then
-            echo "NEXT_PUBLIC_CF_BEACON=$TAG" >> "$GITHUB_ENV"
-            echo "beacon resolved"
-          else
-            echo "::warning::no beacon tag resolved, analytics stays off"
-          fi
+
+          echo "NEXT_PUBLIC_CF_BEACON=$TAG" >> "$GITHUB_ENV"
+          echo "beacon resolved"
 
       - run: bun install --frozen-lockfile
 
