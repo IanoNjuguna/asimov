@@ -39,6 +39,10 @@ export default defineConfig({
     "process.env.NEXT_PUBLIC_CDP_PROJECT_ID": fromEnv("NEXT_PUBLIC_CDP_PROJECT_ID"),
     "process.env.NEXT_PUBLIC_IMAGE_RESIZE": fromEnv("NEXT_PUBLIC_IMAGE_RESIZE"),
     "process.env.NEXT_PUBLIC_SITE_URL": fromEnv("NEXT_PUBLIC_SITE_URL"),
+    // The analytics beacon. Missing from this map, it compiled to `{}.NEXT_PUBLIC_CF_BEACON` in the
+    // Worker build while reading fine under `next build`, which is why the tag was absent in
+    // production and present locally for four deploys running.
+    "process.env.NEXT_PUBLIC_CF_BEACON": fromEnv("NEXT_PUBLIC_CF_BEACON"),
   },
   resolve: {
     alias: { "rpc-websockets": rpcWebsocketsBrowser },
