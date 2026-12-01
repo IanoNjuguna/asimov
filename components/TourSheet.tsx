@@ -8,7 +8,7 @@ import { Sheet } from "./Sheet";
  * one sheet after sign-in. Someone who dismissed both, or who wants to check a number again,
  * needs a way back, so the masthead carries a question mark that replays all of it here.
  *
- * Three steps, one idea each, in the order a reader meets them. No animation, no illustration:
+ * Four steps, one idea each, in the order a reader meets them. No animation, no illustration:
  * this app's argument is legible numbers, not pictures.
  */
 const STEPS = [
@@ -19,6 +19,10 @@ const STEPS = [
   {
     title: "Each contract pays $1",
     body: "Buy Yes or No at the price you see. If you are right when the market settles, every contract pays one dollar. If not, it pays nothing.",
+  },
+  {
+    title: "A little SOL for the fees",
+    body: "Fees are paid in SOL, not USDC, and a wallet with no SOL cannot place an order however much USDC it holds. About 0.001 SOL covers dozens of orders and claims. The app never spends it for you, and your wallet signs every transaction.",
   },
   {
     title: "From 5 USDC, and your wallet signs",

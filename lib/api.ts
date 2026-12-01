@@ -34,6 +34,53 @@ function venue(e: unknown) {
   }
 }
 
+/**
+ * The SOL a wallet needs before it can place one order: 0.001 covers two hundred base
+ * signatures, or about fifty orders once priority fees are in, which is more than a reader
+ * spends finding out whether they like this.
+ *
+ * Fees are charged in SOL and nothing else, so a wallet holding twenty dollars of USDC and no
+ * SOL cannot trade at all. That is the state most first-time wallets arrive in, which is why it
+ * earns a sentence with a number in it rather than the venue's shrug.
+ */
+export const MIN_GAS_SOL = 0.001;
+
+/**
+ * Which of the two things a wallet is short of, said as a number.
+ *
+ * The venue will not tell us: it simulates the order, fails, and returns the same code whether
+ * the deposit or the fee is missing. So we read the wallet and answer the question the reader
+ * is actually asking, which is how much to send and of what.
+ */
+export function shortfall(input: {
+  usdHeld: number;
+  usdNeeded: number;
+  solHeld: number;
+}): string | null {
+  const { usdHeld, usdNeeded, solHeld } = input;
+  const shortUsd = usdHeld + 1e-9 < usdNeeded;
+  const shortSol = solHeld < MIN_GAS_SOL;
+
+  if (!shortUsd && !shortSol) return null;
+
+  const usdMore = (usdNeeded - usdHeld).toFixed(2);
+  const solNeed = MIN_GAS_SOL.toFixed(3);
+  const holds = `This wallet holds $${usdHeld.toFixed(2)} in USDC and ${solHeld.toFixed(4)} SOL.`;
+
+  // Both at once, in one sentence. A wallet that has neither needs to hear both numbers before it
+  // goes to an exchange, or it comes back after depositing exactly five dollars and is told about
+  // SOL on the second attempt.
+  if (shortUsd && shortSol) {
+    return `${holds} This order deposits $${usdNeeded.toFixed(2)} and needs ${solNeed} SOL for the network fee: add $${usdMore} USDC and ${solNeed} SOL, then try again.`;
+  }
+
+  if (shortUsd) {
+    return `${holds} This order deposits $${usdNeeded.toFixed(2)}. Add $${usdMore} USDC and try again.`;
+  }
+
+  return `${holds} Deposit at least ${solNeed} SOL to cover this transaction's network fee, then try again.`;
+}
+
 /** The venue's own refusal code, for a route that wants to branch before it answers. */
 export function venueCode(e: unknown): string | undefined {
   return venue(e).code;
