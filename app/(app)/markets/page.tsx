@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CategoryFilter } from "@/components/CategoryFilter";
+import { CategoryTabs } from "@/components/CategoryTabs";
 import { SearchSheet } from "@/components/SearchSheet";
 import { NotificationsSheet } from "@/components/NotificationsSheet";
 import { FeaturedCarousel } from "@/components/FeaturedCarousel";
@@ -155,6 +156,7 @@ export default async function Home({
             </>
           }
         />
+        <CategoryTabs active={active} lens={lens} />
         <h1 className="sr-only">Asimov</h1>
       </header>
 
