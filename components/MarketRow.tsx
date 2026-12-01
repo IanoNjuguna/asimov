@@ -52,10 +52,10 @@ export function MarketRow({
 
   return (
     <article
-      className="rise mx-3 mb-2.5 rounded-[var(--radius-card)] border border-line bg-raised"
+      className="rise mb-2.5 bg-raised shadow-[0_-1px_0_var(--color-line),0_1px_0_var(--color-line)]"
       style={delayFor(index)}
     >
-      <div className="flex items-start gap-3 px-1 pt-3">
+      <div className="flex items-start gap-3 px-4 pt-3.5">
         <Link
           href={`/m/${first.marketId}`}
           className="flex min-w-0 flex-1 items-start gap-3 active:opacity-70"
@@ -110,7 +110,7 @@ export function MarketRow({
           const yes = m.pricing.buyYesPriceUsd;
           const width = Math.min(100, Math.max(1.5, Math.round((yes / 1e6) * 100)));
           return (
-            <li key={m.marketId} className="flex items-center gap-2 px-1 py-[6px]">
+            <li key={m.marketId} className="flex items-center gap-2 px-4 py-[6px]">
               <Link href={`/m/${m.marketId}`} className="min-w-0 flex-1 py-1 active:opacity-70">
                 <span className="flex items-baseline gap-2">
                   <span className="min-w-0 flex-1 truncate text-[12.5px] leading-tight text-muted">{m.title}</span>
@@ -133,7 +133,7 @@ export function MarketRow({
         })}
       </ul>
 
-      <div className="flex items-center justify-between px-1 pb-2.5 pt-1">
+      <div className="flex items-center justify-between px-4 pb-3 pt-1">
         {hidden > 0 ? (
           <button
             type="button"
