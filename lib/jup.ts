@@ -223,6 +223,21 @@ export function toFeedEvent(e: JupEvent): FeedEvent {
 export type FeedPage = { events: FeedEvent[]; hasNext: boolean; start: number };
 
 /**
+ * Whether an event still has a market worth showing.
+ *
+ * A close time in the past means the question is decided, even while the venue keeps answering
+ * with it: the payload's markets say `open` for a while after the bell, and a feed that prints
+ * them asks a reader to trade something that can no longer resolve. `featured.ts` gates its cards
+ * on the same fact for the same reason.
+ */
+export function isUpcoming(event: FeedEvent, now: number = Date.now()): boolean {
+  const iso = event.metadata.closeTime;
+  if (!iso) return true;
+  const ms = Date.parse(iso);
+  return Number.isNaN(ms) ? true : ms > now;
+}
+
+/**
  * One page of the open feed. Jupiter pages with start and limit and reports hasNext;
  * the first page is what the server renders, the rest are appended on scroll.
  */
@@ -244,7 +259,10 @@ export async function getFeedPage(
 
   const data = await jup<{ data: JupEvent[]; pagination?: { hasNext?: boolean } }>(`/events?${params}`, 20_000);
   const raw = data.data ?? [];
-  const events = raw.map(toFeedEvent).filter((e) => e.markets.length > 0);
+  const now = Date.now();
+  const events = raw
+    .map(toFeedEvent)
+    .filter((e) => e.markets.length > 0 && isUpcoming(e, now));
   return { events, hasNext: data.pagination?.hasNext ?? raw.length === limit, start };
 }
 
@@ -260,7 +278,10 @@ export async function searchEvents(query: string, limit = 12): Promise<FeedEvent
     limit: String(limit),
   });
   const data = await jup<{ data: JupEvent[] }>(`/events/search?${params}`, 30_000);
-  return (data.data ?? []).map(toFeedEvent).filter((e) => e.markets.length > 0);
+  const now = Date.now();
+  return (data.data ?? [])
+    .map(toFeedEvent)
+    .filter((e) => e.markets.length > 0 && isUpcoming(e, now));
 }
 
 /** The first page, for callers that only want the top of the feed. */
