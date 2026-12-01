@@ -44,6 +44,18 @@ const mono = localFont({
 const site = process.env.NEXT_PUBLIC_SITE_URL;
 
 /**
+ * Cloudflare Web Analytics, off unless a token is set.
+ *
+ * No cookies, no cross-site tracking, no consent banner, which is the only kind of measurement this
+ * app should ship: the alternative asks a reader to accept a wall before they can see a price.
+ *
+ * Optional on purpose. A build without the variable renders nothing at all rather than a beacon
+ * pointing at a project that does not exist, and the token is a repository variable, not a secret:
+ * it is public in the HTML by design.
+ */
+const beacon = process.env.NEXT_PUBLIC_CF_BEACON;
+
+/**
  * One definition of the two sentences a link preview shows, because the entry is judged on them and
  * LinkedIn, X and the repo all read the same tags. The title is the tagline; the description is the
  * sentence the submission opens with.
@@ -148,6 +160,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         {children}
+        {beacon ? (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: beacon, spa: true })}
+          />
+        ) : null}
         <RegisterServiceWorker />
       </body>
     </html>

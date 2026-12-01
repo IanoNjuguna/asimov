@@ -5,7 +5,7 @@ import { postDate, sortedPosts } from "@/lib/posts";
 
 const TITLE = "Blog";
 const DESCRIPTION =
-  "Notes on prediction markets: what a share buys, how to read a price as a probability, and why settlement has to cost less than the trade.";
+  "Notes on prediction markets: what a share buys, how to read a price as a probability, why settlement has to cost less than the trade, and where Kenyan law stands.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -28,7 +28,7 @@ export default function Page() {
     <BlogShell
       kicker="Blog"
       title="Notes on prediction markets"
-      lede="Three things worth knowing before you put money on a question: what a share buys, how to read the price as a probability, and why these markets work on a cheap chain."
+      lede="What a share buys, how to read the price as a probability, why these markets run on a cheap chain, and where Kenyan law stands this month."
     >
       <div className="flex flex-col">
         {sortedPosts().map((post) => (
