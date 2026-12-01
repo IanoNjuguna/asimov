@@ -436,6 +436,14 @@ body::after {
       box-shadow 120ms ease-out;
   }
 
+  /* A keyboard ring, in the same place for every control in the app. It was written per component
+     on the landing and nowhere else, so tabbing through the market screen moved a focus the reader
+     could not see. Offset, because the button's own shadow sits on its edge. */
+  .btn:focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 2px;
+  }
+
   .btn:disabled,
   .btn[aria-disabled="true"] {
     opacity: 0.45;
