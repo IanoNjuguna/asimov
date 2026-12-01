@@ -45,8 +45,8 @@ function asPct(pctValue: number): string {
 /**
  * What a search result reads for one market.
  *
- * Every market shares the root title today, so ten thousand pages say "Asimov · Trade headlines" and
- * a query about a specific question can never resolve to one of them. The question and its live
+ * Every market used to share the root title, so ten thousand pages said one sentence and
+ * a query about a specific question could never resolve to one of them. The question and its live
  * probability are the two things a reader searched for, so they lead.
  *
  * A market the venue will not answer for keeps the root metadata: a fallback title that describes a

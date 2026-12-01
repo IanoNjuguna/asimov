@@ -56,16 +56,20 @@ const site = process.env.NEXT_PUBLIC_SITE_URL;
 const beacon = process.env.NEXT_PUBLIC_CF_BEACON;
 
 /**
- * One definition of the two sentences a link preview shows, because the entry is judged on them and
- * LinkedIn, X and the repo all read the same tags. The title is the tagline; the description is the
- * sentence the submission opens with.
+ * One definition of the two sentences a link preview shows, because LinkedIn, X and the repo all
+ * read the same tags.
+ *
+ * The title carries the category and the region, and that is the whole job: the word "asimov" is a
+ * science fiction writer before it is an app, so a title that leads with the name alone answers to
+ * nothing anyone types. The blog post at /blog/prediction-markets-in-africa is where the argument
+ * for the phrase is made; this is where the phrase has to appear.
  *
  * Pages do not override these. A per-page title used to diverge from the root one, so the tab said
  * one thing and the preview said another.
  */
-const TITLE = "Asimov · Trade headlines";
+const TITLE = "Prediction market app in Africa, priced on a phone · Asimov";
 const DESCRIPTION =
-  "A mobile-first prediction market built for university students getting a first taste of trading. Odds on today's headlines, settled in USDC.";
+  "A price is a probability: 62 cents is 62%. Trade live prediction markets on Solana from a phone in Africa, settled in USDC from five dollars, with no account.";
 
 export const metadata: Metadata = {
   // The site names itself once, as a template. A page says what it is about; the suffix says where
@@ -147,7 +151,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 name: "Asimov",
                 ...(site ? { url: site } : {}),
                 description:
-                  "A mobile-first view of live prediction markets on Solana. A price is a probability: 62 cents means the market thinks there is a 62% chance.",
+                  "Live prediction markets on Solana, built for a phone in Africa. A price is a probability: 62 cents means the market thinks there is a 62% chance.",
+                areaServed: "Africa",
                 sameAs: ["https://github.com/IanoNjuguna/asimov"],
               },
               {

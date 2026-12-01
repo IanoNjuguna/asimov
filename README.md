@@ -20,8 +20,8 @@ publishes it; the deploy badge above is that workflow. **Demo:**
 
 ## What it is
 
-**A mobile-first prediction market built for university students getting a first taste of trading.**
-**Odds on today's headlines, settled in USDC.**
+**The prediction market app built for a phone in Africa.**
+**A price is a probability, settled in USDC.**
 
 A price is a probability: 62¢ on a headline is a 62% chance that the thing
 happens, and the app is built to make that legible on a phone rather than in a spreadsheet.
