@@ -90,6 +90,11 @@ export function EventChart({
   const abort = useRef<AbortController | null>(null);
 
   const host = useRef<HTMLDivElement | null>(null);
+  // Whether the legend has more chips than fit. A row that scrolls with no sign that it scrolls
+  // is indistinguishable from a row that ends: on a twelve-outcome event the reader saw four names
+  // and concluded the chart drew four lines.
+  const legend = useRef<HTMLUListElement | null>(null);
+  const [legendMore, setLegendMore] = useState(false);
   const chart = useRef<IChartApi | null>(null);
   const lines = useRef<Map<string, ISeriesApi<"Line">>>(new Map());
   const theme = useRef<Theme | null>(null);
@@ -369,13 +374,28 @@ export function EventChart({
     [drawn],
   );
 
+  useEffect(() => {
+    const el = legend.current;
+    if (!el) return;
+    const update = () => setLegendMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 2);
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, [lastValues.length]);
+
   return (
     <section className="mx-4 mt-5">
       {/* Legend: one line, scrollable, name and value side by side.
           It used to stack the value under the name in a 148px column, which was readable and
           cost ninety pixels of height on a four-outcome event: the chart it describes slid below
           the fold. A chip per outcome keeps the full name, keeps the ink, and costs one row. */}
-      <ul className="no-scrollbar -mx-4 flex gap-x-4 overflow-x-auto px-4">
+      <div className="relative -mx-4">
+        <ul ref={legend} className="no-scrollbar flex gap-x-4 overflow-x-auto px-4">
         {lastValues.map((line) => (
           <li key={line.marketId} className="flex shrink-0 items-center gap-1.5">
             <span
@@ -390,7 +410,15 @@ export function EventChart({
             </span>
           </li>
         ))}
-      </ul>
+        </ul>
+        {/* Fades where the row continues, and leaves the moment the reader reaches the end. */}
+        {legendMore ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-canvas to-transparent"
+          />
+        ) : null}
+      </div>
 
       <div className="relative mt-2 overflow-hidden rounded-md border border-line bg-canvas">
         {placeholder ? (
