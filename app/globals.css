@@ -30,6 +30,12 @@
      and that is where most of the 9 to 11px labels in the app actually sit. */
   --dim: #898474;
 
+  /* A QR is a machine-readable mark, not a surface, so its polarity does not follow the printing:
+     a scanner reads dark modules on a light ground and many will not read the inverted pair. These
+     two values stay put in both printings, and every other colour on the panel still flips. */
+  --qr-ground: #fffdf6;
+  --qr-ink: #1a1712;
+
   /* One spot ink, carried by two values because paper cannot serve both jobs with one. The ink
      paints text, rules and lines on the ground; the fill paints a solid block that paper text
      sits on. On black they are the same hex. On paper they cannot be: a fill light enough to
@@ -121,6 +127,11 @@
        4.52 / 4.89 / 5.18. The quiet tier clears the floor on all three surfaces here, which the
        dark printing only does now that its own dim was raised. */
     --dim: #736b5b;
+  /* QR polarity, deliberately identical to the dark printing: a scanner needs dark modules on a
+     light ground, so this pair does not follow the page. Defined in both blocks because the palette
+     gate requires the two printings to name the same tokens. */
+  --qr-ground: #fffdf6;
+  --qr-ink: #1a1712;
     --signal: #b63806;
     --signal-fill: #a5340d;
 
@@ -182,6 +193,11 @@
      4.52 / 4.89 / 5.18. The quiet tier clears the floor on all three surfaces here, which the
      dark printing only does now that its own dim was raised. */
   --dim: #736b5b;
+  /* QR polarity, deliberately identical to the dark printing: a scanner needs dark modules on a
+     light ground, so this pair does not follow the page. Defined in both blocks because the palette
+     gate requires the two printings to name the same tokens. */
+  --qr-ground: #fffdf6;
+  --qr-ink: #1a1712;
   --signal: #b63806;
   --signal-fill: #a5340d;
 
@@ -497,6 +513,40 @@ body::after {
     --btn-glow: rgb(236 140 104 / 0.42);
     background: var(--color-cta);
     color: var(--color-on-cta);
+  }
+
+  /* A door, not a button. Wallet actions are two tiles side by side rather than a row of pills:
+     the target is the whole tile and the icon carries the direction, which is what Base, Trust and
+     OKX all do, and what a 44px text button cannot say on its own. Same corner and type as `.btn`
+     so it is still this system's control, and the same press. */
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 68px;
+    border-radius: 10px;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-label);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 500;
+    font-size: 11px;
+    line-height: 1;
+    transition: background-color 120ms ease-out;
+  }
+  .tile:hover {
+    background: var(--color-raised);
+  }
+  .tile:active {
+    transform: translateY(1px);
+  }
+  .tile:focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 2px;
   }
 
   .btn-sm {
