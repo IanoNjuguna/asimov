@@ -67,48 +67,43 @@ jobs:
       - name: Resolve the analytics beacon
         continue-on-error: true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          # No `-e`: a missing permission is a warning with a reason, not a broken deploy. curl's
-          # `-f` hid the status and the body last time, so a 403 read as exit 22 and nothing else.
+          # Never fatal and never silent: a missing permission leaves analytics off and names the
+          # reason, which is what the first three attempts at this step failed to do.
           set -uo pipefail
-          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/rum/site_info"
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/rum/site_info"
 
-          call() {
-            local out
-            out=$(curl -sS -w '\n%{http_code}' "$@" || true)
-            CODE=$(printf '%s' "$out" | tail -1)
-            BODY=$(printf '%s' "$out" | sed '$d')
-          }
+          out=$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $CF_TOKEN" "$API/list" || true)
+          code=$(printf '%s' "$out" | tail -1)
+          body=$(printf '%s' "$out" | sed '$d')
 
-          call -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/list"
-          if [ "$CODE" != "200" ]; then
-            echo "::warning::Cloudflare Web Analytics list returned $CODE: $(printf '%s' "$BODY" | head -c 200)"
+          if [ "$code" != "200" ]; then
+            echo "::warning::Web Analytics list returned $code: $(printf '%s' "$body" | head -c 200)"
             exit 0
           fi
 
-          # `site_token`, not `site_tag`. The API returns both and the names do not say which is
-          # which: the tag identifies the Web Analytics site, the token is the value the beacon
-          # snippet carries. Using the tag ships a beacon pointing at nothing.
-          # A site created for a zone reports `zone_name`, not `host`; only a gray-clouded hostname
-          # fills `host`. Matching on `host` alone missed ours, fell through to the create branch, and
-          # the create is what answered 403.
-          MATCH='(.host // "") == "asimov.company" or (.zone_name // "") == "asimov.company"'
-          echo "sites: $(printf '%s' "$BODY" | jq -r '[.result[]? | (.host // .zone_name // "?")] | join(", ")')"
-          TAG=$(printf '%s' "$BODY" | jq -r ".result[]? | select($MATCH) | .site_token" | head -1)
-          if [ -z "${TAG:-}" ]; then
-            call -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              -H "Content-Type: application/json" \
-              --data '{"host":"asimov.company","auto_install":false}' "$API"
-            TAG=$(printf '%s' "$BODY" | jq -r '.result.site_token // empty' 2>/dev/null | head -1)
-            if [ -z "${TAG:-}" ]; then
-              echo "::warning::Web Analytics site not created ($CODE): $(printf '%s' "$BODY" | head -c 200)"
-              exit 0
-            fi
+          # The hostname is nested twice: ruleset.zone_name for a zone site, rules[].host for the
+          # paths under it. Neither is top level, which is why a filter on `host` found nothing.
+          echo "sites: $(printf '%s' "$body" | jq -r '[.result[]? | (.ruleset.zone_name // (.rules[0].host // "?"))] | join(", ")')"
+
+          item=$(printf '%s' "$body" | jq -c '[.result[]? | select(((.ruleset.zone_name // "") == "asimov.company") or ([(.rules[]?.host // "")] | index("asimov.company")))] | first // empty')
+          if [ -z "${item:-}" ]; then
+            echo "::warning::no Web Analytics site for asimov.company; create one and redeploy"
+            exit 0
           fi
 
-          echo "NEXT_PUBLIC_CF_BEACON=$TAG" >> "$GITHUB_ENV"
+          # From the snippet, not from site_token: the snippet is the exact tag Cloudflare generates
+          # for this site, and site_tag/site_token differ by a word but not by meaning.
+          tag=$(printf '%s' "$item" | jq -r '.snippet // empty' | grep -oE '[0-9a-f]{32}' | head -1)
+          [ -n "${tag:-}" ] || tag=$(printf '%s' "$item" | jq -r '.site_token // empty' | head -1)
+          if [ -z "${tag:-}" ]; then
+            echo "::warning::site found but its snippet carries no token"
+            exit 0
+          fi
+
+          echo "NEXT_PUBLIC_CF_BEACON=$tag" >> "$GITHUB_ENV"
           echo "beacon resolved"
 
       - run: bun install --frozen-lockfile
