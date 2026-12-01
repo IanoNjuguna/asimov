@@ -15,13 +15,16 @@ import { CATEGORY_COOKIE, feedHref, remember } from "@/lib/feed-filter";
  * The lens travels in every href: choosing Sports while the feed is filtered to Live must not
  * quietly unfilter it. The chip also writes the category cookie, because `/markets` with no `c`
  * means "whatever you chose last time", which is wrong the moment the choice is All.
+ *
+ * The strip loops. A row of chips wider than the phone, with its scrollbar hidden, reads as the
+ * whole offer: a reader never learns there is a Sports behind Politics. The track is drawn twice and
+ * translated by half its width, which loops seamlessly with no JavaScript. The second copy is
+ * aria-hidden and out of the tab order because it is the same eight links. It stops under a hand, a
+ * cursor or a focused chip, and under reduced motion the animation gives way to a plain scroll.
  */
-export function CategoryTabs({ active, lens }: { active: CategoryKey; lens: LensKey }) {
+function Chips({ active, lens, copy }: { active: CategoryKey; lens: LensKey; copy: boolean }) {
   return (
-    <nav
-      aria-label="Categories"
-      className="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2 pt-1"
-    >
+    <>
       {CATEGORIES.map((category) => {
         const current = category.key === active;
         return (
@@ -30,6 +33,8 @@ export function CategoryTabs({ active, lens }: { active: CategoryKey; lens: Lens
             href={feedHref(category.key, lens)}
             scroll={false}
             aria-current={current ? "page" : undefined}
+            aria-hidden={copy || undefined}
+            tabIndex={copy ? -1 : undefined}
             onClick={() => remember(CATEGORY_COOKIE, category.key)}
             className={[
               "btn btn-xs shrink-0",
@@ -40,6 +45,17 @@ export function CategoryTabs({ active, lens }: { active: CategoryKey; lens: Lens
           </Link>
         );
       })}
+    </>
+  );
+}
+
+export function CategoryTabs({ active, lens }: { active: CategoryKey; lens: LensKey }) {
+  return (
+    <nav aria-label="Categories" className="marquee overflow-hidden pb-2 pt-1">
+      <div className="marquee-track flex w-max gap-1.5 pl-4 pr-4">
+        <Chips active={active} lens={lens} copy={false} />
+        <Chips active={active} lens={lens} copy />
+      </div>
     </nav>
   );
 }

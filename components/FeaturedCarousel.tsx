@@ -97,7 +97,9 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
   // Past twelve the bars narrow rather than multiply: the strip has to stay a rule, and a
   // twenty-segment rule is a paragraph.
   const tight = events.length > 12;
-  const group = ["flex items-center", tight ? "gap-[2px]" : "gap-[3px]"].join(" ");
+  // 4px between segments at 3px tall, 14px wide: hairlines at 2px read as a rule the page already
+  // draws everywhere, and this strip is a control, so it has to look like one.
+  const group = ["flex items-center", tight ? "gap-[3px]" : "gap-1"].join(" ");
 
   /**
    * One segment of the strip. A bar, not a chip: the indicator is a clock, so it is drawn at the
@@ -121,9 +123,9 @@ export function FeaturedCarousel({ events }: { events: FeedEvent[] }) {
           goTo(i);
         }}
         className={[
-          "relative h-[2px] overflow-hidden rounded-[1px] transition-colors",
-          tight ? "w-1.5" : "w-2.5",
-          on ? "" : "bg-line",
+          "relative h-[3px] overflow-hidden rounded-[1.5px] transition-colors",
+          tight ? "w-2" : "w-3.5",
+          on ? "" : "bg-dim/45",
         ].join(" ")}
       >
         {on ? (
