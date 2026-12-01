@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState, useSyncExternalStore, type ComponentType } from "react";
 import { useWallet } from "@/lib/wallet";
 import { useCdpReady } from "@/lib/cdp-status";
 import { CDP_ENABLED } from "@/lib/cdp-config";
@@ -11,6 +11,29 @@ type SignInProps = { onDone?: () => void; onStep?: (step: SignInStage) => void }
 
 /** The SDK's own wallet is what the email flow creates, so it is not a row to pick. */
 const isCdpWallet = (features: Record<string, unknown>) => features["cdp:"] === true;
+
+/**
+ * The wallets that carry a browser of their own.
+ *
+ * A phone browser cannot install an extension, so "install a wallet, then reload" is a sentence
+ * nobody on a Samsung or an iPhone can act on. These two open the same page inside the app, where
+ * the wallet is registered on the Wallet Standard and this panel connects on arrival. Both keep the
+ * full URL and the referring origin: the deep link lands on the screen the reader was looking at,
+ * not on a home page.
+ */
+const QUERY = "(pointer: coarse)";
+const subscribePointer = (onChange: () => void) => {
+  const query = window.matchMedia(QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+const isCoarsePointer = () => window.matchMedia(QUERY).matches;
+const notAPhone = () => false;
+
+const WALLETS_WITH_A_BROWSER = [
+  { name: "Phantom", browse: (url: string, ref: string) => `https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}` },
+  { name: "Solflare", browse: (url: string, ref: string) => `https://solflare.com/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(ref)}` },
+] as const;
 
 /**
  * Everything the sign-in card says, in one card: the email door at the top, then the
@@ -28,6 +51,10 @@ export function SignInPanel({ onClose }: { onClose?: () => void }) {
   const [SignIn, setSignIn] = useState<ComponentType<SignInProps> | null>(null);
   const [stage, setStage] = useState<SignInStage>("email");
   const [error, setError] = useState<string | null>(null);
+  // A coarse pointer is the honest test for a thumb rather than a mouse. Read from the media query
+  // through an external store rather than copied into state, so the server's answer (never a phone)
+  // and the browser's answer cannot disagree in a way that repaints twice.
+  const phone = useSyncExternalStore(subscribePointer, isCoarsePointer, notAPhone);
 
   useEffect(() => {
     if (!emailLoginOn || SignIn) return;
@@ -41,6 +68,11 @@ export function SignInPanel({ onClose }: { onClose?: () => void }) {
   }, [emailLoginOn, SignIn]);
 
   const withWallet = wallets.filter((w) => !isCdpWallet(w.features as Record<string, unknown>));
+
+  // Where a wallet should reopen. Read at render; only reachable once `phone` is true, which is
+  // after mount, so it never runs on the server.
+  const here = typeof window === "undefined" ? "" : window.location.href;
+  const ref = typeof window === "undefined" ? "" : window.location.origin;
 
   return (
     <div>
@@ -81,6 +113,22 @@ export function SignInPanel({ onClose }: { onClose?: () => void }) {
                 {w.name}
               </button>
             ))
+          ) : phone ? (
+            <>
+              <p className="label pb-1 text-dim">Or open this page in a wallet</p>
+              {WALLETS_WITH_A_BROWSER.map((wallet) => (
+                <a
+                  key={wallet.name}
+                  href={wallet.browse(here, ref)}
+                  className="row-press flex h-11 w-full items-center text-left text-[13px] text-ink"
+                >
+                  {wallet.name}
+                </a>
+              ))}
+              <p className="pt-1 text-[11px] leading-relaxed text-dim">
+                It reopens this page inside the wallet, and connecting is one tap from there.
+              </p>
+            </>
           ) : (
             <p className="pt-1 text-[11px] leading-relaxed text-dim">
               No wallet on this device. Install one, then reload.
