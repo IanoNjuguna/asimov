@@ -44,6 +44,10 @@ jobs:
       # request, and on the Worker that inference lands on localhost:3000, so a preview
       # card pointed at a host nobody can reach.
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+
+      # Cloudflare Web Analytics. Absent, the layout renders no beacon at all rather than one
+      # pointing at a project that does not exist.
+      NEXT_PUBLIC_CF_BEACON: ${{ vars.NEXT_PUBLIC_CF_BEACON }}
     steps:
       - uses: actions/checkout@v4
 
@@ -64,3 +68,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # After the deploy, not before: IndexNow fetches each URL and a page that still answers 404 is
+      # a wasted ping. A failure here does not fail the build: the site is already live, and an
+      # engine being told late is not worth a red run.
+      - if: github.event_name == 'push'
+        run: bun run indexnow
+        continue-on-error: true
