@@ -39,6 +39,16 @@ export const usd = (n: number): string => {
 };
 
 /**
+ * A figure that is already in micro-USD, read as dollars and cents.
+ *
+ * The portfolio total is two micro values added together: the cash read from the chain and the
+ * venue's marked value. Dividing one of them and not the other printed `$1081800.32` for 32 cents
+ * plus a $1.08 position, which is why this is a named function with a test rather than an
+ * expression inside a component.
+ */
+export const usdMicro = (microSum: number): string => `$${(microSum / 1e6).toFixed(2)}`;
+
+/**
  * A wallet's USDC, which the chain reports in base units (six decimals), to the cent with
  * thousands separated: `1234567` is `1.23`, `1234567890` is `1,234.57`.
  *

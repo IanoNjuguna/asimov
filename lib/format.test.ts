@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { multiple, solAmount, usdcAmount } from "./format";
+import { multiple, solAmount, usdcAmount, usdMicro } from "./format";
 
 describe("usdcAmount", () => {
   test("base units to the cent", () => {
@@ -57,5 +57,18 @@ describe("multiple", () => {
 
   test("a price of zero is a dash, not infinity", () => {
     expect(multiple(0)).toBe("—");
+  });
+});
+
+describe("a portfolio total, which is two micro figures added", () => {
+  test("32 cents of cash plus a $1.08 position is $1.40", () => {
+    // The bug this pins: the cash read is micro and so is the venue's value, but one half was
+    // divided by 1e6 and the other was not, and the screen read $1,081,800.32.
+    expect(usdMicro(320_000 + 1_080_000)).toBe("$1.40");
+  });
+
+  test("a million micro is one dollar, not a million", () => {
+    expect(usdMicro(1_000_000)).toBe("$1.00");
+    expect(usdMicro(0)).toBe("$0.00");
   });
 });

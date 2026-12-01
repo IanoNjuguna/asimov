@@ -6,10 +6,9 @@ import { AsimovMark } from "@/components/AsimovMark";
 import { ConnectButton } from "@/components/ConnectButton";
 import { ReceiveSheet } from "@/components/ReceiveSheet";
 import { SendSheet } from "@/components/SendSheet";
-import { WalletBalance } from "@/components/WalletBalance";
 import { ArrowDown } from "@/components/icons/ArrowDown";
 import { ArrowUp } from "@/components/icons/ArrowUp";
-import { ago } from "@/lib/format";
+import { ago, usdMicro } from "@/lib/format";
 import { useBalances } from "@/lib/balance";
 import { fetchPositions, notifyPositionsChanged, type Position } from "@/lib/positions";
 import type { Receipt } from "@/lib/receipts";
@@ -299,7 +298,10 @@ export function PortfolioView() {
       <div className="rounded-md border border-line bg-surface px-4 pb-4 pt-4">
         <p className="label text-dim">Total</p>
         <p className="tnum mt-1.5 text-[34px] font-extrabold leading-none tracking-[-0.03em] text-ink">
-          {held ? `$${(cash / 1e6 + value).toFixed(2)}` : "\u2014"}
+          {/* Both halves are micro: the cash read returns micro-USDC and the venue reports value
+              in micro too (`usd()` divides by 1e6 for the strip below). Dividing one and not the
+              other printed $1,081,800.32 for 32 cents and a $1.08 position. */}
+          {held ? usdMicro(cash + value) : "\u2014"}
         </p>
         <p className="label mt-2 text-dim">
           {held ? `${gas.toFixed(4)} sol` : "sol \u2014"}
@@ -379,7 +381,6 @@ export function PortfolioView() {
           </div>
         </div>
 
-        <WalletBalance />
 
         {open.length > 1 ? (
           <button
@@ -450,8 +451,11 @@ export function PortfolioView() {
                   </div>
                   <div className="shrink-0 text-right">
                     <p className={`tnum font-mono text-[15px] ${positive ? "text-ink" : "text-dim"}`}>
-                      {positive ? "+" : ""}
-                      {usd(p.pnlUsd)}
+                      {/* Sign outside the dollar sign, and only one of them: `usd()` on a negative
+                          micro value printed "$-3.81". */}
+                      {p.pnlUsd === null
+                        ? "\u2014"
+                        : `${positive ? "+" : ""}${money(p.pnlUsd)}`}
                     </p>
                     <p className="tnum mt-0.5 text-[11px] text-dim">
                       {p.pnlUsdPercent === null ? "—" : `${p.pnlUsdPercent.toFixed(1)}%`}
