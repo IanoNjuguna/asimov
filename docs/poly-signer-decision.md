@@ -36,6 +36,39 @@ provider**, and typed-data signing is one of its methods. The bridge into viem i
 `walletClient.signTypedData(...)` becomes `eth_signTypedData_v4` on that provider. No account
 abstraction, no `@base-org/account`, no second vendor.
 
+### The order is not a flat signature
+
+Everything above is about the **key**, and it is still true: the primitive is `eth_signTypedData_v4`
+and the CDP wallet has it. What it does not settle is the **composition** an order needs, which the
+venue's own docs state plainly (read 2026-12-11):
+
+> Deposit wallets verify signatures through ERC-1271 and expect Solady's ERC-7739 `TypedDataSign`
+> wrapper: the order is bound to the wallet's own domain, nested under the exchange's domain. A
+> plain order signature fails the wallet's `isValidSignature` check.
+
+So a correct signature over a flat `Order` struct against the exchange domain is not the signature a
+type-3 order carries. The domains involved:
+
+```text
+Outer (the exchange):
+  name              "Polymarket CTF Exchange"
+  version           "3" for Polymarket V2 markets, "2" for CTF markets
+  chainId           137
+  verifyingContract 0xe3333700cA9d93003F00f0f71f8515005F6c00Aa   (V2 markets)
+                    0xE111180000d2663C0091e4f400237545B87B996B   (CTF markets)
+```
+
+Three things follow, and the third is the one that changes how layer 3 is described:
+
+1. The primitive finding in this document stands. It was necessary, not sufficient.
+2. The domain is chosen **per market**: version and verifying contract both. A constant in our code
+   will be wrong for half the catalogue.
+3. The wrapper is not a wiring detail. `@polymarket/client` builds it; hand-rolling ERC-7739 is where
+   a client loses a week to a signature that verifies against nothing. So layer 3 is not "wire the
+   provider to viem and call `signTypedData`": it is "wire the wallet to the SDK, and prove what the
+   SDK produced recovers."
+
+
 **A correction to the plan while we are here.** Task 6 says
 `ethereum: { createOnLogin: true }`. The type is not a boolean:
 
@@ -70,7 +103,8 @@ await (await import('viem')).recoverTypedDataAddress({ ...typed, signature: sig,
 // expect the recovered address to equal `address`
 ```
 
-If that recovers, layer 3 is a wiring task. If it throws on the origin, the fix is the allowlist,
+If that recovers, layer 3 is a wiring task: the wallet to `@polymarket/client`, which builds the
+order's nested payload. If it throws on the origin, the fix is the allowlist,
 not the vendor.
 
 ## 2. Signature type 3: a Deposit Wallet, not a raw EOA
