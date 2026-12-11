@@ -17,7 +17,7 @@
  * under one event is a UI question for the layer above, not a shape to invent here.
  */
 
-import type { FeedEvent, FeedMarket } from "@/lib/jup";
+import type { FeedEvent, FeedMarket } from "./types";
 import { POLY, POLY_PAGE } from "./config";
 import { conditionIdFrom, tokenIdsFrom } from "./ids";
 

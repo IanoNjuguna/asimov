@@ -32,12 +32,3 @@ export const POLY = {
 
 /** What one catalogue page will return, whatever we ask for. */
 export const POLY_PAGE = 100;
-
-/**
- * Which venue this deployment reads.
- *
- * `jup` is the default because it is the one that trades today: a deploy that sets nothing must
- * not be the deploy that ships a half-finished switch. `VENUE=poly` is the opt-in, which is why
- * every poly read below is reachable without either venue's credentials.
- */
-export const VENUE: "jup" | "poly" = process.env.VENUE === "poly" ? "poly" : "jup";

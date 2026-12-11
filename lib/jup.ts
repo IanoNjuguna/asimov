@@ -2,6 +2,14 @@
 // Never import from a client component: the API key lives here.
 
 import { createMemo, createScheduler, withDeadline } from "@/lib/upstream";
+import { FEED_PAGE, isUpcoming } from "@/lib/poly/types";
+import type { CategoryKey, FeedEvent, FeedMarket, FeedPage, LensKey } from "@/lib/poly/types";
+
+// The feed's vocabulary now lives in `lib/poly/types.ts`, because it outlives this client. These
+// re-exports keep every existing `from "@/lib/jup"` import working while the remaining surfaces
+// still read Jupiter for balances and orders.
+export { CATEGORIES, FEED_PAGE, LENSES, isUpcoming } from "@/lib/poly/types";
+export type { CategoryKey, FeedEvent, FeedMarket, FeedPage, LensKey } from "@/lib/poly/types";
 
 const BASE = "https://api.jup.ag/prediction/v1";
 const KEY = process.env.JUP_API_KEY;
@@ -127,59 +135,6 @@ async function jup<T>(path: string, ttlMs: number): Promise<T> {
   );
 }
 
-export const CATEGORIES = [
-  { key: "all", label: "All" },
-  { key: "crypto", label: "Crypto" },
-  { key: "sports", label: "Sports" },
-  { key: "politics", label: "Politics" },
-  { key: "esports", label: "Esports" },
-  { key: "culture", label: "Culture" },
-  { key: "economics", label: "Economy" },
-  { key: "tech", label: "Tech" },
-] as const;
-
-export type CategoryKey = (typeof CATEGORIES)[number]["key"];
-
-/**
- * The feed needs an event's identity and its markets' prices, nothing else. Asking for
- * whole event objects costs 6.7 MB per forty events; these fields cost 26 KB.
- */
-export type FeedMarket = {
-  marketId: string;
-  title: string;
-  status: JupMarket["status"];
-  result: JupMarket["result"];
-  pricing: { buyYesPriceUsd: number; buyNoPriceUsd: number; volume?: number };
-};
-
-export type FeedEvent = {
-  eventId: string;
-  category: string;
-  isLive: boolean;
-  volumeUsd: string;
-  volume24hr: string;
-  /** Epoch seconds of the earliest market, or null when the payload omits it. */
-  openedAt: number | null;
-  metadata: { title: string; imageUrl: string; closeTime: string | null };
-  markets: FeedMarket[];
-};
-
-/**
- * How the feed is ordered. Jupiter filters are free; there is no closing-soon filter and
- * no sort, so closing is a state on the card rather than a lens.
- */
-export const LENSES = [
-  { key: "trending", label: "Trending" },
-  { key: "live", label: "Live" },
-  { key: "new", label: "New" },
-  { key: "all", label: "All" },
-] as const;
-
-export type LensKey = (typeof LENSES)[number]["key"];
-
-/** What Jupiter will give in one page, and what jup.ag asks for. */
-export const FEED_PAGE = 40;
-
 const MAX_MARKETS = 12;
 
 export function toFeedEvent(e: JupEvent): FeedEvent {
@@ -218,23 +173,6 @@ export function toFeedEvent(e: JupEvent): FeedEvent {
     },
     markets,
   };
-}
-
-export type FeedPage = { events: FeedEvent[]; hasNext: boolean; start: number };
-
-/**
- * Whether an event still has a market worth showing.
- *
- * A close time in the past means the question is decided, even while the venue keeps answering
- * with it: the payload's markets say `open` for a while after the bell, and a feed that prints
- * them asks a reader to trade something that can no longer resolve. `featured.ts` gates its cards
- * on the same fact for the same reason.
- */
-export function isUpcoming(event: FeedEvent, now: number = Date.now()): boolean {
-  const iso = event.metadata.closeTime;
-  if (!iso) return true;
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? true : ms > now;
 }
 
 /**

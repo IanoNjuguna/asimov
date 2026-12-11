@@ -23,7 +23,7 @@ import {
   type CategoryKey,
   type FeedPage,
   type LensKey,
-} from "@/lib/jup";
+} from "@/lib/feed";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { POLY, POLY_PAGE, VENUE } from "@/lib/poly/config";
+import { POLY, POLY_PAGE } from "@/lib/poly/config";
 
 describe("the fee", () => {
   test("our rate sits under the venue's ceiling, and the ceiling is not our rate", () => {
@@ -15,10 +15,6 @@ describe("the fee", () => {
 });
 
 describe("the deployment", () => {
-  test("an unset VENUE reads Jupiter, so a deploy that says nothing does not switch venue", () => {
-    expect(VENUE).toBe("jup");
-  });
-
   test("every host is https and on its own subdomain", () => {
     for (const host of [POLY.gamma, POLY.clob, POLY.data]) {
       expect(host.startsWith("https://")).toBe(true);
